@@ -4,3 +4,7 @@ dist/
 backend/target/
 .idea/
 *.iml
+
+# Secretos locales (Quarkus los lee en modo dev desde backend/.env). Nunca al repo.
+.env
+*.env
