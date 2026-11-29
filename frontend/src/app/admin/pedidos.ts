@@ -75,6 +75,7 @@ export function nombreEstado(p: Pick<Pedido, 'estado' | 'modo' | 'entrega'>): st
 }
 
 export const NOMBRE_ESTADO: Record<EstadoPedido, string> = {
+  POR_PAGAR: 'Esperando pago',
   NUEVO: 'Nuevo',
   ACEPTADO: 'Aceptado',
   EN_CAMINO: 'En camino',

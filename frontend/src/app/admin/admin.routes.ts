@@ -85,6 +85,16 @@ export const ADMIN_ROUTES: Routes = [
                 title: 'Equipo y agenda · Panel',
                 loadComponent: () => import('./equipo-page').then((m) => m.EquipoPage),
               },
+              {
+                path: 'negocios/:slug/cobros',
+                title: 'Cobros · Panel',
+                loadComponent: () => import('./cobros-page').then((m) => m.CobrosPage),
+              },
+              {
+                path: 'negocios/:slug/cobros/configuracion',
+                title: 'Cobros en línea · Panel',
+                loadComponent: () => import('./cobros-config-page').then((m) => m.CobrosConfigPage),
+              },
               { path: 'negocios/:slug/datos', pathMatch: 'full', redirectTo: 'negocios/:slug/datos/identidad' },
               {
                 path: 'negocios/:slug/datos/:seccion',

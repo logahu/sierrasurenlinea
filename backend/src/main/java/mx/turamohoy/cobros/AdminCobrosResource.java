@@ -107,7 +107,8 @@ public class AdminCobrosResource {
     @Transactional
     public Configuracion configuracion(@PathParam("slug") String slug) {
         Negocio n = sesion.negocioEditable(slug);
-        return dto(NegocioCobro.findById(n.id));
+        NegocioCobro c = NegocioCobro.findById(n.id);
+        return dto(c);
     }
 
     @PUT

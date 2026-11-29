@@ -5,6 +5,7 @@ import { environment } from '../../environments/environment';
 import { Platillo, Restaurante, TipoEncargo } from '../catalogo/catalogo.model';
 import {
   AnuncioAdmin, AnuncioEdicion, AgendaPanel, BloqueoAgenda, CitaAgenda, NuevoBloqueo, ResultadoBloqueo, CategoriaAdmin, CategoriaEdicion, ClienteAdmin, ColoniaAdmin, ConfiguracionAgenda, CuentaDePrueba, DatosColonia,
+  ConfiguracionCobros, EdicionCobros, NuevoCobro, PagoAdmin,
   EquipoNegocio, FotosNegocio, PaginaClientes, PaginaHistorial, Tablero, NegocioAdmin, NegocioEdicion, ProductoAdmin, ProductoEdicion, Usuario,
 } from './admin.model';
 
@@ -270,5 +271,40 @@ export class AdminApi {
 
   private de(slug: string): string {
     return `${this.base}/negocios/${encodeURIComponent(slug)}`;
+  }
+
+  // ---- Cobros en línea
+  configuracionCobros(slug: string): Observable<ConfiguracionCobros> {
+    return this.http.get<ConfiguracionCobros>(`${this.base}/negocios/${encodeURIComponent(slug)}/cobros/configuracion`);
+  }
+
+  guardarCobros(slug: string, datos: EdicionCobros): Observable<ConfiguracionCobros> {
+    return this.http.put<ConfiguracionCobros>(`${this.base}/negocios/${encodeURIComponent(slug)}/cobros/configuracion`, datos);
+  }
+
+  /** A dónde mandar al usuario para autorizar su cuenta de Mercado Pago. */
+  conectarMercadoPago(slug: string): Observable<{ url: string }> {
+    return this.http.post<{ url: string }>(`${this.base}/negocios/${encodeURIComponent(slug)}/cobros/conexion`, {});
+  }
+
+  desconectarMercadoPago(slug: string): Observable<ConfiguracionCobros> {
+    return this.http.delete<ConfiguracionCobros>(`${this.base}/negocios/${encodeURIComponent(slug)}/cobros/conexion`);
+  }
+
+  pagos(slug: string, estado?: string): Observable<PagoAdmin[]> {
+    const q = estado ? `?estado=${encodeURIComponent(estado)}` : '';
+    return this.http.get<PagoAdmin[]>(`${this.base}/negocios/${encodeURIComponent(slug)}/cobros/pagos${q}`);
+  }
+
+  cobrar(slug: string, datos: NuevoCobro): Observable<PagoAdmin> {
+    return this.http.post<PagoAdmin>(`${this.base}/negocios/${encodeURIComponent(slug)}/cobros/pagos`, datos);
+  }
+
+  cancelarCobro(slug: string, id: number): Observable<PagoAdmin> {
+    return this.http.post<PagoAdmin>(`${this.base}/negocios/${encodeURIComponent(slug)}/cobros/pagos/${id}/cancelacion`, {});
+  }
+
+  reembolsar(slug: string, id: number): Observable<PagoAdmin> {
+    return this.http.post<PagoAdmin>(`${this.base}/negocios/${encodeURIComponent(slug)}/cobros/pagos/${id}/reembolso`, {});
   }
 }

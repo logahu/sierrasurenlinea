@@ -191,13 +191,15 @@ export class PedidoPage {
     const ventana = window.open('', '_blank');
     this.enviando.set(true);
     const registro = firstValueFrom(
-      this.http.post<{ folio: string; cuando: string | null }>(`${environment.apiUrl}/pedidos/carrito`, cuerpo),
+      this.http.post<{ folio: string; cuando: string | null; pago: string | null }>(`${environment.apiUrl}/pedidos/carrito`, cuerpo),
     );
     let rechazo: unknown = null;
     let apartado: string | null = null;
+    let pago: string | null = null;
     const folio = await Promise.race([
       registro.then((r) => {
         apartado = r.cuando;
+        pago = r.pago ?? null;
         return r.folio;
       }).catch((e: unknown) => {
         rechazo = e;
@@ -213,6 +215,14 @@ export class PedidoPage {
       ventana?.close();
       this.error.set(mensajeDeError(rechazo));
       if (this.conAgenda()) this.horario()?.recargar();
+      return;
+    }
+    // El negocio pide anticipo: primero se paga (en /pago); el negocio recibe la cita al confirmarse el pago.
+    if (pago) {
+      ventana?.close();
+      this.carrito.vaciar(n.slug);
+      this.ultimoPedido.registrar(folio, n.nombre);
+      void this.router.navigate(['/pago', pago]);
       return;
     }
     const final = apartado ? { ...datos, cuando: apartado } : datos;
