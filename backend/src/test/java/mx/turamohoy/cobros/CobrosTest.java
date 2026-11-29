@@ -6,7 +6,7 @@ import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
 import mx.turamohoy.admin.Sesiones;
-import mx.turamohoy.agenda.Agenda;
+import mx.turamohoy.agenda.RelojAgenda;
 import mx.turamohoy.clientes.Clientes;
 import mx.turamohoy.pedidos.Pedido;
 import org.junit.jupiter.api.AfterEach;
@@ -14,7 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -50,12 +49,12 @@ class CobrosTest {
 
     @BeforeEach
     void lunes() {
-        Agenda.reloj = Clock.fixed(LocalDateTime.of(2026, 11, 16, 9, 30).atZone(Agenda.ZONA).toInstant(), Agenda.ZONA);
+        RelojAgenda.fijar(LocalDateTime.of(2026, 11, 16, 9, 30));
     }
 
     @AfterEach
     void limpiar() {
-        Agenda.reloj = Clock.system(Agenda.ZONA);
+        RelojAgenda.real();
         String dueno = Sesiones.dueno();
         Map<String, Object> apagado = new HashMap<>();
         apagado.put("anticipoActivo", false);
