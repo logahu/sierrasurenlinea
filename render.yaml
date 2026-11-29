@@ -32,3 +32,18 @@ services:
         sync: false
       - key: ADMIN_CONTRASENA
         sync: false
+      # Recepcionista por WhatsApp (Cloud API de Meta). Valores en el panel de Render;
+      # nunca en el repositorio. El webhook de Meta apunta a /api/whatsapp/webhook.
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      # Clave de Anthropic para el agente (modelo por defecto: claude-haiku-5-5;
+      # se puede cambiar con ANTHROPIC_MODELO).
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Dirección pública del sitio: la usan los enlaces de acceso de clientes y las pantallas de TV.
+      - key: SITIO_URL
+        value: https://sierrasurenlinea.com.mx
