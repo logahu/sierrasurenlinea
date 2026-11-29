@@ -26,6 +26,8 @@ import java.util.Set;
 @Table(name = "pedido")
 public class Pedido extends PanacheEntityBase {
 
+    /** Cita que espera su anticipo en línea: aparta el horario, pero el negocio aún no la ve como nueva. */
+    public static final String POR_PAGAR = "POR_PAGAR";
     public static final String NUEVO = "NUEVO";
     public static final String ACEPTADO = "ACEPTADO";
     public static final String EN_CAMINO = "EN_CAMINO";
