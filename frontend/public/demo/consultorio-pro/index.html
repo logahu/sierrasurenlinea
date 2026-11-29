@@ -189,6 +189,9 @@ label.f input,label.f select,label.f textarea{border:1px solid var(--linea);bord
 .portada h1{font-size:28px}
 .portada .giro{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:13px;color:var(--suave)}
 .portada .acciones{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.maps-fila{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 22px 16px;padding:10px 14px;border:1px solid var(--linea);border-radius:12px;background:var(--fondo)}
+.maps-fila .g{width:26px;height:26px;border-radius:50%;background:#fff;border:1px solid var(--linea);display:grid;place-items:center;font-weight:700;color:#4285f4;font-family:Arial,sans-serif}
+.maps-fila .btn{margin-left:auto}
 .equipo{display:flex;gap:16px;flex-wrap:wrap;padding:0 22px 20px}
 .equipo div{display:flex;align-items:center;gap:8px;font-size:13px}
 .equipo b{display:block;font-size:14px}
@@ -680,7 +683,7 @@ const avatar = (d, s = 32) => `<span class="av" style="background:${d.color};wid
 /* =================== SITIO DEL PACIENTE =================== */
 function vSitio() {
   const c = C(), b = S.b;
-  const migas = `<div class="migas">sierrasurenlinea.com.mx › Salud › <b>${esc(c.nombre)}</b></div>`;
+  const migas = `<div class="migas">sierrasurenlinea.com.mx › Salud › <b>${esc(c.nombre)}</b> <span class="pill demo" style="margin-left:6px">${ic('pin', 11)} También en Google Maps</span></div>`;
   if (b.paso === 'listo') return `<div class="sitio-wrap">${migas}${sitioListo()}</div>`;
   if (b.paso === 'horario') return `<div class="sitio-wrap">${migas}${sitioHorario()}</div>`;
   const dur = b.servs.reduce((a, k) => a + TRATS[k].dur, 0), tot = b.servs.reduce((a, k) => a + TRATS[k].precio, 0);
@@ -689,7 +692,8 @@ function vSitio() {
       <div class="banda">${ic('tooth', 190)}</div>
       <div class="info"><div class="logo">${ic('tooth', 40)}</div>
         <div><h1>${esc(c.nombre)}</h1><div class="giro"><span>🦷 Consultorio dental</span><span>📍 ${esc(c.dir)}, ${esc(c.ciudad)}</span><span>🕘 Lun–Vie 9:00–19:00 · Sáb 9:00–14:00</span></div></div>
-        <div class="acciones"><button class="btn wa sm" data-a="toast" data-t="Se abriría WhatsApp con el consultorio (${esc(c.tel)})">${ic('msg', 14)} WhatsApp</button><button class="btn sm" data-a="toast" data-t="Se abriría Google Maps">${ic('pin', 14)} Cómo llegar</button></div></div>
+        <div class="acciones"><button class="btn wa sm" data-a="toast" data-t="Se abriría WhatsApp con el consultorio (${esc(c.tel)})">${ic('msg', 14)} WhatsApp</button><button class="btn sm" data-a="toast" data-t="Se abriría Google Maps con la ruta al consultorio">${ic('pin', 14)} Cómo llegar</button></div></div>
+      <div class="maps-fila"><span class="g">G</span><span><b>${c.id === 'sonrisa' ? '4.8' : '4.6'}</b> <span class="estrellas">★★★★★</span> <span class="muted">· ${c.id === 'sonrisa' ? '126' : '58'} reseñas en Google</span></span><button class="btn sm" data-a="toast" data-t="Se abriría la ficha del consultorio en Google Maps, en la pestaña de reseñas">Ver reseñas en Google</button></div>
       <div class="equipo">${c.dentistas.map(d => `<div>${avatar(d, 36)}<span><b>${esc(d.nombre)}</b>${esc(d.esp)}</span></div>`).join('')}</div>
     </section>
     <section class="servs"><h2>Agenda tu cita en línea</h2><p class="muted" style="margin:-4px 0 12px">Elige uno o varios servicios y después tu horario. Sin llamadas, a cualquier hora.</p>
@@ -1559,6 +1563,7 @@ function vResenas() {
 /* =================== Planes / bloqueado =================== */
 const F_BASICO = [
   'Página del consultorio en Sierra Sur en Línea con servicios y precios',
+  'Alta en Google Maps conectada con su página: aparece al buscar “dentista”, con reseñas y cómo llegar',
   'Citas en línea 24/7: el paciente elige servicio, dentista, día y hora libres',
   'Folio y aviso de la cita por WhatsApp al consultorio',
   'Agenda por dentista, vista día y semana',
