@@ -145,6 +145,40 @@ public class ProcesadorWebhook {
         }
     }
 
+    /** «Calle 5 de Mayo 12, col. Centro (frente al parque)»; null si no tiene dirección. */
+    static String direccion(Negocio n) {
+        if (n.direccion == null || n.direccion.isBlank()) {
+            return null;
+        }
+        String d = n.direccion.trim();
+        if (n.colonia != null && !n.colonia.isBlank() && !d.toLowerCase().contains(n.colonia.trim().toLowerCase())) {
+            d += ", col. " + n.colonia.trim();
+        }
+        if (n.referencias != null && !n.referencias.isBlank()) {
+            d += " (" + n.referencias.trim() + ")";
+        }
+        return d;
+    }
+
+    /** Su perfil de Google Maps; si no tiene, un enlace al pin del mapa; null si no hay ninguno. */
+    static String mapa(Negocio n) {
+        if (n.googleMapsUrl != null && !n.googleMapsUrl.isBlank()) {
+            return n.googleMapsUrl.trim();
+        }
+        if (n.lat != null && n.lng != null) {
+            return "https://www.google.com/maps/search/?api=1&query=" + n.lat.toPlainString() + "," + n.lng.toPlainString();
+        }
+        return null;
+    }
+
+    private static String quien(String direccion) {
+        return switch (direccion) {
+            case WaMensaje.ENTRANTE -> "Cliente";
+            case WaMensaje.SALIENTE -> "Recepcionista (tú)";
+            default -> "Equipo del negocio";
+        };
+    }
+
     /** El texto legible de un mensaje: texto, botón o lista elegidos; null en fotos, audios, etc. */
     static String textoDe(JsonNode m) {
         return switch (m.path("type").asText()) {
@@ -162,17 +196,25 @@ public class ProcesadorWebhook {
         };
     }
 
-    /** Lo que se va a enviar, armado dentro de una transacción. */
+    /** Mensajes anteriores que ve la recepcionista para tener contexto. */
+    static final int HISTORIAL = 16;
+
+    /** Lo que se va a enviar. */
     private record Respuesta(Long conversacionId, String phoneNumberId, String para, String texto) {
+    }
+
+    /** Lo que hace falta para contestar, cargado en una transacción corta. */
+    private record Pendiente(Recepcionista.Peticion peticion, String phoneNumberId, String para) {
     }
 
     /**
      * Pide la respuesta a la recepcionista y la envía. Revisa otra vez que el bot siga prendido, que nadie
-     * del negocio haya tomado la conversación y que la ventana de 24 h siga abierta.
+     * del negocio haya tomado la conversación y que la ventana de 24 h siga abierta. La recepcionista (que
+     * puede tardar varios segundos con la IA) se llama fuera de la transacción.
      */
     public void atender(Long mensajeId) {
         Instant ahora = Instant.now();
-        Respuesta r = QuarkusTransaction.requiringNew().call(() -> {
+        Pendiente pendiente = QuarkusTransaction.requiringNew().call(() -> {
             WaMensaje m = WaMensaje.findById(mensajeId);
             if (m == null) {
                 return null;
@@ -182,14 +224,32 @@ public class ProcesadorWebhook {
             if (!n.botActivo || n.waPhoneNumberId == null || c.atiendeHumano(ahora) || !c.ventanaAbierta(ahora)) {
                 return null;
             }
-            return recepcionista.responder(c, m)
-                    .filter(t -> !t.isBlank())
-                    .map(t -> new Respuesta(c.id, n.waPhoneNumberId, c.destino(), t))
-                    .orElse(null);
+            List<WaMensaje> anteriores = WaMensaje.<WaMensaje>find("conversacion = ?1 and id < ?2 order by id desc", c, m.id)
+                    .page(0, HISTORIAL).list();
+            List<Recepcionista.Linea> historial = new ArrayList<>();
+            for (int i = anteriores.size() - 1; i >= 0; i--) {
+                WaMensaje a = anteriores.get(i);
+                historial.add(new Recepcionista.Linea(quien(a.direccion), a.texto == null ? "[" + a.tipo + "]" : a.texto));
+            }
+            return new Pendiente(new Recepcionista.Peticion(c.id, n.slug, n.nombre, direccion(n), mapa(n), n.horario,
+                    c.telefono, c.nombrePerfil, m.tipo, m.texto, historial), n.waPhoneNumberId, c.destino());
         });
-        if (r == null) {
+        if (pendiente == null) {
             return;
         }
+        String texto = recepcionista.responder(pendiente.peticion()).filter(t -> !t.isBlank()).orElse(null);
+        if (texto == null) {
+            return;
+        }
+        // Si mientras la recepcionista pensaba alguien del negocio contestó desde la app, no se le encima.
+        // (Si fue la propia IA la que pasó la conversación a una persona, su despedida sí se envía.)
+        boolean contestoElNegocio = QuarkusTransaction.requiringNew().call(() -> WaMensaje.count(
+                "conversacion.id = ?1 and id > ?2 and direccion = ?3",
+                pendiente.peticion().conversacionId(), mensajeId, WaMensaje.NEGOCIO) > 0);
+        if (contestoElNegocio) {
+            return;
+        }
+        Respuesta r = new Respuesta(pendiente.peticion().conversacionId(), pendiente.phoneNumberId(), pendiente.para(), texto);
         String wamid = null;
         String error = null;
         try {

@@ -1,17 +1,32 @@
 package mx.turamohoy.whatsapp;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
- * Quien decide qué contestar a un mensaje. En la fase 2 es {@link RecepcionistaEco} (repite el
- * mensaje, para probar el circuito); en la fase 3 será el agente de IA con las herramientas de la agenda.
+ * Quien decide qué contestar a un mensaje de WhatsApp. {@link RecepcionistaEco} repite el mensaje (pruebas y
+ * respaldo); {@link RecepcionistaIA} es el agente con las herramientas de la agenda.
+ *
+ * <p>Se llama <b>fuera</b> de cualquier transacción: la respuesta de la IA puede tardar varios segundos.
  */
 public interface Recepcionista {
 
+    /** Una línea del historial reciente, del más antiguo al más nuevo. */
+    record Linea(String quien, String texto) {
+    }
+
     /**
-     * @param conversacion la conversación (con su negocio)
-     * @param mensaje      el mensaje del cliente que hay que contestar
-     * @return el texto de la respuesta, o vacío para no contestar
+     * Lo que hace falta para contestar, ya cargado de la base.
+     *
+     * @param negocioMapa enlace de Google Maps del negocio (null si no tiene ubicación)
+     * @param telefono   10 dígitos del cliente (null si no es un número de México)
+     * @param historial  mensajes anteriores de la conversación (sin el actual)
      */
-    Optional<String> responder(WaConversacion conversacion, WaMensaje mensaje);
+    record Peticion(Long conversacionId, String negocioSlug, String negocioNombre, String negocioDireccion,
+                    String negocioMapa, String negocioHorario, String telefono, String nombrePerfil, String tipo,
+                    String texto, List<Linea> historial) {
+    }
+
+    /** El texto de la respuesta, o vacío para no contestar. */
+    Optional<String> responder(Peticion p);
 }

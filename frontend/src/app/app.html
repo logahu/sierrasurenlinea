@@ -1,3 +1,4 @@
+@if (!enPantalla()) {
 <header class="barra">
   <div class="contenedor fila">
     <a class="marca" routerLink="/">
@@ -42,9 +43,10 @@
     </nav>
   }
 </header>
+}
 
 @if (ultimoPedido.actual(); as p) {
-  @if (!enPanel() && !enCuenta()) {
+  @if (!enPanel() && !enCuenta() && !enPantalla()) {
     <div class="aviso-pedido" role="status">
       <span class="palomita" aria-hidden="true">✓</span>
       <p>
@@ -57,10 +59,11 @@
   }
 }
 
-<main class="contenedor">
+<main class="contenedor" [class.pantalla-completa]="enPantalla()">
   <router-outlet />
 </main>
 
+@if (!enPantalla()) {
 <footer class="pie">
   <div class="contenedor fila-pie">
     <span>© {{ anio }} Sierra Sur en Línea · Miahuatlán de Porfirio Díaz, Oax. · <a routerLink="/conocenos">Conócenos</a> · <a routerLink="/ayuda">Ayuda</a> · <a routerLink="/privacidad">Aviso de privacidad</a> · <a [routerLink]="equipo.activa() ? equipo.inicio() : '/admin/entrar'">Acceso para negocios</a></span>
@@ -70,3 +73,4 @@
     @if (folio(); as f) { <span class="folio" aria-hidden="true">{{ f }}</span> }
   </div>
 </footer>
+}

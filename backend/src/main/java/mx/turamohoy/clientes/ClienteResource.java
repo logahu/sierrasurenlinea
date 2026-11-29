@@ -57,6 +57,9 @@ public class ClienteResource {
     private static final String HASH_SIMULADO = BcryptUtil.bcryptHash("no-es-una-contrasena-real");
 
     @Inject
+    EnlacesAcceso enlaces;
+
+    @Inject
     SesionCliente sesion;
 
     public record Registro(
@@ -171,6 +174,21 @@ public class ClienteResource {
             throw Errores.de(Status.UNAUTHORIZED, "Teléfono o contraseña incorrectos.");
         }
         return sesionDe(i.cliente());
+    }
+
+    public record Acceso(@NotBlank String token) {
+    }
+
+    /**
+     * Entrar con el enlace de un solo uso que manda la recepcionista por WhatsApp (sin contraseña).
+     * Da la misma sesión que {@link #entrar}.
+     */
+    @POST
+    @Path("/acceso")
+    @PermitAll
+    public SesionDto acceso(@Valid @NotNull Acceso a) {
+        return enlaces.usar(a.token()).map(ClienteResource::sesionDe).orElseThrow(() -> Errores.de(Status.GONE,
+                "Este enlace ya no es válido (caduca a los 15 minutos y sirve una sola vez). Pídele otro a la recepcionista por WhatsApp."));
     }
 
     @GET

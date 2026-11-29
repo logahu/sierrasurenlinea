@@ -52,6 +52,8 @@ describe('agenda del panel', () => {
     expect(colorDeCategoria(null, ['Cortes'])).toBe(-1);
     expect(iniciales('Ana María López')).toBe('AM');
     expect(iniciales('Gabriela')).toBe('G');
+    expect(iniciales('Ana (prueba)')).toBe('AP');
+    expect(iniciales('José (mañanas)')).toBe('JM');
   });
 
   it('siguiente paso de una cita', () => {

@@ -35,6 +35,8 @@ export class App {
   /** Sesión del panel: muestra «Mi panel» en el encabezado. */
   protected readonly equipo = inject(SesionService);
   protected readonly ultimoPedido = inject(UltimoPedido);
+  /** /pantalla/…: la agenda en una TV, sin encabezado ni pie. */
+  protected readonly enPantalla = signal(false);
   /** En Mi cuenta ya se ven los pedidos: ahí no hace falta el aviso. */
   protected readonly enCuenta = signal(false);
 
@@ -47,11 +49,13 @@ export class App {
         tap((ruta) => {
           this.folio.set(null);
           this.enPanel.set(esRutaDelPanel(ruta));
+          this.enPantalla.set(ruta.startsWith('/pantalla/'));
           // En Mi cuenta y en la confirmación del pedido ya se ve el seguimiento.
           this.enCuenta.set(ruta === '/cuenta' || ruta.endsWith('/pedido'));
         }),
         // El panel no cuenta como visita.
-        switchMap((ruta) => (esRutaDelPanel(ruta) ? of(null) : visitas.registrar(ruta))),
+        // El panel y la pantalla de agenda (TV) no cuentan como visitas.
+        switchMap((ruta) => (esRutaDelPanel(ruta) || ruta.startsWith('/pantalla/') ? of(null) : visitas.registrar(ruta))),
         takeUntilDestroyed(),
       )
       .subscribe((total) => this.folio.set(total === null ? null : folio(total)));

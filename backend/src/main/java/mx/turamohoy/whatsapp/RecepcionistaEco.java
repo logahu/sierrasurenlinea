@@ -1,20 +1,17 @@
 package mx.turamohoy.whatsapp;
 
-import io.quarkus.arc.DefaultBean;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.util.Optional;
 
-/** Fase 2: contesta repitiendo el mensaje, para probar el circuito completo con Meta. */
+/** Contesta repitiendo el mensaje: para las pruebas y cuando la IA no está configurada. */
 @ApplicationScoped
-@DefaultBean
-public class RecepcionistaEco implements Recepcionista {
+public class RecepcionistaEco {
 
-    @Override
-    public Optional<String> responder(WaConversacion c, WaMensaje m) {
-        String saludo = c.nombrePerfil == null || c.nombrePerfil.isBlank() ? "Hola" : "Hola, " + c.nombrePerfil;
-        String recibido = m.texto == null || m.texto.isBlank() ? "un mensaje de tipo " + m.tipo : "«" + m.texto + "»";
-        return Optional.of(saludo + " 👋 Soy la recepcionista de " + c.negocio.nombre
+    public Optional<String> responder(Recepcionista.Peticion p) {
+        String saludo = p.nombrePerfil() == null || p.nombrePerfil().isBlank() ? "Hola" : "Hola, " + p.nombrePerfil();
+        String recibido = p.texto() == null || p.texto().isBlank() ? "un mensaje de tipo " + p.tipo() : "«" + p.texto() + "»";
+        return Optional.of(saludo + " 👋 Soy la recepcionista de " + p.negocioNombre()
                 + " (en pruebas). Recibí " + recibido + ".");
     }
 }

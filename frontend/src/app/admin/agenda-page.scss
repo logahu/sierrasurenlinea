@@ -202,3 +202,14 @@ b.reprogramar { color: #c2410c; font-weight: 700; margin-right: .3rem; }
   display: grid; gap: .5rem; padding: .7rem; border: 1px solid var(--linea); border-radius: .6rem; margin: .4rem 0;
   label { display: grid; gap: .2rem; font-size: .85rem; font-weight: 600; }
 }
+
+/* ---------------------------------------------------------------- Pantalla (TV), /pantalla/:token */
+:host(.modo-pantalla) {
+  /* Todo más grande para leerse a distancia; zoom mantiene la cuadrícula proporcionada. */
+  zoom: 1.3;
+}
+.titulo-pantalla {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: .25rem 0 .75rem;
+  h1 { margin: 0; font-size: 1.8rem; }
+  .reloj { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--tinta-suave); }
+}

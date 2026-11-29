@@ -13,6 +13,12 @@ export const routes: Routes = [
   { path: 'tianguis', loadChildren: () => import('./tianguis/tianguis.routes').then((m) => m.TIANGUIS_ROUTES) },
   // Cuenta del cliente: iniciar sesión, crear cuenta y mis pedidos.
   { path: 'cuenta', loadChildren: () => import('./cuenta/cuenta.routes').then((m) => m.CUENTA_ROUTES) },
+  // La agenda en una TV, con el enlace de solo lectura que crea el encargado (Agenda → Pantallas).
+  {
+    path: 'pantalla/:pantalla',
+    title: 'Agenda · Sierra Sur en Línea',
+    loadComponent: () => import('./admin/agenda-page').then((m) => m.AgendaPage),
+  },
   {
     path: 'conocenos',
     title: 'Conócenos · Sierra Sur en Línea',

@@ -269,6 +269,22 @@ class WhatsAppWebhookTest {
     }
 
     @Test
+    void direccionYMapaQueRecibeLaRecepcionista() {
+        Negocio n = new Negocio();
+        assertNull(ProcesadorWebhook.direccion(n));
+        assertNull(ProcesadorWebhook.mapa(n));
+        n.direccion = "5 de Mayo 12";
+        n.colonia = "Centro";
+        n.referencias = "frente al parque";
+        assertEquals("5 de Mayo 12, col. Centro (frente al parque)", ProcesadorWebhook.direccion(n));
+        n.lat = new java.math.BigDecimal("16.3289");
+        n.lng = new java.math.BigDecimal("-96.5958");
+        assertEquals("https://www.google.com/maps/search/?api=1&query=16.3289,-96.5958", ProcesadorWebhook.mapa(n));
+        n.googleMapsUrl = "https://maps.app.goo.gl/abc";
+        assertEquals("https://maps.app.goo.gl/abc", ProcesadorWebhook.mapa(n), "Su perfil de Google va primero");
+    }
+
+    @Test
     void destinoDeMexicoQuitaElUno() {
         assertEquals("529511234567", WaConversacion.destinoDe("5219511234567"));
         assertEquals("15551739508", WaConversacion.destinoDe("15551739508"));

@@ -1,3 +1,4 @@
+import { inicialesDe } from '../compartido/avatares';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, effect, inject, input, linkedSignal, model, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -66,10 +67,9 @@ export function duracion(minutos: number): string {
   return `${minutos} minutos`;
 }
 
-/** «Ana María» → «AM». */
+/** «Ana María» → «AM» (ver inicialesDe). */
 export function iniciales(nombre: string): string {
-  const p = nombre.trim().split(/\s+/).filter(Boolean);
-  return ((p[0]?.[0] ?? '') + (p[1]?.[0] ?? '')).toUpperCase() || '?';
+  return inicialesDe(nombre);
 }
 
 /** Horas agrupadas en Mañana (antes de las 12), Tarde (antes de las 19) y Noche. */

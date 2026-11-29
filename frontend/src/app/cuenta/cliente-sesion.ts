@@ -48,6 +48,11 @@ export class ClienteSesionService {
       .pipe(tap((s) => this.guardar(s)));
   }
 
+  /** Entrar con el enlace de un solo uso que manda la recepcionista por WhatsApp. */
+  entrarConEnlace(token: string): Observable<SesionCliente> {
+    return this.http.post<SesionCliente>(`${this.base}/acceso`, { token }).pipe(tap((s) => this.guardar(s)));
+  }
+
   refrescar(): Observable<Cliente> {
     return this.http.get<Cliente>(`${this.base}/yo`).pipe(tap((c) => this.actualizar(c)));
   }
@@ -139,7 +144,7 @@ export function esPeticionDelCliente(metodo: string, url: string): boolean {
   const api = environment.apiUrl;
   if (!url.startsWith(api + '/')) return false;
   const ruta = url.slice(api.length).split('?')[0];
-  if (ruta === '/clientes/registro' || ruta === '/clientes/entrar') return false;
+  if (ruta === '/clientes/registro' || ruta === '/clientes/entrar' || ruta === '/clientes/acceso') return false;
   return ruta.startsWith('/clientes/') || (metodo === 'POST' && (ruta === '/pedidos' || ruta === '/pedidos/carrito'));
 }
 

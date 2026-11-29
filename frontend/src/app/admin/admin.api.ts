@@ -6,7 +6,7 @@ import { Platillo, Restaurante, TipoEncargo } from '../catalogo/catalogo.model';
 import {
   AnuncioAdmin, AnuncioEdicion, AgendaPanel, BloqueoAgenda, CitaAgenda, NuevoBloqueo, ResultadoBloqueo, CategoriaAdmin, CategoriaEdicion, ClienteAdmin, ColoniaAdmin, ConfiguracionAgenda, CuentaDePrueba, DatosColonia,
   EquipoNegocio, FotosNegocio, PaginaClientes, PaginaHistorial, Tablero, NegocioAdmin, NegocioEdicion, ProductoAdmin, ProductoEdicion, Usuario,
-} from './admin.model';
+ PantallaAgenda, PantallaNueva } from './admin.model';
 
 /** Endpoints del panel (/api/admin/...). El token lo agrega autorizacionInterceptor. */
 @Injectable({ providedIn: 'root' })
@@ -124,6 +124,20 @@ export class AdminApi {
   }
 
   /** Citas desde una fecha (AAAA-MM-DD) durante varios días. El administrador indica el negocio. */
+  /** Pantallas (TV) activas con la agenda del negocio en solo lectura. */
+  pantallas(slug: string): Observable<PantallaAgenda[]> {
+    return this.http.get<PantallaAgenda[]>(`${this.base}/agenda/negocios/${slug}/pantallas`);
+  }
+
+  /** Crea una pantalla: la respuesta trae la URL (es la única vez que se ve). */
+  crearPantalla(slug: string, nombre: string): Observable<PantallaNueva> {
+    return this.http.post<PantallaNueva>(`${this.base}/agenda/negocios/${slug}/pantallas`, { nombre });
+  }
+
+  desactivarPantalla(slug: string, id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/agenda/negocios/${slug}/pantallas/${id}`);
+  }
+
   agenda(desde: string, dias: number, negocio?: string): Observable<AgendaPanel> {
     const params: Record<string, string> = { desde, dias: String(dias) };
     if (negocio) params['negocio'] = negocio;

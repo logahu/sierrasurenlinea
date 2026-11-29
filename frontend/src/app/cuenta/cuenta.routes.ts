@@ -25,6 +25,11 @@ export const CUENTA_ROUTES: Routes = [
     loadComponent: () => import('./entrar-cliente-page').then((m) => m.EntrarClientePage),
   },
   {
+    path: 'acceso/:token',
+    title: 'Entrar · Sierra Sur en Línea',
+    loadComponent: () => import('./acceso-page').then((m) => m.AccesoPage),
+  },
+  {
     path: 'registro',
     title: 'Crear cuenta · Sierra Sur en Línea',
     loadComponent: () => import('./registro-page').then((m) => m.RegistroPage),

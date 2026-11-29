@@ -1,4 +1,6 @@
-import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
+import { inicialesDe } from '../compartido/avatares';
+import { HttpClient } from '@angular/common/http';
+import { Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AdminApi } from './admin.api';
@@ -8,6 +10,8 @@ import { PedidosService } from './pedidos';
 import { SesionService } from './sesion';
 import { Avatar } from '../compartido/avatar';
 import { telefonoLegible } from './usuarios-filtros';
+import { environment } from '../../environments/environment';
+import { PantallasAgenda } from './pantallas-agenda';
 
 /** 2026-11-18 de una fecha local. */
 export function fechaLocal(d: Date): string {
@@ -131,10 +135,9 @@ export function textoBloqueo(b: BloqueoAgenda, fecha?: string): string {
   return `Sin servicio${horas}${b.empleadoNombre ? ' · ' + b.empleadoNombre : ''}${b.motivo ? ' · ' + b.motivo : ''}`;
 }
 
-/** «Ana María» → «AM». */
+/** «Ana María» → «AM» (ver inicialesDe). */
 export function iniciales(nombre: string): string {
-  const p = nombre.trim().split(/\s+/).filter(Boolean);
-  return ((p[0]?.[0] ?? '') + (p[1]?.[0] ?? '')).toUpperCase() || '?';
+  return inicialesDe(nombre);
 }
 
 /** Número de color (0…5) de una categoría según su lugar en el negocio; -1 si no se sabe. */
@@ -182,8 +185,15 @@ interface Columna {
  */
 @Component({
   selector: 'app-agenda-page',
-  imports: [RouterLink, Avatar],
+  imports: [RouterLink, Avatar, PantallasAgenda],
+  host: { '[class.modo-pantalla]': '!!pantalla()' },
   template: `
+    @if (pantalla()) {
+      <header class="titulo-pantalla">
+        <h1>{{ datos()?.negocioNombre ?? 'Agenda' }}</h1>
+        <span class="reloj">{{ relojAhora() }}</span>
+      </header>
+    } @else {
     <header class="panel-titulo">
       <h1>{{ sesion.esEmpleado() ? 'Mi agenda' : 'Agenda' }}</h1>
       @if (datos(); as a) {
@@ -192,8 +202,9 @@ interface Columna {
         </p>
       }
     </header>
+    }
 
-    @if (sesion.esDueno()) {
+    @if (sesion.esDueno() && !pantalla()) {
       <label class="negocio">Negocio
         <select (change)="negocio.set($any($event.target).value)">
           @for (n of negociosConCitas(); track n.slug) {
@@ -219,14 +230,17 @@ interface Columna {
     @if (error(); as e) { <p class="error" role="alert">{{ e }} <button type="button" class="btn secundario" (click)="agenda.reload()">Reintentar</button></p> }
 
     @if (datos(); as a) {
-      @if (!a.soloMias && !a.profesionales.length) {
+      @if (!pantalla() && !a.soloMias && !sesion.esEmpleado()) {
+        <app-pantallas-agenda [negocio]="a.negocioSlug" />
+      }
+      @if (!pantalla() && !a.soloMias && !a.profesionales.length) {
         <p class="aviso-agenda">
           Aún no hay quién atienda citas. Agrega empleados (o marca que el encargado atiende) en
           <a [routerLink]="['/admin/negocios', a.negocioSlug, 'equipo']">Equipo y agenda</a>.
         </p>
       }
 
-      @if (porReprogramar() && !a.soloMias) {
+      @if (porReprogramar() && !a.soloMias && !pantalla()) {
         <p class="aviso-reprogramar">⚠ {{ porReprogramar() === 1 ? 'Una cita quedó' : porReprogramar() + ' citas quedaron' }} en horario sin servicio.
           Ábrela para avisar al cliente y cambiarle el horario.</p>
       }
@@ -392,7 +406,11 @@ interface Columna {
   styleUrl: './agenda-page.scss',
 })
 export class AgendaPage {
+  /** /pantalla/:pantalla — la agenda en una TV con un enlace de solo lectura (sin sesión). */
+  readonly pantalla = input<string>();
+
   private readonly api = inject(AdminApi);
+  private readonly http = inject(HttpClient);
   private readonly pedidos = inject(PedidosService);
   protected readonly sesion = inject(SesionService);
   protected readonly hora = hora;
@@ -415,7 +433,7 @@ export class AgendaPage {
 
   /** Negocios de citas (para el administrador). */
   private readonly negocios = rxResource({
-    params: () => (this.sesion.esDueno() ? true : undefined),
+    params: () => (this.sesion.esDueno() && !this.pantalla() ? true : undefined),
     stream: () => this.api.negocios(),
   });
   protected readonly negociosConCitas = computed(() =>
@@ -428,10 +446,22 @@ export class AgendaPage {
 
   protected readonly agenda = rxResource({
     params: () =>
-      this.sesion.esDueno() && !this.negocio()
-        ? undefined
-        : { desde: this.desde(), dias: this.dias(), negocio: this.sesion.esDueno() ? this.negocio() : undefined },
-    stream: ({ params }) => this.api.agenda(params.desde, params.dias, params.negocio),
+      this.pantalla()
+        ? { desde: this.desde(), dias: this.dias(), negocio: undefined, pantalla: this.pantalla() }
+        : this.sesion.esDueno() && !this.negocio()
+          ? undefined
+          : { desde: this.desde(), dias: this.dias(), negocio: this.sesion.esDueno() ? this.negocio() : undefined, pantalla: undefined },
+    stream: ({ params }) =>
+      params.pantalla
+        ? this.http.get<AgendaPanel>(`${environment.apiUrl}/pantalla/${encodeURIComponent(params.pantalla)}`, {
+            params: { desde: params.desde, dias: params.dias, 'ngsw-bypass': 'true' },
+          })
+        : this.api.agenda(params.desde, params.dias, params.negocio),
+  });
+  /** Hora actual grande para la TV («10:42»). */
+  protected readonly relojAhora = computed(() => {
+    const m = this.ahora();
+    return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
   });
   protected readonly datos = computed<AgendaPanel | undefined>(() => (this.agenda.hasValue() ? this.agenda.value() : undefined));
   protected readonly error = computed(() => (this.agenda.error() ? mensajeDeError(this.agenda.error()) : null));
@@ -568,6 +598,7 @@ export class AgendaPage {
   }
 
   protected abrir(c: CitaAgenda): void {
+    if (this.pantalla()) return; // En la TV solo se ve: no hay ficha ni acciones.
     this.errorFicha.set(null);
     this.moviendo.set(false);
     this.abierta.set(c);

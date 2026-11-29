@@ -120,10 +120,18 @@ public class AdminAgendaResource {
                            @QueryParam("dias") @DefaultValue("1") int dias) {
         Usuario u = sesion.usuario();
         Negocio n = negocioDe(u, negocio);
-        LocalDate inicio = fecha(desde);
+        return armar(n, fecha(desde), dias, Rol.EMPLEADO.equals(u.rol) ? u : null);
+    }
+
+    /**
+     * La agenda de un negocio desde {@code inicio} durante {@code dias} días (sin las canceladas).
+     * Con {@code soloDe} (un empleado) solo sus citas y sus horarios sin servicio. La usa también la pantalla.
+     */
+    static AgendaDto armar(Negocio n, LocalDate inicio, int dias, Usuario soloDe) {
         LocalDateTime de = inicio.atStartOfDay();
         LocalDateTime a = inicio.plusDays(Math.max(1, Math.min(dias, 31))).atStartOfDay();
-        boolean soloMias = Rol.EMPLEADO.equals(u.rol);
+        boolean soloMias = soloDe != null;
+        Usuario u = soloDe;
         String q = "select p from Pedido p left join fetch p.empleado where p.negocio = ?1 and p.citaInicio >= ?2"
                 + " and p.citaInicio < ?3 and p.estado <> 'CANCELADO'" + (soloMias ? " and p.empleado = ?4" : "")
                 + " order by p.citaInicio";

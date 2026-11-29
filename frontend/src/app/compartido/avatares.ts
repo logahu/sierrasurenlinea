@@ -37,9 +37,9 @@ export function esFoto(avatar: string | null | undefined): boolean {
   return !!avatar && /^https?:\/\//.test(avatar);
 }
 
-/** «Ana María López» → «AM». */
+/** «Ana María López» → «AM»; «Ana (prueba)» → «AP»: solo cuentan las letras, no paréntesis ni signos. */
 export function inicialesDe(nombre: string | null | undefined): string {
-  const p = (nombre ?? '').trim().split(/\s+/).filter(Boolean);
+  const p = (nombre ?? '').trim().split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
   return ((p[0]?.[0] ?? '') + (p[1]?.[0] ?? '')).toUpperCase() || '?';
 }
 

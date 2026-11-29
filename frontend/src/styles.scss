@@ -123,3 +123,9 @@ img { max-width: 100%; }
   font-size: .9rem;
   line-height: 1.45;
 }
+
+/* Pantalla de agenda (TV): todo el ancho, sin márgenes del sitio. */
+.contenedor.pantalla-completa {
+  max-width: none;
+  padding: 1rem 1.5rem;
+}

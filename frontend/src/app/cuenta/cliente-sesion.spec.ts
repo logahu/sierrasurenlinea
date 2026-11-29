@@ -12,6 +12,7 @@ describe('cuenta del cliente', () => {
     expect(esPeticionDelCliente('POST', `${api}/pedidos/carrito`)).toBe(true);
     expect(esPeticionDelCliente('POST', `${api}/clientes/entrar`)).toBe(false);
     expect(esPeticionDelCliente('POST', `${api}/clientes/registro`)).toBe(false);
+    expect(esPeticionDelCliente('POST', `${api}/clientes/acceso`)).toBe(false);
     expect(esPeticionDelCliente('GET', `${api}/negocios`)).toBe(false);
     expect(esPeticionDelCliente('GET', `${api}/admin/pedidos`)).toBe(false);
     expect(esPeticionDelCliente('GET', `https://otro.example/clientes/yo`)).toBe(false);

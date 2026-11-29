@@ -404,3 +404,19 @@ export interface AnuncioAdmin {
 }
 
 export type AnuncioEdicion = Omit<AnuncioAdmin, 'id' | 'negocioNombre' | 'vigente' | 'clics'>;
+
+/** Pantalla (TV) con la agenda del negocio en solo lectura. */
+export interface PantallaAgenda {
+  id: number;
+  nombre: string;
+  creado: string;
+  /** Última vez que la TV pidió la agenda (se actualiza cada ~10 min); null si nunca se abrió. */
+  ultimoUso: string | null;
+}
+
+/** Recién creada: trae la URL, que no se vuelve a mostrar. */
+export interface PantallaNueva {
+  id: number;
+  nombre: string;
+  url: string;
+}
