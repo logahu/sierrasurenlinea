@@ -8,7 +8,7 @@ import { NegocioTabs } from './negocio-tabs';
 import { enlaceWhatsapp } from '../catalogo/contacto';
 
 const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 2, minimumFractionDigits: 0 });
-const fecha = new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fecha = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: false });
 
 export const NOMBRE_ESTADO_PAGO: Record<EstadoPago, string> = {
   PENDIENTE: 'Esperando pago',
@@ -119,7 +119,7 @@ export function mensajeCobro(p: Pick<PagoAdmin, 'clienteNombre' | 'concepto' | '
                       </td>
                       <td class="acciones-pago">
                         @if (p.estado === 'PENDIENTE') {
-                          @if (p.clienteTelefono) { <a [href]="whatsapp(p)" target="_blank" rel="noopener">Reenviar</a> }
+                          @if (p.clienteTelefono) { <a class="enlace" [href]="whatsapp(p)" target="_blank" rel="noopener">Reenviar</a> }
                           @if (p.tipo === 'TRATAMIENTO') { <button type="button" class="enlace" (click)="cancelar(p)" [disabled]="ocupado()">Cancelar</button> }
                         } @else if (p.estado === 'APROBADO') {
                           <button type="button" class="enlace" (click)="reembolsar(p)" [disabled]="ocupado()">Reembolsar</button>
@@ -160,9 +160,8 @@ export function mensajeCobro(p: Pick<PagoAdmin, 'clienteNombre' | 'concepto' | '
     .estado-pago[data-estado='APROBADO'] { background: #dcefe3; color: #1e4d33; }
     .estado-pago[data-estado='REEMBOLSADO'] { background: #e4ebf8; color: #23407a; }
     .tarde { color: #9a3412 !important; }
-    .acciones-pago { white-space: nowrap; }
-    .acciones-pago > * + * { margin-left: .6rem; }
-    .enlace { background: none; border: 0; padding: 0; font: inherit; color: var(--acento-texto); text-decoration: underline; cursor: pointer; }
+    .acciones-pago { display: flex; flex-wrap: wrap; gap: .3rem .7rem; }
+        .enlace { background: none; border: 0; padding: 0; font: inherit; color: var(--acento-texto); text-decoration: underline; cursor: pointer; }
     .aviso-cobros { padding: .75rem 1rem; border-radius: var(--panel-radio); background: color-mix(in srgb, var(--cempasuchil) 18%, var(--superficie)); }
   `,
 })

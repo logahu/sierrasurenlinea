@@ -54,7 +54,7 @@ const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN
           @case ('PENDIENTE') {
             <header class="pago-cabeza">
               <p class="pago-negocio">{{ p.negocio.nombre }}</p>
-              <h1>{{ p.tipo === 'ANTICIPO' ? 'Confirma tu cita' : 'Pago de ' + p.concepto }}</h1>
+              <h1>{{ p.tipo === 'ANTICIPO' ? 'Confirma tu cita' : 'Tu pago' }}</h1>
             </header>
 
             <section class="pago-caja">
@@ -167,7 +167,7 @@ const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN
     .pago-forma span { display: grid; }
     .pago-forma small { color: var(--tinta-suave); font-size: .82rem; }
     .pago-botones { display: flex; flex-wrap: wrap; gap: .6rem; }
-    .pago-principal { background: var(--follaje); color: #fff; }
+    .pago-principal { background: var(--follaje); color: var(--superficie); }
     .pago-principal:disabled { opacity: .6; cursor: default; }
     .pago-centro { display: grid; justify-items: center; gap: .9rem; text-align: center; }
     .pago-centro-texto { text-align: center; }
