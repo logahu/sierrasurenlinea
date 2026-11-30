@@ -26,10 +26,10 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * El programa de lealtad del lado del cliente: qué ofrece un negocio (público), sus tarjetas, su saldo
- * y el canje de premios. Los puntos valen solo en el negocio donde se ganaron.
+ * El programa de lealtad del lado del cliente: sus tarjetas, su saldo y el canje de premios. Los puntos valen solo en el negocio donde se ganaron.
  */
-@Path("/api")
+@Path("/api/clientes/yo/lealtad")
+@RolesAllowed(SesionCliente.ROL)
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public class LealtadClienteResource {
@@ -60,17 +60,6 @@ public class LealtadClienteResource {
     }
 
     @GET
-    @Path("/negocios/{slug}/lealtad")
-    @Transactional
-    public Programa programa(@PathParam("slug") String slug) {
-        Negocio n = Negocio.visiblePorSlug(slug, sesionCliente.esProbador())
-                .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe ese negocio."));
-        return programa(n);
-    }
-
-    @GET
-    @Path("/clientes/yo/lealtad")
-    @RolesAllowed(SesionCliente.ROL)
     @Transactional
     public List<Resumen> misTarjetas() {
         Cliente c = sesionCliente.cliente();
@@ -83,8 +72,7 @@ public class LealtadClienteResource {
     }
 
     @GET
-    @Path("/clientes/yo/lealtad/{slug}")
-    @RolesAllowed(SesionCliente.ROL)
+    @Path("/{slug}")
     @Transactional
     public TarjetaCliente miTarjeta(@PathParam("slug") String slug) {
         Cliente c = sesionCliente.cliente();
@@ -95,8 +83,7 @@ public class LealtadClienteResource {
 
     /** El cliente pide un premio: se apartan sus puntos y el negocio lo entrega (o lo cancela y regresan). */
     @POST
-    @Path("/clientes/yo/lealtad/{slug}/canjes")
-    @RolesAllowed(SesionCliente.ROL)
+    @Path("/{slug}/canjes")
     @Transactional
     public Response canjear(@PathParam("slug") String slug, @Valid @NotNull Canje k) {
         Cliente c = sesionCliente.cliente();
@@ -136,7 +123,7 @@ public class LealtadClienteResource {
         return Response.status(Status.CREATED).entity(tarjeta(n, c)).build();
     }
 
-    private static Programa programa(Negocio n) {
+    static Programa programa(Negocio n) {
         NegocioLealtad l = NegocioLealtad.de(n);
         List<PremioDto> premios = l.daPuntos()
                 ? Recompensa.<Recompensa>list("negocio = ?1 and activa = true order by orden, puntos, id", n).stream()
