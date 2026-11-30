@@ -309,7 +309,7 @@ export interface CategoriaEdicion {
   orden?: number | null;
 }
 
-export type EstadoPedido = 'NUEVO' | 'ACEPTADO' | 'EN_CAMINO' | 'ENTREGADO' | 'CANCELADO';
+export type EstadoPedido = 'POR_PAGAR' | 'NUEVO' | 'ACEPTADO' | 'EN_CAMINO' | 'ENTREGADO' | 'CANCELADO';
 
 export interface Pedido {
   id: number;
@@ -404,3 +404,54 @@ export interface AnuncioAdmin {
 }
 
 export type AnuncioEdicion = Omit<AnuncioAdmin, 'id' | 'negocioNombre' | 'vigente' | 'clics'>;
+
+// ---- Cobros en línea (Mercado Pago, directo a la cuenta del negocio)
+
+export interface ConfiguracionCobros {
+  /** El servidor tiene configurados los cobros. */
+  disponible: boolean;
+  /** Sin app de Mercado Pago: los pagos se simulan (desarrollo). */
+  simulado: boolean;
+  conectado: boolean;
+  cuenta: string | null;
+  anticipoActivo: boolean;
+  anticipoMonto: number | null;
+  anticipoMinutos: number;
+  msiActivo: boolean;
+  msiMinimo: number | null;
+  msiPlazos: number[];
+  politica: string | null;
+}
+
+export type EdicionCobros = Omit<ConfiguracionCobros, 'disponible' | 'simulado' | 'conectado' | 'cuenta'>;
+
+export type EstadoPago = 'PENDIENTE' | 'APROBADO' | 'VENCIDO' | 'CANCELADO' | 'REEMBOLSADO';
+
+export interface PagoAdmin {
+  id: number;
+  token: string;
+  tipo: 'ANTICIPO' | 'TRATAMIENTO';
+  concepto: string;
+  monto: number;
+  clienteNombre: string;
+  clienteTelefono: string | null;
+  estado: EstadoPago;
+  forma: string | null;
+  cuotas: number | null;
+  /** Se pagó después de vencer (la cita ya se había liberado). */
+  tarde: boolean;
+  prueba: boolean;
+  creado: string;
+  pagado: string | null;
+  vence: string;
+  folio: string | null;
+  enlace: string;
+}
+
+export interface NuevoCobro {
+  clienteNombre: string;
+  clienteTelefono: string | null;
+  concepto: string;
+  monto: number;
+  soloUnPago: boolean;
+}

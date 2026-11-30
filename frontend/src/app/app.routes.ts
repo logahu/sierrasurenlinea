@@ -28,6 +28,12 @@ export const routes: Routes = [
     title: 'Aviso de privacidad · Sierra Sur en Línea',
     loadComponent: () => import('./cuenta/privacidad-page').then((m) => m.PrivacidadPage),
   },
+  // Enlace de pago de un cobro (anticipo de cita o tratamiento); va antes de /:negocio.
+  {
+    path: 'pago/:token',
+    title: 'Pago · Sierra Sur en Línea',
+    loadComponent: () => import('./pago/pago-page').then((m) => m.PagoPage),
+  },
   // La página de cada giro ahora es el directorio filtrado: /giro/flores → /?giro=flores
   {
     path: 'giro/:slug',

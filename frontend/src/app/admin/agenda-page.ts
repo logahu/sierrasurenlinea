@@ -160,7 +160,7 @@ const COLORES_PERSONA = 6;
 const HORA_PX = 64;
 
 const ESTADO: Record<EstadoPedido, string> = {
-  NUEVO: 'Por confirmar', ACEPTADO: 'Confirmada', EN_CAMINO: 'En atención', ENTREGADO: 'Realizada', CANCELADO: 'Cancelada',
+  POR_PAGAR: 'Esperando anticipo', NUEVO: 'Por confirmar', ACEPTADO: 'Confirmada', EN_CAMINO: 'En atención', ENTREGADO: 'Realizada', CANCELADO: 'Cancelada',
 };
 
 interface Columna {

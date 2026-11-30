@@ -37,6 +37,9 @@ import jakarta.validation.constraints.NotEmpty;
 import mx.turamohoy.catalogo.model.ModoPedido;
 import mx.turamohoy.catalogo.model.Producto;
 
+import mx.turamohoy.cobros.Cobros;
+import mx.turamohoy.cobros.NegocioCobro;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -57,6 +60,9 @@ public class PedidoResource {
 
     @Inject
     Notificador notificador;
+
+    @Inject
+    Cobros cobros;
 
     @Inject
     LimitePedidos limite;
@@ -108,8 +114,11 @@ public class PedidoResource {
             List<@Valid @NotNull OrdenPersona> ordenes) {
     }
 
-    /** cuando: en citas con agenda, el horario apartado («Martes 17 de noviembre, 11:00 a 13:00 con Ana»). */
-    public record PedidoRegistrado(Long id, String folio, BigDecimal total, String cuando) {
+    /**
+     * cuando: en citas con agenda, el horario apartado («Martes 17 de noviembre, 11:00 a 13:00 con Ana»).
+     * pago: si el negocio pide anticipo en línea, el cobro que hay que pagar (/pago/&lt;pago&gt;) para confirmar la cita.
+     */
+    public record PedidoRegistrado(Long id, String folio, BigDecimal total, String cuando, String pago) {
     }
 
     public record LineaPedida(@NotNull Long productoId, @Min(1) @Max(99) int cantidad) {
@@ -207,7 +216,7 @@ public class PedidoResource {
                 l.persist();
             }
             Bitacora.anotar(p.cliente, n, Bitacora.PEDIDO, p.id, "Hizo el pedido " + p.folio + " · " + p.tipo, null);
-            return new PedidoRegistrado(p.id, p.folio, p.totalEstimado, null);
+            return new PedidoRegistrado(p.id, p.folio, p.totalEstimado, null, null);
         });
         CompletableFuture.runAsync(() -> {
             notificador.pedidoNuevo(r.id());
@@ -347,13 +356,21 @@ public class PedidoResource {
                 Agenda.apartar(p, fecha, hora, req.cita().empleadoId(), Agenda.bloquesDe(lineas));
                 CitaBloque.flush();
             }
+            // Anticipo en línea: la cita queda por pagar y el negocio recibe el aviso hasta que se paga.
+            String pago = null;
+            NegocioCobro cobro = conAgenda && cobros.disponible() ? NegocioCobro.findById(n.id) : null;
+            if (cobro != null && cobro.pideAnticipo()) {
+                pago = cobros.crearAnticipo(p, cobro).token;
+            }
             Bitacora.anotar(p.cliente, n, Bitacora.PEDIDO, p.id, "Hizo el pedido " + p.folio + " · " + p.tipo,
                     "Total aprox.: " + mx.turamohoy.historial.Cambios.texto(total)
                             + (p.citaInicio == null ? "" : " · " + p.cuando));
-            return new PedidoRegistrado(p.id, p.folio, total, p.citaInicio == null ? null : p.cuando);
+            return new PedidoRegistrado(p.id, p.folio, total, p.citaInicio == null ? null : p.cuando, pago);
         });
         CompletableFuture.runAsync(() -> {
-            notificador.pedidoNuevo(r.id());
+            if (r.pago() == null) {
+                notificador.pedidoNuevo(r.id());
+            }
             notificador.coloniaSolicitada(r.id());
         });
         return Response.status(Status.CREATED).entity(r).build();

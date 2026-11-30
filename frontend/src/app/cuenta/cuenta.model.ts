@@ -41,7 +41,7 @@ export interface MiPedido {
   entregar: string;
   cuando: string | null;
   totalEstimado: number | null;
-  estado: 'NUEVO' | 'ACEPTADO' | 'EN_CAMINO' | 'ENTREGADO' | 'CANCELADO';
+  estado: 'POR_PAGAR' | 'NUEVO' | 'ACEPTADO' | 'EN_CAMINO' | 'ENTREGADO' | 'CANCELADO';
   creado: string;
 }
 
@@ -93,6 +93,7 @@ export interface ActividadCuenta {
 
 /** Cómo ve el cliente cada estado de su pedido. */
 export const ESTADO_PARA_CLIENTE: Record<MiPedido['estado'], string> = {
+  POR_PAGAR: 'Falta pagar el anticipo',
   NUEVO: 'Recibido',
   ACEPTADO: 'En preparación',
   EN_CAMINO: 'En camino',
@@ -103,7 +104,7 @@ export const ESTADO_PARA_CLIENTE: Record<MiPedido['estado'], string> = {
 /** Estado en palabras del cliente, según si es a domicilio, para recoger o una cita. */
 export function estadoParaCliente(p: Pick<MiPedido, 'estado' | 'modo' | 'entrega'>): string {
   if (p.modo === 'CITA') {
-    return { NUEVO: 'Solicitada', ACEPTADO: 'Cita confirmada', EN_CAMINO: 'En visita', ENTREGADO: 'Realizada', CANCELADO: 'Cancelada' }[p.estado];
+    return { POR_PAGAR: 'Falta pagar el anticipo', NUEVO: 'Solicitada', ACEPTADO: 'Cita confirmada', EN_CAMINO: 'En visita', ENTREGADO: 'Realizada', CANCELADO: 'Cancelada' }[p.estado];
   }
   if (p.estado === 'EN_CAMINO' && p.entrega === 'RECOGER') return 'Listo para recoger';
   return ESTADO_PARA_CLIENTE[p.estado];

@@ -11,7 +11,7 @@ import { acentoLegible } from '../color';
 /** Sección del negocio que está abierta. */
 export type SeccionNegocio =
   | 'resumen' | 'catalogo' | 'lista' | 'comida' | 'categorias' | 'fotos' | 'equipo'
-  | 'identidad' | 'contacto' | 'google' | 'datos';
+  | 'identidad' | 'contacto' | 'google' | 'datos' | 'cobros' | 'cobros-config';
 
 interface Enlace {
   texto: string;
@@ -48,6 +48,16 @@ export function seccionesDe(
       enlaces: servicio
         ? []
         : [{ texto: n?.modoPedido === 'CITA' ? 'Horario de citas y equipo' : 'Equipo', ruta: ['equipo'], seccion: 'equipo' }],
+    },
+    {
+      // Cobros en línea (fase 1): negocios con citas (anticipo y enlaces de pago de tratamientos).
+      titulo: 'Cobros en línea',
+      enlaces: n?.modoPedido === 'CITA'
+        ? [
+            { texto: 'Cobrar y pagos', ruta: ['cobros'], seccion: 'cobros' as const },
+            { texto: 'Configuración de cobros', ruta: ['cobros', 'configuracion'], seccion: 'cobros-config' as const },
+          ]
+        : [],
     },
     {
       titulo: 'Datos del negocio',
