@@ -417,6 +417,7 @@ function genChofer(sitio, i) {
     estado:'disponible', x:b.x + (R() - .5) * 60, y:b.y + (R() - .5) * 60, tx:null, ty:null, vel:1, cb:null, pausa:null, comio:false,
     hoy:{ viajes:2 + Math.floor(R() * 8), efectivo:0, tarjeta:0 } };
   c.hoy.efectivo = c.hoy.viajes * (45 + Math.floor(R() * 10));
+  c.titular = nombre;
   CH[c.id] = c; S.ch.push(c);
   return c;
 }
@@ -439,6 +440,9 @@ function initSitio(s) {
     marcas[c.id] = c.estado === 'fuera' ? (i % 2 ? 'falta' : null) : 'presente';
   });
   S.pase[s.id] = { hora:'06:00', marcas };
+  S.suplentes = S.suplentes || {};
+  S.suplentes[s.id] = Array.from({ length:4 }, () => { let n; do { n = `${pick(NOMS)} ${pick(APE)} ${pick(APE)}`; } while (usados.has(n)); usados.add(n); return n; });
+  if (s.tipo === 'taxi') { const c1 = lista[2], c2 = lista[9]; [c1, c2].forEach((c, k) => { c.nombre = S.suplentes[s.id][k]; }); }
   S.tarifas[s.id] = JSON.parse(JSON.stringify(TARIFA_BASE));
   S.recargo[s.id] = 10;
   // Un permiso por autorizar en cada sitio
@@ -894,6 +898,7 @@ function kpisBase() {
   <div class="kpi"><div class="l">Comida</div><div class="v" style="color:#d9480f">${n('comida')}</div><div class="d">${ch.filter(c => c.estado === 'comida' && c.pausa.fin < Date.now()).length} excedidos</div></div>
   <div class="kpi"><div class="l">Permiso</div><div class="v" style="color:#5f3dc4">${n('permiso')}</div><div class="d">${permisosPend()} por autorizar</div></div>
   <div class="kpi"><div class="l">Sin reportarse</div><div class="v">${n('fuera')}</div></div>
+  <div class="kpi"><div class="l">Con suplente hoy</div><div class="v">${ch.filter(c => c.nombre !== c.titular).length}</div><div class="d">la app muestra al de hoy</div></div>
   <div class="kpi"><div class="l">Pase de lista ${ps.hora}</div><div class="v">${marc.filter(m => m === 'presente').length}/${ch.length}</div><div class="d">${marc.filter(m => m === 'falta').length} faltas</div></div>`;
 }
 function tablaBase() {
@@ -907,7 +912,9 @@ function tablaBase() {
     else if (enPausa(c)) acc = `<button class="btn sm pri" onclick="A.reactivar('${c.id}',true)">${ic('play', 14)}Reactivar</button>`;
     else if (c.estado === 'fuera') acc = `<button class="btn sm" onclick="A.llego('${c.id}')">${ic('check', 14)}Llegó a la base</button>`;
     else if (c.estado === 'enviaje') acc = '<span class="muted">—</span>';
-    return `<tr><td><span class="av" style="background:${SI(c.sitio).color};width:30px;height:30px;font-size:11px">${c.unidad.replace('C-', '')}</span></td><td><b>${esc(c.nombre)}</b><br><small class="muted">${c.placa}</small></td><td><span class="tag ${e[1]}">${e[0]}</span>${extra}</td>
+    const usadas = new Set(S.ch.filter(x => x.sitio === c.sitio && x.id !== c.id).map(x => x.nombre));
+    const pool = [c.titular, ...S.suplentes[c.sitio]].filter(n => n === c.nombre || !usadas.has(n));
+    return `<tr><td><span class="av" style="background:${SI(c.sitio).color};width:30px;height:30px;font-size:11px">${c.unidad.replace('C-', '')}</span></td><td><select class="sel" style="max-width:210px" onchange="A.choferHoy('${c.id}',this.value)" ${c.estado === 'enviaje' ? 'disabled title="En viaje: se cambia al terminar"' : ''}>${pool.map(n => `<option ${n === c.nombre ? 'selected' : ''} value="${esc(n)}">${esc(n)}</option>`).join('')}</select><br><small class="muted">${c.placa} · ${c.nombre !== c.titular ? `<b style="color:#d9480f">Suplente</b> de ${esc(c.titular)}` : 'Titular'}</small></td><td><span class="tag ${e[1]}">${e[0]}</span>${extra}</td>
       <td style="white-space:nowrap"><button class="btn sm si ${m === 'presente' ? 'on' : ''}" onclick="A.marcar('${c.id}','presente')" aria-label="Presente">${ic('check', 14)}</button> <button class="btn sm no ${m === 'falta' ? 'on' : ''}" onclick="A.marcar('${c.id}','falta')" aria-label="Falta">${ic('x', 14)}</button></td><td style="white-space:nowrap">${acc}</td></tr>`;
   }).join('') : '<tr><td colspan="5" class="vacio">Nadie en este estado.</td></tr>';
 }
@@ -916,12 +923,12 @@ function vBase() {
   const pend = S.permisos.filter(p => p.sitio === S.sitio && p.estado === 'pendiente');
   const comiendo = S.ch.filter(c => c.sitio === S.sitio && enPausa(c)).sort((a, b) => a.pausa.fin - b.pausa.fin);
   const f = (id, t) => `<span class="chip ${S.bFiltro === id ? 'on' : ''}" onclick="S.bFiltro='${id}';render()">${t}</span>`;
-  return `<div class="cab"><div><h1><span class="sw" style="background:${s.color};width:16px;height:16px;border-radius:5px"></span> Base · ${esc(s.nombre)}</h1><p>Lo que usa el encargado de la base: pasa lista, ve quién está en el rol, quién salió a comer o con permiso, y autoriza los permisos que piden los choferes. Solo ve las unidades de su sitio.</p></div>
+  return `<div class="cab"><div><h1><span class="sw" style="background:${s.color};width:16px;height:16px;border-radius:5px"></span> Base · ${esc(s.nombre)}</h1><p>Lo que usa el encargado de la base: asigna qué chofer maneja cada unidad hoy, pasa lista, ve quién está en el rol, quién salió a comer o con permiso, y autoriza los permisos que piden los choferes. Solo ve las unidades de su sitio.</p></div>
     <div class="fila" style="flex-wrap:wrap"><span class="tag t-fuera" style="font-size:13px;padding:5px 11px">${ic('user', 14)} Encargado: ${esc(s.encargado)} · turno 6:00–14:00</span><button class="btn" onclick="A.presentesEnServicio()">${ic('check', 16)}Presentes los que están en servicio</button><button class="btn pri" onclick="A.nuevoPase()">${ic('clip', 16)}Nuevo pase de lista</button></div></div>
   <div class="kpis" id="kpiBase">${kpisBase()}</div>
   <div class="g2c">
     <div class="card"><div class="hd"><h3>Pase de lista · ${S.ch.filter(c => c.sitio === S.sitio).length} unidades</h3><div class="chips-x">${f('todos', 'Todos')}${f('disponible', 'En base')}${f('enviaje', 'En viaje')}${f('comida', 'Comida')}${f('permiso', 'Permiso')}${f('fuera', 'Sin reportarse')}</div></div>
-      <div class="scroll-x scroll-y"><table class="t"><thead><tr><th>Unidad</th><th>Chofer</th><th>Estado</th><th>Asistencia</th><th>Acción</th></tr></thead><tbody id="tablaBase">${tablaBase()}</tbody></table></div></div>
+      <div class="scroll-x scroll-y"><table class="t"><thead><tr><th>Unidad</th><th>Chofer de hoy</th><th>Estado</th><th>Asistencia</th><th>Acción</th></tr></thead><tbody id="tablaBase">${tablaBase()}</tbody></table></div></div>
     <div class="pila">
       <div class="card"><div class="hd"><h3>Permisos por autorizar</h3><span class="muted">${pend.length}</span></div><div class="bd">${pend.length ? pend.map(p => { const c = CH[p.ch]; return `<div class="sol"><div class="fila"><span class="av" style="background:${s.color};width:30px;height:30px;font-size:11px">${c.unidad}</span><b>${esc(c.nombre)}</b><span class="muted" style="margin-left:auto">${p.hora}</span></div><div>${esc(p.motivo)} · <b>${p.min >= 600 ? 'resto del día' : p.min + ' min'}</b></div><div class="fila"><button class="btn sm pri" onclick="A.autorizar('${p.id}',true)">${ic('check', 14)}Autorizar</button><button class="btn sm peligro" onclick="A.autorizar('${p.id}',false)">No autorizar</button></div></div>`; }).join('') : '<p class="vacio">Sin solicitudes.</p>'}</div></div>
       <div class="card"><div class="hd"><h3>Fuera del rol ahora</h3><span class="muted">Comida 1 h · permisos</span></div><div class="bd">${comiendo.length ? comiendo.map(c => `<div class="rol-item"><span class="av" style="background:${s.color};width:30px;height:30px;font-size:11px">${c.unidad}</span><div class="info"><b>${esc(c.nombre)}</b><small>${c.pausa.tipo === 'comida' ? 'Comida' : 'Permiso · ' + esc(c.pausa.motivo)} · regresa ${hhmm(new Date(c.pausa.fin))}</small></div>${relojFin(c.pausa.fin)}</div>`).join('') : '<p class="vacio">Todos en servicio.</p>'}</div></div>
@@ -1318,6 +1325,12 @@ const A = {
     addLog(porBase ? 'Base' : 'Chofer', `Unidad ${c.unidad} regresó de ${tipo === 'comida' ? 'comer' : 'su permiso'}${tarde ? ` (${tarde} min tarde)` : ''}: entra al final del rol (lugar ${S.rol[c.sitio].length})`);
     toast(`${ic('play', 16)} Unidad ${c.unidad} de vuelta en servicio`);
     S.vista === 'chofer' ? renderTel() : render();
+  },
+  choferHoy(id, nombre) {
+    const c = CH[id]; if (c.estado === 'enviaje') return toast('En viaje: se cambia al terminar');
+    const antes = c.nombre; c.nombre = nombre; S.pase[c.sitio].marcas[c.id] = 'presente';
+    addLog('Base', `Unidad ${c.unidad}: hoy la maneja ${nombre}${nombre !== c.titular ? ` (suplente de ${c.titular})` : ' (titular)'}; antes ${antes}`);
+    toast(`${ic('check', 16)} Unidad ${c.unidad} asignada a ${esc(nombre)}. El pasajero ya ve su nombre`); render();
   },
   llego(id) { const c = CH[id]; c.estado = 'disponible'; ponerEnRol(c); S.pase[c.sitio].marcas[c.id] = 'presente'; addLog('Base', `Unidad ${c.unidad} se reportó en la base: entra al rol`); render(); },
   marcar(id, v) { const ps = S.pase[CH[id].sitio]; ps.marcas[id] = ps.marcas[id] === v ? null : v; const t = $('#tablaBase'); if (t) t.innerHTML = tablaBase(); const k = $('#kpiBase'); if (k) k.innerHTML = kpisBase(); },
