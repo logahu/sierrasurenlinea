@@ -52,6 +52,7 @@ main{overflow:auto;padding:22px 26px 60px;position:relative}
 .cab p{margin:4px 0 0;color:var(--suave);max-width:660px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--linea);background:var(--sup);font-weight:600;white-space:nowrap;transition:filter .15s,background .15s}
 .btn:hover{background:var(--fondo-alt)}
+a.btn{text-decoration:none;color:inherit}
 .btn.pri{background:var(--acento);border-color:var(--acento);color:#fff}
 .btn.pri:hover{filter:brightness(1.08)}
 .btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
@@ -124,7 +125,7 @@ table.t tr.clic:hover td{background:var(--fondo)}
 .scr-hd b{font-family:var(--fd);font-size:17px}
 .scr-hd .pill{margin-left:auto}
 .scr-bd{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
-.scr-tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--sup);border-top:1px solid var(--linea)}
+.scr-tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--sup);border-top:1px solid var(--linea)}
 .scr-tabs button{border:0;background:none;padding:9px 2px 11px;display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--suave);position:relative}
 .scr-tabs button.on{color:var(--acento)}
 .scr-tabs .cnt{position:absolute;top:4px;right:22%;background:var(--rosa);color:#fff;border-radius:999px;font-size:10px;padding:0 5px}
@@ -368,7 +369,7 @@ function optsColonias(sel) {
 /* =================== Sitios =================== */
 const SITIOS = [
   { id:'miahuatlan', nombre:'Sitio Miahuatlán',    color:'#a61e4d', colorNom:'Vino',     base:Z('Centro'),          tipo:'taxi', n:45, encargado:'Esteban Ruiz' },
-  { id:'libertad',   nombre:'Sitio Libertad',      color:'#1c7ed6', colorNom:'Azul',     base:Z('San Francisco'),   tipo:'taxi', n:45, encargado:'Marcelino Cruz' },
+  { id:'libertad',   nombre:'Sitio Libertad',      color:'#1c7ed6', colorNom:'Azul',     base:Z('Santa Cecilia'),   tipo:'taxi', n:45, encargado:'Marcelino Cruz' },
   { id:'azteca',     nombre:'Sitio Azteca',        color:'#e8590c', colorNom:'Naranja',  base:Z('Emiliano Zapata'), tipo:'taxi', n:45, encargado:'Delfino Ramírez' },
   { id:'universidad',nombre:'Sitio Universidad',   color:'#2f9e44', colorNom:'Verde',    base:Z('Universitaria'),   tipo:'taxi', n:45, encargado:'Leonel Santiago' },
   { id:'porfirio',   nombre:'Sitio Porfirio Díaz', color:'#6741d9', colorNom:'Morado',   base:Z('Porfirio Díaz'),   tipo:'taxi', n:45, encargado:'Cirilo Mendoza' },
@@ -580,7 +581,7 @@ const MAPA_BASE = (function () {
   s += `<ellipse cx="400" cy="260" rx="108" ry="78" fill="#0e7c86" opacity=".06" stroke="#0e7c86" stroke-opacity=".35" stroke-dasharray="6 6"/>`;
   s += `<ellipse cx="400" cy="260" rx="330" ry="228" fill="none" stroke="#0e7c86" stroke-opacity=".3" stroke-dasharray="6 6"/>`;
   s += `<rect x="378" y="238" width="44" height="44" rx="7" fill="#bfdcab" stroke="#fff" stroke-width="3"/>`;
-  s += `<text class="vl" x="400" y="196" text-anchor="middle">CENTRO</text><text class="vl" x="400" y="46" text-anchor="middle">COLONIAS</text><text class="vl" x="752" y="505" text-anchor="end">AGENCIAS Y COMUNIDADES</text>`;
+  s += `<text class="vl" x="400" y="352" text-anchor="middle">ZONA CENTRO</text><text class="vl" x="400" y="46" text-anchor="middle">ZONA COLONIAS</text><text class="vl" x="752" y="505" text-anchor="end">AGENCIAS Y COMUNIDADES</text>`;
   s += `<text class="vl" x="60" y="40" transform="rotate(22 60 40)">CARR. A OAXACA</text><text class="vl" x="700" y="440" transform="rotate(26 700 440)">CARR. A LA COSTA</text>`;
   return s;
 })();
@@ -595,6 +596,7 @@ function mapa(o = {}) {
     const yo = o.yo === c.id, col = SI(c.sitio).color;
     s += `<g data-tx="${c.id}" class="tx ${yo ? 'yo' : ''}" transform="translate(${c.x.toFixed(1)},${c.y.toFixed(1)})">${yo ? `<circle class="halo" r="13" fill="${col}" stroke="none"/>` : ''}<circle r="${yo ? 13 : 7.5}" fill="${col}"/><text y="${yo ? 3.5 : 2.6}">${esc(c.unidad.replace('C-', ''))}</text></g>`;
   }
+  if (o.bases) for (const b of o.bases) { const z = ZI[b.base]; s += `<g transform="translate(${z.x},${z.y})"><circle r="15" fill="${b.color}" stroke="#fff" stroke-width="3"/><path d="M-7 1 L0 -6 L7 1 M-5 -1 V6 H5 V-1" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><text class="zl" x="19" y="5">${esc(b.nombre)}</text></g>`; }
   if (o.pins) for (const p of o.pins) s += PIN(ZI[p.z], p.c, p.l);
   if (o.lineas) for (const l of o.lineas) for (const z of l.pts) s += `<circle cx="${ZI[z].x}" cy="${ZI[z].y}" r="5" fill="#fff" stroke="${l.color}" stroke-width="3"/><text class="zl" x="${ZI[z].x + 9}" y="${ZI[z].y - 8}">${esc(ZI[z].n)}</text>`;
   return s + '</svg>';
@@ -677,6 +679,7 @@ function vPasajero() {
 }
 function mapaPasajero() {
   const v = S.viaje, f = S.form;
+  if (S.tab === 'sitios') return mapa({ filtro:filtroPasajero, bases:SITIOS.filter(s => s.tipo === 'taxi' && (S.filtroMapa === 'todos' || s.id === S.filtroMapa)) });
   if (v && v.chofer && v.estado !== 'terminado' && v.estado !== 'gracias') return mapa({ yo:v.chofer, filtro:filtroPasajero, pins:[{ z:v.o, c:'#0e7c86', l:'A' }, { z:v.d, c:'#d6336c', l:'B' }], ruta:[v.o, v.d] });
   return mapa({ filtro:filtroPasajero, pins:[{ z:f.origen, c:'#0e7c86', l:'A' }, { z:f.destino, c:'#d6336c', l:'B' }], ruta:[f.origen, f.destino] });
 }
@@ -695,11 +698,12 @@ function telPasajero() {
     else if (['asignado', 'llego', 'enviaje'].includes(v.estado)) bd = scrViaje();
     else if (v.estado === 'terminado') bd = scrCalificar();
     else bd = scrGracias();
-  } else if (S.tab === 'viajes') bd = scrViajes();
+  } else if (S.tab === 'sitios') bd = scrSitios();
+  else if (S.tab === 'viajes') bd = scrViajes();
   else if (S.tab === 'quejas') bd = scrQuejas();
   else bd = scrCuenta();
   const resp = S.quejas.filter(q => S.misQuejas.includes(q.folio) && q.estado === 'resuelta' && !q.visto).length;
-  const tabs = [['pedir','car','Pedir'], ['viajes','list','Viajes'], ['quejas','msg','Quejas'], ['cuenta','user','Cuenta']]
+  const tabs = [['pedir','car','Pedir'], ['sitios','map','Sitios'], ['viajes','list','Viajes'], ['quejas','msg','Quejas'], ['cuenta','user','Cuenta']]
     .map(([id, i, t]) => `<button class="${S.tab === id ? 'on' : ''}" onclick="A.tab('${id}')">${ic(i, 20)}${t}${id === 'quejas' && resp ? `<span class="cnt">${resp}</span>` : ''}</button>`).join('');
   return `<div class="scr"><div class="scr-hd">${ic('car', 20)}<b>Taxi Miahuatlán</b><span class="pill demo">Demo</span></div><div class="scr-bd">${bd}</div><div class="scr-tabs">${tabs}</div></div>`;
 }
@@ -759,6 +763,21 @@ function scrCalificar() {
 }
 function scrGracias() {
   return `<div class="centro" style="margin:auto"><div style="width:70px;height:70px;border-radius:50%;background:#fff3bf;color:#f59f00;display:grid;place-items:center">${icStar(36)}</div><h2 style="font-size:22px">¡Gracias!</h2><p class="muted" style="margin:0 10px">Tu reseña ya la ve el sitio y ayuda a otros pasajeros a elegir.</p><button class="btn pri" onclick="A.nuevo()">Pedir otro taxi</button></div>`;
+}
+const gmaps = s => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${s.nombre} taxis Miahuatlán de Porfirio Díaz`);
+function scrSitios() {
+  const lista = SITIOS.filter(s => s.tipo === 'taxi' && (S.filtroMapa === 'todos' || s.id === S.filtroMapa));
+  return `${chipsSitios('A.filtro')}
+  <p class="muted" style="margin:0;font-size:12.5px">Ubicación de la base de cada sitio. Ábrela en Google Maps para ver cómo llegar, leer reseñas o escribir la tuya.</p>
+  ${lista.map(s => { const z = ZI[s.base], ch = S.ch.filter(c => c.sitio === s.id), libres = ch.filter(c => c.estado === 'disponible').length;
+    const rs = S.resenas.filter(r => CH[r.chofer].sitio === s.id), prom = rs.length ? rs.reduce((a, r) => a + r.e, 0) / rs.length : 0;
+    return `<div class="bloque" style="padding:0;overflow:hidden;flex:none"><div style="height:6px;background:${s.color}"></div>
+      <div class="minimapa" style="height:130px;border-radius:0;border:0;border-bottom:1px solid var(--linea)">${mapa({ vb:`${(z.x - 130).toFixed(0)} ${(z.y - 62).toFixed(0)} 260 130`, filtro:c => c.sitio === s.id, bases:[s] })}</div>
+      <div style="padding:10px 12px;display:grid;gap:8px"><div class="fila"><b style="font-size:15px">${esc(s.nombre)}</b><span class="tag t-disp" style="margin-left:auto">${libres} libres</span></div>
+        <div class="muted" style="font-size:12.5px">Base: ${esc(z.n)} · Taxis color ${s.colorNom.toLowerCase()} · Tel. ${s.tel}<br>Choferes en la app: <span class="est">★</span> ${prom.toFixed(1)} (${rs.length} calificaciones)</div>
+        <div class="g2"><a class="btn sm" href="${gmaps(s)}" target="_blank" rel="noopener">${ic('map', 14)}Ver en Maps</a><a class="btn sm" href="${gmaps(s)}" target="_blank" rel="noopener">${ic('star', 14)}Dejar reseña</a></div>
+        <button class="btn sm pri" onclick="A.pedirA('${s.id}')">${ic('car', 14)}Pedir taxi a este sitio</button></div></div>`; }).join('')}
+  <p class="nota" style="margin:0">Demo: los botones buscan el sitio en Google Maps. En la versión real cada sitio pone el enlace de su ficha y el de "Escribir reseña", igual que Estudio Melgarejo en el panel.</p>`;
 }
 function scrViajes() {
   const prog = S.misViajes.filter(v => v.prog), hist = S.misViajes.filter(v => !v.prog);
@@ -1079,6 +1098,7 @@ const A = {
   setSitio(id) { S.sitio = id; S.chofSel = null; render(); },
   cerrar() { $('#capa').innerHTML = ''; },
   tab(t) { S.tab = t; renderTel(); },
+  pedirA(sid) { S.form.sitio = sid; S.tab = 'pedir'; if (S.viaje && ['buscando', 'asignado', 'llego', 'enviaje'].includes(S.viaje.estado)) { renderTel(); return toast('Ya tienes un viaje en curso'); } S.viaje = null; renderTel(); toast(`${ic('car', 16)} Se eligió ${esc(SI(sid).nombre)}`); },
   f(k, v) { S.form[k] = v; renderTel(); },
   filtro(v) { S.filtroMapa = v; if (S.vista === 'pasajero') render(); else renderTel(); },
   qf(k, v) { S.qf[k] = v; if (k === 'tipo') S.qf.cat = v === 'Queja' ? 'Cobro' : 'Servicio'; renderTel(); },
