@@ -2960,9 +2960,9 @@ S.b = nuevaReserva();
 /* =================== Render general =================== */
 const VISTAS = [
   ['agenda', 'Agenda', 'cal', false], ['qr', 'QR y NFC', 'qr', false], ['espera', 'Lista de espera', 'hour', true], ['recordatorios', 'Recordatorios', 'bell', true],
-  ['ia', 'Recepcionista IA', 'spark', true], ['planes', 'Básico vs Pro', 'layers', false],
+  ['ia', 'Recepcionista IA', 'spark', true], ['lealtad', 'Lealtad', 'star', false], ['planes', 'Básico vs Pro', 'layers', false],
   ['pacientes', 'Expediente', 'users', 'fut'], ['tablero', 'Tablero', 'chart', 'fut'], ['referidos', 'Referidos', 'gift', 'fut'],
-  ['lealtad', 'Lealtad', 'star', 'fut'], ['resenas', 'Reseñas Maps', 'pin', 'fut'] ];
+  ['resenas', 'Reseñas Maps', 'pin', 'fut'] ];
 function renderTop() {
   const c = C();
   document.documentElement.style.setProperty('--acento', c.acento);
@@ -3947,7 +3947,7 @@ function vPlanes() {
   </div>
   <div class="card" style="margin-top:18px;border:2px dashed #fcc2d7;background:linear-gradient(180deg,#fff5f8,#fff)"><div class="bd" style="display:grid;gap:12px">
     <div class="fila" style="flex-wrap:wrap"><h2 style="font-size:22px">Próximamente</h2><span class="fut" style="margin:0">EXTRAS A FUTURO</span><span class="muted">Lo que el sitio puede crecer junto con el consultorio, fuera de los planes actuales.</span></div>
-    <div class="grid3">${[['pacientes', 'users', 'Expediente y odontograma', 'Historial, odontograma por caras, presupuesto y pagos.'], ['tablero', 'chart', 'Tablero', 'Ingresos, ocupación, inasistencias y de dónde llegan los pacientes.'], ['referidos', 'gift', 'Referidos', 'Código por paciente: el amigo y quien recomienda ganan.'], ['lealtad', 'star', 'Programa de lealtad', 'Puntos por cada visita, niveles y premios.'], ['resenas', 'pin', 'Reseñas en Google Maps', 'Pide la reseña después de cada cita y responde con IA.']].map(([v, i, t, d]) => `<button class="paso-f" style="text-align:left;cursor:pointer" data-a="irFut" data-v="${v}"><span class="n" style="background:#c2255c">${ic(i, 14)}</span><b>${t}</b><span>${d}</span></button>`).join('')}</div></div></div>
+    <div class="grid3">${[['pacientes', 'users', 'Expediente y odontograma', 'Historial, odontograma por caras, presupuesto y pagos.'], ['tablero', 'chart', 'Tablero', 'Ingresos, ocupación, inasistencias y de dónde llegan los pacientes.'], ['referidos', 'gift', 'Referidos', 'Código por paciente: el amigo y quien recomienda ganan.'], ['resenas', 'pin', 'Reseñas en Google Maps', 'Pide la reseña después de cada cita y responde con IA.']].map(([v, i, t, d]) => `<button class="paso-f" style="text-align:left;cursor:pointer" data-a="irFut" data-v="${v}"><span class="n" style="background:#c2255c">${ic(i, 14)}</span><b>${t}</b><span>${d}</span></button>`).join('')}</div></div></div>
   <div class="card" style="margin-top:18px"><div class="bd" style="display:grid;gap:8px">
     <b>Misma plataforma para otro consultorio</b>
     <span class="muted">Cada consultorio tiene su página, su agenda y su WhatsApp. Cambia de consultorio arriba a la derecha para verlo (la Clínica Dental del Centro tiene un solo dentista).</span></div></div>`;
