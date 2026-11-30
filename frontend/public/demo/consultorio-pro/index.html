@@ -386,6 +386,8 @@ label.f input,label.f select,label.f textarea{border:1px solid var(--linea);bord
 .premio{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--linea);border-radius:14px}
 .premio .em{font-size:26px}
 .premio .i{flex:1}
+.sellos-d{display:flex;flex-wrap:wrap;gap:6px}.sellos-d span{width:28px;height:28px;border-radius:50%;border:2px dashed var(--linea);display:grid;place-items:center;font-size:11px;color:var(--muted,#868e96)}.sellos-d span.lleno{border:2px solid var(--acento);background:var(--acento);color:#fff}
+.sw-l{width:50px;height:28px;border-radius:999px;background:#d8cfc4;border:0;position:relative;cursor:pointer}.sw-l::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}.sw-l.on{background:var(--acento)}.sw-l.on::after{left:25px}
 .estrellas{color:#f5a524;letter-spacing:1px;white-space:nowrap}
 .rating-big{font-family:var(--fd);font-size:56px;line-height:1}
 .resena{padding:14px 16px;border-top:1px solid var(--linea);display:grid;gap:6px}
@@ -3820,7 +3822,12 @@ function vReferidos() {
 }
 
 /* ----- Lealtad ----- */
-const PREMIOS = [['🪥', 'Kit de higiene dental', 300], ['💸', '$150 de descuento', 500], ['🦷', 'Limpieza dental gratis', 900], ['✨', '20% en blanqueamiento', 1200]];
+const PREMIOS = [['🖊️', 'Juego de plumas personalizadas', 150], ['☕', 'Taza personalizada', 250], ['🪥', 'Kit de higiene dental', 300], ['💸', '$150 de descuento', 500], ['🎒', 'Mochila personalizada', 1000], ['✨', '20% en blanqueamiento', 1200]];
+const META_VISITAS = 10;
+function visitasDe(c, p) {
+  if (p.vis == null) p.vis = c.citas.filter(x => x.pacienteId === p.id && x.estado === 'completada').length + ((p.idx ?? 3) * 3) % 9;
+  return p.vis;
+}
 function puntosDe(c, p) {
   if (p.pts == null) { const gast = c.citas.filter(x => x.pacienteId === p.id && x.estado === 'completada').reduce((a, x) => a + TRATS[x.trat].precio, 0); p.pts = Math.round(gast / 10) + ((p.idx ?? 3) * 37) % 400; }
   return p.pts;
@@ -3832,17 +3839,21 @@ function vLealtad() {
   const [p0, pts0] = socios[2] || socios[0];
   const sig = pts0 >= 1200 ? null : pts0 >= 600 ? ['Oro', 1200] : ['Plata', 600];
   const cnt = n => socios.filter(([, x]) => nivelDe(x) === n).length;
-  return `<div class="cab"><div><h1>Programa de lealtad · Club ${esc(c.nombre.replace(/^(Consultorio|Clínica) Dental /, ''))}</h1><p>Cada peso gastado suma puntos. Los pacientes regresan por sus premios y por sus limpiezas.</p></div></div>
+  const v0 = visitasDe(c, p0), llenas = v0 % META_VISITAS, off = !!c.lealOff;
+  return `<div class="cab"><div><h1>Programa de lealtad · Club ${esc(c.nombre.replace(/^(Consultorio|Clínica) Dental /, ''))}</h1><p>Cada consulta suma una visita y puntos. Cada ${META_VISITAS} visitas, la siguiente limpieza es gratis; con los puntos el paciente canjea premios como tazas, plumas o mochilas personalizadas.</p></div>
+    <label class="fila" style="gap:10px;font-weight:700;cursor:pointer"><span>${off ? 'Programa apagado' : 'Programa activo'}</span><button class="sw-l ${off ? '' : 'on'}" data-a="lealToggle" aria-label="Activar o desactivar el programa"></button></label></div>
+  ${off ? `<div class="card" style="margin-bottom:16px;border-color:#f59f00"><div class="bd">El programa está apagado: las consultas no suman visitas ni puntos y no se pueden canjear premios. Lo que los pacientes ya juntaron se conserva.</div></div>` : ''}
   <div class="kpis">
     <div class="kpi"><div class="l">Socios</div><div class="v">${socios.length}</div></div>
     <div class="kpi"><div class="l">Nivel Oro</div><div class="v">${cnt('Oro')}</div><div class="d">1,200+ puntos</div></div>
     <div class="kpi"><div class="l">Nivel Plata</div><div class="v">${cnt('Plata')}</div><div class="d">600+ puntos</div></div>
     <div class="kpi"><div class="l">Premios canjeados</div><div class="v">${18 + (c.canjes || 0)}</div><div class="d">este mes</div></div>
+    <div class="kpi"><div class="l">Limpiezas gratis</div><div class="v">${6 + (c.gratis || 0)}</div><div class="d">por ${META_VISITAS} visitas, este mes</div></div>
   </div>
   <div class="dos">
     <div class="card"><div class="hd"><h3>Socios con más puntos</h3><span class="muted" style="font-size:12px">1 punto por cada $10 · +100 en su cumpleaños</span></div>
       <div style="overflow:auto"><table class="t"><thead><tr><th>Paciente</th><th>Nivel</th><th style="text-align:right">Puntos</th><th></th></tr></thead><tbody>
-      ${socios.slice(0, 10).map(([p, pts]) => `<tr><td><b>${esc(p.nombre)}</b></td><td><span class="nivel ${nivelDe(pts)}">${nivelDe(pts) === 'Oro' ? '🥇' : nivelDe(pts) === 'Plata' ? '🥈' : '🥉'} ${nivelDe(pts)}</span></td><td style="text-align:right;font-variant-numeric:tabular-nums"><b>${pts.toLocaleString('es-MX')}</b></td><td style="text-align:right"><button class="btn sm" data-a="canjear" data-id="${p.id}" ${pts < 300 ? 'disabled' : ''}>Canjear</button></td></tr>`).join('')}
+      ${socios.slice(0, 10).map(([p, pts]) => `<tr><td><b>${esc(p.nombre)}</b></td><td><span class="nivel ${nivelDe(pts)}">${nivelDe(pts) === 'Oro' ? '🥇' : nivelDe(pts) === 'Plata' ? '🥈' : '🥉'} ${nivelDe(pts)}</span></td><td style="text-align:right;font-variant-numeric:tabular-nums"><b>${pts.toLocaleString('es-MX')}</b></td><td style="text-align:right"><button class="btn sm" data-a="canjear" data-id="${p.id}" ${pts < 150 || off ? 'disabled' : ''}>Canjear</button></td></tr>`).join('')}
       </tbody></table></div></div>
     <div style="display:grid;gap:16px">
       <div class="tarjeta-club"><svg class="f" width="200" height="200" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.2">${P.tooth}</svg>
@@ -3850,6 +3861,10 @@ function vLealtad() {
         <div><div style="opacity:.8;font-size:13px">${esc(p0.nombre)}</div><div class="pts">${pts0.toLocaleString('es-MX')} <span style="font-size:16px;font-family:var(--fb)">puntos</span></div>
         ${sig ? `<div style="font-size:12px;opacity:.85;margin-top:4px">Te faltan ${sig[1] - pts0} para nivel ${sig[0]}</div><div class="barra-n"><i style="width:${Math.round(pts0 / sig[1] * 100)}%"></i></div>` : '<div style="font-size:12px;opacity:.85">Nivel máximo 🎉</div>'}</div>
         <div style="font-size:11px;opacity:.7">Tarjeta digital: la ve en su WhatsApp y en la página del consultorio</div></div>
+      <div class="card"><div class="hd"><h3>Tarjeta de visitas</h3><span class="muted" style="font-size:12px">${esc(p0.nombre)}</span></div><div class="bd">
+        <div class="sellos-d">${Array.from({ length: META_VISITAS }, (_, i) => `<span class="${i < llenas ? 'lleno' : ''}">${i < llenas ? '✓' : i + 1}</span>`).join('')}</div>
+        <p class="muted" style="margin:8px 0 0;font-size:13px">Le faltan ${META_VISITAS - llenas} visitas para su limpieza gratis.</p>
+        <button class="btn sm" style="margin-top:8px" data-a="visitaGratis" data-id="${p0.id}" ${off ? 'disabled' : ''}>Simular su consulta de hoy</button></div></div>
       <div class="card"><div class="hd"><h3>Premios</h3></div><div class="bd" style="display:grid;gap:8px">
         ${PREMIOS.map(([e, n, pts]) => `<div class="premio"><span class="em">${e}</span><div class="i"><b>${n}</b><div class="muted" style="font-size:12px">${pts} puntos</div></div></div>`).join('')}</div></div>
     </div>
@@ -4026,6 +4041,13 @@ const A = {
     const c = C(), p = pacById(el.dataset.id), pts = puntosDe(c, p);
     $('#capa').innerHTML = `<div class="velo centro" data-a="cerrar"><div class="modal" data-stop style="width:min(440px,100%)"><div class="hd"><div><h2 style="font-size:21px">Canjear puntos</h2><div class="muted">${esc(p.nombre)} · ${pts.toLocaleString('es-MX')} puntos</div></div><button class="btn ico" data-a="cerrar">${ic('x')}</button></div>
       <div class="bd">${PREMIOS.map(([e, n, cst], i) => `<div class="premio"><span class="em">${e}</span><div class="i"><b>${n}</b><div class="muted" style="font-size:12px">${cst} puntos</div></div><button class="btn sm ${pts >= cst ? 'pri' : ''}" data-a="hacerCanje" data-id="${p.id}" data-i="${i}" ${pts >= cst ? '' : 'disabled'}>Canjear</button></div>`).join('')}</div></div></div>`;
+  },
+  lealToggle: () => { const c = C(); c.lealOff = !c.lealOff; render(); toast(c.lealOff ? 'Programa de lealtad apagado: lo ganado se conserva' : 'Programa de lealtad activo'); },
+  visitaGratis: el => {
+    const c = C(), p = pacById(el.dataset.id), v = visitasDe(c, p) + 1; p.vis = v; p.pts = puntosDe(c, p) + 45;
+    if (v % META_VISITAS === 0) { c.gratis = (c.gratis || 0) + 1; toast(`🎉 ${primer(p.nombre)} completó ${META_VISITAS} visitas: su siguiente limpieza es gratis`); }
+    else toast(`${primer(p.nombre)}: +1 visita (${v % META_VISITAS}/${META_VISITAS}) y +45 puntos`);
+    render();
   },
   hacerCanje: el => { const c = C(), p = pacById(el.dataset.id), [, n, cst] = PREMIOS[+el.dataset.i]; p.pts = puntosDe(c, p) - cst; c.canjes = (c.canjes || 0) + 1; cerrar(); render(); toast(`${primer(p.nombre)} canjeó: ${n}. Se le envió su cupón por WhatsApp 🎁`); },
   simRes: async () => {
