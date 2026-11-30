@@ -51,6 +51,9 @@ public class AdminPedidoResource {
     @Inject
     Notificador notificador;
 
+    @Inject
+    mx.turamohoy.lealtad.Lealtad lealtad;
+
     public record LineaDto(String nombre, int cantidad, BigDecimal precioUnitario, String unidad, BigDecimal subtotal,
                            String persona, String detalle, String nota) {
         static LineaDto de(PedidoLinea l) {
@@ -150,6 +153,9 @@ public class AdminPedidoResource {
         p.actualizado = Instant.now();
         if (Pedido.CANCELADO.equals(nuevo)) {
             mx.turamohoy.agenda.Agenda.liberar(p); // la hora vuelve a quedar libre
+        }
+        if (Pedido.ENTREGADO.equals(nuevo)) {
+            lealtad.acumular(p); // sello y puntos del programa de lealtad, si el negocio lo tiene activo
         }
         // Avisa al cliente (si activó los avisos) cuando ya se guardó el cambio.
         estadoCambiado.fire(new EstadoCambiado(p.id));

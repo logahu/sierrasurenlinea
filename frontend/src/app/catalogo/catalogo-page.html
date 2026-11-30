@@ -46,6 +46,8 @@
     }
   </section>
 
+  @if (n) { <app-aviso-lealtad [slug]="n.slug" /> }
+
   @if (n?.tipo === 'SERVICIO') {
     <!-- Negocios de servicio (Encarguitos): formulario en lugar de catálogo; sus productos son tarifas. -->
     <app-encargo-form [negocio]="n!" [tarifas]="productos.value() ?? []" />

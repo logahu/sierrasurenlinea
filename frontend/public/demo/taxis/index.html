@@ -183,6 +183,8 @@ textarea.ta{width:100%;border:1px solid var(--linea);border-radius:12px;padding:
 .sw-t{width:50px;height:28px;border-radius:999px;background:#d8cfc4;border:0;position:relative;transition:background .2s;flex:none}
 .sw-t::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .sw-t.on{background:var(--follaje)}
+.sellos{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.sello{width:24px;height:24px;border-radius:50%;border:2px dashed #d8cfc4;display:grid;place-items:center;font-size:10.5px;color:#8a8077}.sello.lleno{border:2px solid var(--follaje);background:var(--follaje);color:#fff}
+.gratis{background:#ebfbee;color:#2b8a3e;border-radius:10px;padding:8px 10px;font-weight:700;font-size:13px}
 .sw-t.on::after{left:25px}
 .oferta{border:2px solid var(--acento);background:color-mix(in srgb,var(--acento) 7%,#fff);border-radius:16px;padding:14px;display:grid;gap:10px;animation:pulso 1.2s ease infinite}
 @keyframes pulso{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--acento) 20%,transparent)}}
@@ -321,6 +323,7 @@ const I = {
   users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M22 21v-2a4 4 0 0 0-3-3.9 M16 3.1a4 4 0 0 1 0 7.8',
   tag:'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z M7.5 7.5h.01',
   msg:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+  gift:'M3 8h18v4H3z M5 12v9h14v-9 M12 8v13 M12 8c-2-4-6-4-6-1.5S9 8 12 8 M12 8c2-4 6-4 6-1.5S15 8 12 8',
   star:'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z',
   bus:'M5 17V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11z M5 11h14 M7 21v-4 M17 21v-4 M8 14h.01 M16 14h.01',
   chart:'M3 3v18h18 M7 15v3 M12 10v8 M17 6v12',
@@ -450,6 +453,21 @@ function initSitio(s) {
   if (pend && s.tipo === 'taxi') { const p = { id:'pm' + (NF++), ch:pend.id, sitio:s.id, motivo:pick(['Llevar a mi hijo al doctor', 'Cambio de llanta', 'Trámite en el banco', 'Junta en la escuela']), min:pick([30, 60]), hora:hhmm(new Date(ahora - 4 * MIN)), estado:'pendiente' }; S.permisos.push(p); pend.permisoPend = p.id; }
 }
 SITIOS.forEach(initSitio);
+
+/* =================== Programa de lealtad =================== */
+// Cada sitio lo activa o lo apaga. Los viajes y puntos valen solo en el sitio donde se ganaron (cada sitio paga sus premios).
+const PREMIOS_BASE = () => [{ id:'r' + (NID++), nombre:'Juego de plumas', puntos:40, exist:20 }, { id:'r' + (NID++), nombre:'Taza personalizada', puntos:80, exist:12 }, { id:'r' + (NID++), nombre:'Mochila personalizada', puntos:250, exist:5 }];
+S.leal = {}; S.tarjLeal = {}; S.usarGratis = true;
+function LE(sid) { return S.leal[sid] || (S.leal[sid] = { activo:true, meta:10, tope:60, ppp:10, premios:PREMIOS_BASE(), canjes:[], clientes:60 + Math.floor(R() * 140), gratisMes:4 + Math.floor(R() * 9) }); }
+function TJ(sid) { return S.tarjLeal[sid] || (S.tarjLeal[sid] = { sellos:0, puntos:0, movs:[] }); }
+SITIOS.filter(s => s.tipo === 'taxi').forEach(s => LE(s.id));
+LE('octubre').activo = false;
+Object.assign(TJ('miahuatlan'), { sellos:9, puntos:72, movs:[{ t:'+1 viaje · +5 puntos', h:'Ayer 19:10' }, { t:'+1 viaje · +13 puntos', h:'Ayer 08:05' }] });
+Object.assign(TJ('universidad'), { sellos:3, puntos:16, movs:[{ t:'+1 viaje · +5 puntos', h:'Lun 07:40' }] });
+LE('miahuatlan').canjes.push({ id:'k' + (NID++), cliente:'María Ramírez', tel:'951 123 4567', premio:'Taza personalizada', puntos:80, hora:'09:40', estado:'pendiente' });
+const gratisDisp = sid => Math.floor(TJ(sid).sellos / LE(sid).meta);
+const casillasLeal = sid => { const L = LE(sid), T = TJ(sid), llenas = gratisDisp(sid) ? L.meta : T.sellos % L.meta; return Array.from({ length:L.meta }, (_, i) => `<span class="sello ${i < llenas ? 'lleno' : ''}">${i < llenas ? '✓' : i + 1}</span>`).join(''); };
+const canjesPend = () => LE(S.sitio).canjes.filter(k => k.estado === 'pendiente').length;
 S.form.oPt = { x:ZI[S.form.origen].x + 6, y:ZI[S.form.origen].y - 4 };
 setTimeout(() => S.ch.filter(c => c.estado === 'enviaje').forEach(c => viajeFondo(c, null)), 50);
 
@@ -641,14 +659,14 @@ function drawer(html) { $('#capa').innerHTML = `<div class="velo" onclick="if(ev
 /* =================== Navegación =================== */
 const NAV = [
   ['Apps', [['pasajero','user','App del pasajero'], ['chofer','wheel','App del chofer']]],
-  ['Panel del sitio', [['base','clip','Base y pase de lista'], ['despacho','map','Despacho en vivo'], ['choferes','users','Choferes y unidades'], ['tarifas','tag','Tarifas por zona'], ['quejas','msg','Quejas y sugerencias'], ['resenas','star','Calificaciones y reseñas'], ['roles','shield','Usuarios y roles']]],
+  ['Panel del sitio', [['base','clip','Base y pase de lista'], ['despacho','map','Despacho en vivo'], ['choferes','users','Choferes y unidades'], ['tarifas','tag','Tarifas por zona'], ['quejas','msg','Quejas y sugerencias'], ['resenas','star','Calificaciones y reseñas'], ['lealtad','gift','Programa de lealtad'], ['roles','shield','Usuarios y roles']]],
   ['Plataforma', [['colectivos','bus','Colectivos'], ['tablero','chart','Tablero'], ['sitios','building','Sitios'], ['pagos','card','Pagos con tarjeta']]],
 ];
 const quejasNuevas = () => S.quejas.filter(q => q.estado === 'nueva' && (q.sitio === S.sitio || q.sitio === 'app')).length;
 const permisosPend = () => S.permisos.filter(p => p.sitio === S.sitio && p.estado === 'pendiente').length;
 const esperando = () => S.solic.filter(s => s.sitio === S.sitio && s.estado === 'espera').length;
 function renderSide() {
-  const cnt = { quejas:quejasNuevas(), despacho:esperando(), base:permisosPend() };
+  const cnt = { quejas:quejasNuevas(), despacho:esperando(), base:permisosPend(), lealtad:canjesPend() };
   $('#side').innerHTML = NAV.map(([g, items]) => `<div class="grupo">${g}</div>` + items.map(([id, i, t]) =>
     `<button class="nav ${S.vista === id ? 'on' : ''}" onclick="A.ir('${id}')">${ic(i)}${t}${cnt[id] ? `<span class="cnt">${cnt[id]}</span>` : ''}</button>`).join('')).join('')
     + `<div class="pie">Sitios y colonias reales; choferes, unidades y ubicaciones del mapa son de ejemplo. Los cambios se pierden al recargar.</div>`;
@@ -656,7 +674,7 @@ function renderSide() {
 }
 function render() {
   renderSide();
-  const V = { roles:vRoles, pasajero:vPasajero, chofer:vChofer, base:vBase, despacho:vDespacho, choferes:vChoferes, tarifas:vTarifas, quejas:vQuejas, resenas:vResenas, colectivos:vColectivos, tablero:vTablero, sitios:vSitios, pagos:vPagos };
+  const V = { roles:vRoles, pasajero:vPasajero, chofer:vChofer, base:vBase, despacho:vDespacho, choferes:vChoferes, tarifas:vTarifas, quejas:vQuejas, resenas:vResenas, colectivos:vColectivos, tablero:vTablero, sitios:vSitios, pagos:vPagos, lealtad:vLealtad };
   $('#main').innerHTML = V[S.vista]();
   pintarTaxis();
 }
@@ -821,8 +839,22 @@ function scrQuejas() {
     <p class="muted" style="margin:0;font-size:12px">Recibes un folio y la respuesta del sitio llega aquí.</p></div>
   <div class="bloque"><h4>Mis folios</h4>${mias.length ? mias.map(x => `<div class="lin" style="flex-direction:column;align-items:stretch"><div class="fila"><b>${x.folio}</b><span class="tag ${x.tipo === 'Queja' ? 't-que' : 't-sug'}">${x.tipo}</span><span class="tag ${estQ[x.estado][1]}" style="margin-left:auto">${estQ[x.estado][0]}</span></div><small class="muted">${esc(x.cat)} · ${esc(x.txt)}</small>${x.respuesta ? `<div class="nota" style="margin-top:4px"><b>Respuesta:</b> ${esc(x.respuesta)}</div>` : ''}</div>`).join('') : '<p class="muted" style="margin:0">Todavía no tienes folios.</p>'}</div>`;
 }
+function scrLealtad() {
+  const sitios = SITIOS.filter(s => s.tipo === 'taxi' && (LE(s.id).activo || TJ(s.id).sellos || TJ(s.id).puntos));
+  const con = sitios.filter(s => TJ(s.id).sellos || TJ(s.id).puntos || TJ(s.id).movs.length);
+  return `<div class="bloque" style="display:grid;gap:8px"><h4 style="margin:0">${ic('gift', 16)} Mis tarjetas de lealtad</h4>
+    <p class="muted" style="margin:0;font-size:12px">Cada viaje terminado suma 1 viaje y puntos en el sitio que te llevó. Valen solo en ese sitio.</p>
+    ${con.map(s => { const L = LE(s.id), T = TJ(s.id), g = gratisDisp(s.id);
+      return `<div class="tarj" style="display:block"><div class="fila"><i class="sw" style="background:${s.color}"></i><b>${esc(s.nombre)}</b><span class="tag ${L.activo ? 't-disp' : 't-fuera'}" style="margin-left:auto">${L.activo ? T.puntos + ' pts' : 'En pausa'}</span></div>
+        <div class="sellos">${casillasLeal(s.id)}</div>
+        ${g ? `<div class="gratis">🎉 Tu siguiente viaje con ${esc(s.nombre)} es gratis${L.tope ? ` (hasta ${money(L.tope)})` : ''}</div>` : `<small class="muted">Te faltan ${L.meta - (T.sellos % L.meta)} viajes para uno gratis</small>`}
+        ${L.activo ? `<div style="display:grid;gap:4px;margin-top:6px">${L.premios.map(r => `<div class="lin"><span>${esc(r.nombre)} <small class="muted">· ${r.puntos} pts${r.exist === 0 ? ' · agotado' : ''}</small></span><button class="btn sm" ${T.puntos < r.puntos || r.exist === 0 ? 'disabled' : ''} onclick="A.canjearLeal('${s.id}','${r.id}')">Canjear</button></div>`).join('')}</div>` : ''}
+        ${T.movs.length ? `<small class="muted">Último: ${esc(T.movs[0].t)} · ${T.movs[0].h}</small>` : ''}</div>`; }).join('') || '<p class="muted" style="margin:0">Aún no tienes tarjetas: aparecen con tu primer viaje terminado.</p>'}
+    <div class="toggle lin"><span style="font-size:13px">Usar mi viaje gratis en cuanto lo gane</span><button class="sw-t ${S.usarGratis ? 'on' : ''}" onclick="A.usarGratis()"></button></div></div>`;
+}
 function scrCuenta() {
   return `<div class="bloque fila"><span class="av" style="background:var(--acento);width:46px;height:46px">PD</span><div><b>Pasajero demo</b><br><small class="muted">951 000 0000</small></div></div>
+  ${scrLealtad()}
   <div class="bloque" style="display:grid;gap:8px"><h4 style="margin:0">Formas de pago</h4>
     <div class="tarj"><span class="logo" style="background:#2f9e44;font-style:normal">$</span><span style="flex:1"><b>Efectivo</b><br><small class="muted">Pagas directo al chofer</small></span></div>
     ${S.tarjetas.map(t => `<div class="tarj"><span class="logo">${t.marca}</span><span style="flex:1"><b>${t.marca} •••• ${t.ult}</b><br><small class="muted">Vence ${t.vence}</small></span><span class="tag t-disp">Principal</span></div>`).join('')}
@@ -1132,6 +1164,42 @@ function vSitios() {
     <button class="btn" onclick="A.setSitio('${s.id}');A.ir('base')">Abrir panel ${ic('arrow', 15)}</button></div></div>`; }).join('')}</div>`;
 }
 
+/* =================== Vista: programa de lealtad =================== */
+function vLealtad() {
+  const s = SI(S.sitio), L = LE(S.sitio), pend = L.canjes.filter(k => k.estado === 'pendiente');
+  const ejemplo = `Un viaje de ${money(50)} da 1 viaje y ${Math.floor(50 / L.ppp)} puntos. Con ${L.meta} viajes, el siguiente es gratis${L.tope ? ` (cubre hasta ${money(L.tope)}; si cuesta más, el pasajero paga la diferencia)` : ''}.`;
+  return `<div class="cab"><div><h1>Programa de lealtad · ${esc(s.nombre)}</h1><p>El sitio decide si lo activa. Cada viaje terminado suma 1 viaje y puntos a la tarjeta del pasajero; cada ${L.meta} viajes, uno gratis. Con los puntos canjea premios con el logo del sitio. Lo ganado vale solo en este sitio.</p></div></div>
+  <div class="kpis"><div class="kpi"><div class="l">Estado</div><div class="v" style="color:${L.activo ? 'var(--follaje)' : '#868e96'}">${L.activo ? 'Activo' : 'Apagado'}</div></div>
+    <div class="kpi"><div class="l">Pasajeros con tarjeta</div><div class="v">${L.clientes}</div></div>
+    <div class="kpi"><div class="l">Viajes gratis este mes</div><div class="v">${L.gratisMes}</div><div class="d">Los absorbe el sitio</div></div>
+    <div class="kpi"><div class="l">Premios por entregar</div><div class="v" style="color:#d9480f">${pend.length}</div></div></div>
+  <div class="g2c">
+    <div class="pila">
+      <div class="card"><div class="hd"><h3>Reglas</h3><span class="muted">Solo el presidente del sitio</span></div><div class="bd" style="display:grid;gap:10px">
+        <div class="toggle lin"><span><b>Programa activo</b><br><small class="muted">Apagado no se suman viajes ni puntos; lo ganado se conserva</small></span><button class="sw-t ${L.activo ? 'on' : ''}" onclick="A.lealActivo()"></button></div>
+        <label class="f">Viaje gratis cada<select onchange="A.lealSet('meta',this.value)">${[5, 8, 10, 12, 15].map(n => `<option value="${n}" ${n === L.meta ? 'selected' : ''}>${n} viajes</option>`).join('')}</select></label>
+        <label class="f">El viaje gratis cubre hasta<select onchange="A.lealSet('tope',this.value)">${[0, 50, 60, 80, 130].map(n => `<option value="${n}" ${n === L.tope ? 'selected' : ''}>${n ? money(n) + (n === 60 ? ' (Centro y colonias)' : n === 130 ? ' (incluye comunidades)' : '') : 'El viaje completo'}</option>`).join('')}</select></label>
+        <label class="f">1 punto por cada<select onchange="A.lealSet('ppp',this.value)">${[5, 10, 20].map(n => `<option value="${n}" ${n === L.ppp ? 'selected' : ''}>${money(n)} del viaje</option>`).join('')}</select></label>
+        <p class="nota" style="margin:0">${ejemplo}</p></div></div>
+      <div class="card"><div class="hd"><h3>Premios por entregar</h3><span class="muted">Se entregan en la base</span></div><div class="bd">
+        ${pend.length ? pend.map(k => `<div class="lin"><span><b>${esc(k.premio)}</b> · ${esc(k.cliente)}<br><small class="muted">${k.tel} · ${k.puntos} pts · ${k.hora}</small></span><span class="fila"><button class="btn sm pri" onclick="A.lealCanje('${k.id}','entregado')">Entregado</button><button class="btn sm" onclick="A.lealCanje('${k.id}','cancelado')">Cancelar</button></span></div>`).join('') : '<p class="muted" style="margin:0">No hay premios pendientes.</p>'}
+        ${L.canjes.filter(k => k.estado !== 'pendiente').slice(0, 4).map(k => `<div class="lin"><span class="muted">${esc(k.premio)} · ${esc(k.cliente)}</span><span class="tag ${k.estado === 'entregado' ? 't-disp' : 't-fuera'}">${k.estado === 'entregado' ? 'Entregado' : 'Cancelado (puntos devueltos)'}</span></div>`).join('')}</div></div>
+    </div>
+    <div class="pila">
+      <div class="card scroll-x"><div class="hd"><h3>Premios</h3><span class="muted">Personalizados con el logo del sitio</span></div><table class="t"><thead><tr><th>Premio</th><th>Puntos</th><th>Existencias</th><th></th></tr></thead><tbody>
+        ${L.premios.map(r => `<tr><td><b>${esc(r.nombre)}</b></td><td class="num">${r.puntos}</td><td class="num">${r.exist}</td><td><button class="btn sm" onclick="A.lealQuitar('${r.id}')">Quitar</button></td></tr>`).join('')}
+      </tbody></table><div class="bd" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end">
+        <label class="f" style="grid-column:1/-1">Nuevo premio<input id="lpNom" placeholder="Llavero, termo, gorra…"></label><label class="f">Puntos<input id="lpPts" type="number" value="60" min="1"></label><label class="f">Existencias<input id="lpExi" type="number" value="10" min="0"></label>
+        <button class="btn pri" style="grid-column:1/-1;justify-self:start" onclick="A.lealPremio()">${ic('plus', 16)}Agregar</button></div></div>
+      <div class="card"><div class="hd"><h3>Tarjeta del pasajero demo</h3><span class="muted">Lo que ve en su app</span></div><div class="bd">
+        <div class="sellos">${casillasLeal(S.sitio)}</div>
+        <div class="lin"><span class="muted">Puntos</span><b>${TJ(S.sitio).puntos}</b></div>
+        ${TJ(S.sitio).movs.slice(0, 4).map(m => `<div class="lin"><span>${esc(m.t)}</span><small class="muted">${m.h}</small></div>`).join('')}
+        <p class="nota" style="margin:8px 0 0">Termina un viaje en la app del pasajero para ver cómo se suman el viaje y los puntos.</p></div></div>
+    </div>
+  </div>`;
+}
+
 /* =================== Vista: pagos =================== */
 function vPagos() {
   const taxis = SITIOS.filter(s => s.tipo === 'taxi');
@@ -1230,13 +1298,49 @@ const A = {
   _fin() {
     const v = S.viaje, c = CH[v.chofer];
     v.estado = 'terminado'; c.estado = 'disponible'; c.demo = false; ponerEnRol(c); c.hoy.viajes++; S.extraHoy++;
-    if (v.pago === 'tarjeta') { c.hoy.tarjeta += v.precio; S.movs.unshift({ folio:v.folio, hora:hhmm(), sitio:c.sitio, chofer:c.id, monto:v.precio, tarjeta:'•••• ' + S.tarjetas[0].ult, nuevo:true }); addLog('Pago', `Cobro de ${money(v.precio)} a la tarjeta •••• ${S.tarjetas[0].ult} por la pasarela`); }
-    else { c.hoy.efectivo += v.precio; addLog('Pago', `Pago en efectivo al chofer: ${money(v.precio)}`); }
+    const L = LE(c.sitio), T = TJ(c.sitio), nomS = SI(c.sitio).nombre; let cobro = v.precio;
+    if (L.activo && S.usarGratis && gratisDisp(c.sitio)) {
+      const cubre = L.tope ? Math.min(L.tope, v.precio) : v.precio; cobro = v.precio - cubre; v.gratis = cubre;
+      T.sellos -= L.meta; L.gratisMes++; T.movs.unshift({ t:`Viaje gratis (cubrió ${money(cubre)})`, h:'Hoy ' + hhmm() });
+      addLog('Lealtad', `${nomS}: viaje gratis por ${L.meta} viajes; cubre ${money(cubre)}${cobro ? `, el pasajero paga ${money(cobro)}` : ''}`);
+      setTimeout(() => toast(`${ic('gift', 16)} Se aplicó tu viaje gratis de ${esc(nomS)}`), 400);
+    } else if (L.activo) {
+      const pts = Math.floor(v.precio / L.ppp); T.sellos++; T.puntos += pts; T.movs.unshift({ t:`+1 viaje · +${pts} puntos`, h:'Hoy ' + hhmm() });
+      addLog('Lealtad', `${nomS}: +1 viaje (${T.sellos % L.meta || L.meta}/${L.meta}) y +${pts} puntos para el pasajero`);
+      setTimeout(() => toast(`${ic('gift', 16)} +1 viaje y +${pts} puntos en ${esc(nomS)}${gratisDisp(c.sitio) ? ' · ¡tu siguiente viaje es gratis!' : ''}`, 4200), 400);
+    }
+    if (!cobro) addLog('Pago', 'Sin cobro: viaje gratis del programa de lealtad');
+    else if (v.pago === 'tarjeta') { c.hoy.tarjeta += cobro; S.movs.unshift({ folio:v.folio, hora:hhmm(), sitio:c.sitio, chofer:c.id, monto:cobro, tarjeta:'•••• ' + S.tarjetas[0].ult, nuevo:true }); addLog('Pago', `Cobro de ${money(cobro)} a la tarjeta •••• ${S.tarjetas[0].ult} por la pasarela`); }
+    else { c.hoy.efectivo += cobro; addLog('Pago', `Pago en efectivo al chofer: ${money(cobro)}`); }
     addLog(SI(c.sitio).nombre, `Unidad ${c.unidad} vuelve al final del rol`);
-    S.misViajes.unshift({ folio:v.folio, o:v.o, d:v.d, sitio:c.sitio, hora:'Hoy ' + hhmm(), precio:v.precio, unidad:c.unidad, chofer:c.id });
+    S.misViajes.unshift({ folio:v.folio, o:v.o, d:v.d, sitio:c.sitio, hora:'Hoy ' + hhmm(), precio:cobro, unidad:c.unidad, chofer:c.id });
     const b = cerca(ZI[SI(c.sitio).base], 56); setTimeout(() => irA(c, b.x, b.y, 1.3, null), 1500);
     renderTel(); refrescar();
   },
+  usarGratis() { S.usarGratis = !S.usarGratis; renderTel(); },
+  canjearLeal(sid, rid) {
+    const L = LE(sid), T = TJ(sid), r = L.premios.find(x => x.id === rid);
+    if (!r || T.puntos < r.puntos || r.exist === 0) return;
+    T.puntos -= r.puntos; r.exist--; T.movs.unshift({ t:`Canje: ${r.nombre} (−${r.puntos} pts)`, h:'Hoy ' + hhmm() });
+    L.canjes.unshift({ id:'k' + (NID++), cliente:'Pasajero demo', tel:'951 000 0000', premio:r.nombre, puntos:r.puntos, hora:hhmm(), estado:'pendiente', sid });
+    addLog('Lealtad', `${SI(sid).nombre}: el pasajero canjeó ${r.puntos} puntos por ${r.nombre}; pasa a recogerlo a la base`);
+    toast(`${ic('gift', 16)} Pediste ${esc(r.nombre)}. Recógelo en la base de ${esc(SI(sid).nombre)}`); renderTel(); refrescar();
+  },
+  lealActivo() { const L = LE(S.sitio); L.activo = !L.activo; addLog(SI(S.sitio).nombre, `Programa de lealtad ${L.activo ? 'activado' : 'apagado'}`); render(); },
+  lealSet(k, v) { LE(S.sitio)[k] = +v; render(); },
+  lealCanje(id, estado) {
+    const L = LE(S.sitio), k = L.canjes.find(x => x.id === id); if (!k) return;
+    k.estado = estado;
+    if (estado === 'cancelado') { const r = L.premios.find(x => x.nombre === k.premio); if (r) r.exist++; if (k.sid) TJ(k.sid).puntos += k.puntos; }
+    addLog(SI(S.sitio).nombre, `${estado === 'entregado' ? 'Entregó' : 'Canceló'} ${k.premio} a ${k.cliente}${estado === 'cancelado' ? ' (regresan los puntos)' : ''}`);
+    render();
+  },
+  lealPremio() {
+    const n = $('#lpNom').value.trim(), p = +$('#lpPts').value, e = +$('#lpExi').value;
+    if (!n || !(p > 0)) return toast('Escribe el premio y sus puntos');
+    LE(S.sitio).premios.push({ id:'r' + (NID++), nombre:n, puntos:p, exist:Math.max(0, e) }); render();
+  },
+  lealQuitar(id) { const L = LE(S.sitio); L.premios = L.premios.filter(r => r.id !== id); render(); },
   cancelar() {
     const v = S.viaje; if (!v) return;
     if (v.chofer) { const c = CH[v.chofer]; c.tx = null; c.cb = null; c.estado = 'disponible'; c.demo = false; ponerEnRol(c, true); addLog('App', `Viaje cancelado. Unidad ${c.unidad} recupera su lugar en el rol`); }

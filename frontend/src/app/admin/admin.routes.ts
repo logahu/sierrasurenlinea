@@ -95,6 +95,11 @@ export const ADMIN_ROUTES: Routes = [
                 title: 'Cobros en línea · Panel',
                 loadComponent: () => import('./cobros-config-page').then((m) => m.CobrosConfigPage),
               },
+              {
+                path: 'negocios/:slug/lealtad',
+                title: 'Programa de lealtad · Panel',
+                loadComponent: () => import('./lealtad-page').then((m) => m.LealtadPage),
+              },
               { path: 'negocios/:slug/datos', pathMatch: 'full', redirectTo: 'negocios/:slug/datos/identidad' },
               {
                 path: 'negocios/:slug/datos/:seccion',

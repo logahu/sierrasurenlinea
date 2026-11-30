@@ -20,6 +20,18 @@ export const CUENTA_ROUTES: Routes = [
     loadComponent: () => import('./historial-page').then((m) => m.HistorialPage),
   },
   {
+    path: 'lealtad',
+    title: 'Mis tarjetas de lealtad · Sierra Sur en Línea',
+    canActivate: [conCuenta],
+    loadComponent: () => import('./lealtad-page').then((m) => m.LealtadClientePage),
+  },
+  {
+    path: 'lealtad/:negocio',
+    title: 'Tarjeta de lealtad · Sierra Sur en Línea',
+    canActivate: [conCuenta],
+    loadComponent: () => import('./lealtad-page').then((m) => m.LealtadClientePage),
+  },
+  {
     path: 'entrar',
     title: 'Iniciar sesión · Sierra Sur en Línea',
     loadComponent: () => import('./entrar-cliente-page').then((m) => m.EntrarClientePage),
