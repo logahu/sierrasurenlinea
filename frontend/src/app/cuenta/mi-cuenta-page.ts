@@ -72,6 +72,10 @@ import { MINIMO_CONTRASENA, estadoParaCliente } from './cuenta.model';
           <a routerLink="/cuenta/historial">📋 Ver mi historial completo</a>
           <span>· pedidos entregados, cancelados y actividad de tu cuenta</span>
         </p>
+        <p class="ver-historial">
+          <a routerLink="/cuenta/lealtad">🎁 Mis tarjetas de lealtad</a>
+          <span>· sellos para servicios gratis y puntos para premios</span>
+        </p>
 
         <h2>Tu foto o avatar</h2>
         <app-elegir-avatar class="elegir-avatar" [avatar]="c.avatar" [nombre]="c.nombre" [subir]="subirFoto"

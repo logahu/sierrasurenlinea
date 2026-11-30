@@ -14,12 +14,13 @@ import { Producto } from './catalogo.model';
 import { precioConUnidad } from './contacto';
 import { direccionCorta, horarioCorto } from './ubicacion-negocio';
 import { acentoLegible } from '../color';
+import { AvisoLealtad } from '../lealtad/aviso-lealtad';
 
 /** Catálogo de un negocio: /turamohoy, /inflables?categoria=brincolines, etc. */
 @Component({
   selector: 'app-catalogo-page',
   providers: [DatosEstructurados],
-  imports: [RouterLink, ContactoNegocio, EncargoForm, BarraCarrito],
+  imports: [RouterLink, ContactoNegocio, EncargoForm, BarraCarrito, AvisoLealtad],
   templateUrl: './catalogo-page.html',
   styleUrl: './catalogo-page.scss',
   host: {

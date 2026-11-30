@@ -11,7 +11,7 @@ import { acentoLegible } from '../color';
 /** Sección del negocio que está abierta. */
 export type SeccionNegocio =
   | 'resumen' | 'catalogo' | 'lista' | 'comida' | 'categorias' | 'fotos' | 'equipo'
-  | 'identidad' | 'contacto' | 'google' | 'datos' | 'cobros' | 'cobros-config';
+  | 'identidad' | 'contacto' | 'google' | 'datos' | 'cobros' | 'cobros-config' | 'lealtad';
 
 interface Enlace {
   texto: string;
@@ -58,6 +58,11 @@ export function seccionesDe(
             { texto: 'Configuración de cobros', ruta: ['cobros', 'configuracion'], seccion: 'cobros-config' as const },
           ]
         : [],
+    },
+    {
+      // Programa de lealtad: cualquier negocio lo puede activar o apagar.
+      titulo: 'Clientes',
+      enlaces: [{ texto: 'Programa de lealtad', ruta: ['lealtad'], seccion: 'lealtad' }],
     },
     {
       titulo: 'Datos del negocio',
