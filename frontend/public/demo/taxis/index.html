@@ -9,9 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --rosa:#d6336c;--cempasuchil:#f5a524;--terracota:#b5562f;--follaje:#2f6b4f;
+  --rosa:#d6336c;--follaje:#2f6b4f;
   --fondo:#fbf7f2;--fondo-alt:#f3ebe1;--sup:#fff;--linea:#e8ddd0;--tinta:#2a1f1a;--suave:#6f625a;
-  --acento:#0e7c86;--wa:#128c4a;--pro:#7048e8;
+  --acento:#0e7c86;--wa:#128c4a;
   --fd:'Fraunces',Georgia,serif;--fb:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --sh:0 1px 2px rgba(42,31,26,.06),0 6px 20px rgba(42,31,26,.07);
 }
@@ -48,8 +48,8 @@ main{overflow:auto;padding:22px 26px 60px;position:relative}
 
 /* ---------- Comunes ---------- */
 .cab{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
-.cab h1{font-size:26px}
-.cab p{margin:4px 0 0;color:var(--suave);max-width:640px}
+.cab h1{font-size:26px;display:flex;align-items:center;gap:10px}
+.cab p{margin:4px 0 0;color:var(--suave);max-width:660px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--linea);background:var(--sup);font-weight:600;white-space:nowrap;transition:filter .15s,background .15s}
 .btn:hover{background:var(--fondo-alt)}
 .btn.pri{background:var(--acento);border-color:var(--acento);color:#fff}
@@ -61,31 +61,39 @@ main{overflow:auto;padding:22px 26px 60px;position:relative}
 .btn.lg{padding:13px 22px;font-size:16px;width:100%}
 .btn.ico{padding:6px;border-radius:9px}
 .btn:disabled{opacity:.45;cursor:default}
+.btn.si.on{background:#2f9e44;border-color:#2f9e44;color:#fff}
+.btn.no.on{background:#e03131;border-color:#e03131;color:#fff}
 .card{background:var(--sup);border:1px solid var(--linea);border-radius:16px;box-shadow:var(--sh)}
 .card .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--linea);flex-wrap:wrap}
 .card .hd h3{font-size:16px}
 .card .bd{padding:14px 16px}
 .muted{color:var(--suave)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
 .kpi{background:var(--sup);border:1px solid var(--linea);border-radius:14px;padding:12px 14px}
 .kpi .v{font-family:var(--fd);font-size:26px;font-weight:700;line-height:1.1}
 .kpi .l{font-size:12px;color:var(--suave);font-weight:600}
 .kpi .d{font-size:12px;font-weight:600;margin-top:2px;color:var(--suave)}
-.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--linea);background:var(--sup);border-radius:999px;padding:5px 11px;font-weight:600;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--linea);background:var(--sup);border-radius:999px;padding:5px 11px;font-weight:600;font-size:13px;white-space:nowrap}
 .chip.on{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+.chips-x{flex:none;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips-x .chip{cursor:pointer;flex:none}
 .tag{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700;white-space:nowrap}
 .t-app{background:#e7f5ff;color:#1864ab}.t-wa{background:#e6f7ee;color:#0b7a3e}.t-tel{background:#fff3bf;color:#8a6d00}
 .t-nueva{background:#ffe3e3;color:#c92a2a}.t-rev{background:#fff3bf;color:#8a6d00}.t-res{background:#e6f4ec;color:var(--follaje)}
 .t-disp{background:#e6f4ec;color:var(--follaje)}.t-viaje{background:#e7f5ff;color:#1864ab}.t-fuera{background:#f1ece6;color:var(--suave)}.t-susp{background:#ffe3e3;color:#c92a2a}
+.t-comida{background:#fff4e6;color:#d9480f}.t-permiso{background:#f3f0ff;color:#5f3dc4}
 .t-sug{background:#efe9ff;color:#5f3dc4}.t-que{background:#fff0f6;color:#a61e4d}
+.reloj-t{font-variant-numeric:tabular-nums;font-weight:700}
+.reloj-t.exc{color:#c92a2a}
 table.t{width:100%;border-collapse:collapse}
 table.t th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--suave);text-align:left;padding:8px 10px;border-bottom:1px solid var(--linea);white-space:nowrap}
-table.t td{padding:10px;border-bottom:1px solid var(--linea);vertical-align:middle}
+table.t td{padding:9px 10px;border-bottom:1px solid var(--linea);vertical-align:middle}
 table.t tr:last-child td{border-bottom:0}
 table.t tr.clic{cursor:pointer}
 table.t tr.clic:hover td{background:var(--fondo)}
 .scroll-x{overflow-x:auto}
-.vacio{padding:26px;text-align:center;color:var(--suave)}
+.scroll-y{max-height:620px;overflow-y:auto}
+.vacio{padding:22px;text-align:center;color:var(--suave)}
 .fila{display:flex;align-items:center;gap:10px}
 .g2c{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px;align-items:start}
 .pila{display:grid;gap:16px}
@@ -95,13 +103,14 @@ table.t tr.clic:hover td{background:var(--fondo)}
 /* ---------- Mapa ---------- */
 .mapa{display:block;width:100%;height:100%}
 .mapa-box{height:420px;border-radius:0 0 16px 16px;overflow:hidden;background:#efe6d8}
-.mapa text.zl{font:600 13px var(--fb);fill:#6f625a;paint-order:stroke;stroke:#f6f0e6;stroke-width:4px;stroke-linejoin:round}
-.mapa text.vl{font:600 11px var(--fb);fill:#a3968c;letter-spacing:.06em}
-.mapa .tx circle{stroke:#fff;stroke-width:2.5}
-.mapa .tx text{font:700 9px var(--fb);fill:#fff;text-anchor:middle;pointer-events:none}
-.mapa .tx.ocupado circle{stroke:#2a1f1a;stroke-width:2;stroke-dasharray:3 2}
-.mapa .tx.atenuado{opacity:.22}
+.mapa text.zl{font:700 13px var(--fb);fill:#2a1f1a;paint-order:stroke;stroke:#fbf7f2;stroke-width:4px;stroke-linejoin:round}
+.mapa text.vl{font:700 11px var(--fb);fill:#a3968c;letter-spacing:.08em}
+.mapa .tx circle{stroke:#fff;stroke-width:2}
+.mapa .tx text{font:700 7.5px var(--fb);fill:#fff;text-anchor:middle;pointer-events:none}
+.mapa .tx.ocupado circle{stroke:#2a1f1a;stroke-width:1.6;stroke-dasharray:3 2}
+.mapa .tx.pausa{opacity:.35}
 .mapa .tx.yo circle{stroke-width:3.5}
+.mapa .tx.yo text{font-size:10px}
 .mapa .tx.yo .halo{animation:halo 1.6s ease-out infinite;transform-origin:center}
 @keyframes halo{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
 .leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--suave);padding:10px 16px;border-top:1px solid var(--linea)}
@@ -110,7 +119,7 @@ table.t tr.clic:hover td{background:var(--fondo)}
 /* ---------- Teléfono ---------- */
 .demo-grid{display:grid;grid-template-columns:380px minmax(0,1fr);gap:22px;align-items:start}
 .tel{background:#1b1b1b;border-radius:40px;padding:11px;box-shadow:0 20px 50px rgba(0,0,0,.25);position:sticky;top:0;width:380px;max-width:100%}
-.scr{background:#f7f4ef;border-radius:30px;overflow:hidden;height:690px;display:flex;flex-direction:column;position:relative}
+.scr{background:#f7f4ef;border-radius:30px;overflow:hidden;height:700px;display:flex;flex-direction:column;position:relative}
 .scr-hd{display:flex;align-items:center;gap:8px;padding:16px 16px 12px;background:var(--sup);border-bottom:1px solid var(--linea)}
 .scr-hd b{font-family:var(--fd);font-size:17px}
 .scr-hd .pill{margin-left:auto}
@@ -128,8 +137,8 @@ table.t tr.clic:hover td{background:var(--fondo)}
 .segm{display:grid;grid-template-columns:1fr 1fr;background:var(--fondo-alt);border-radius:12px;padding:3px;gap:3px}
 .segm button{border:0;background:none;border-radius:9px;padding:8px;font-weight:700;color:var(--suave);display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .segm button.on{background:var(--sup);color:var(--tinta);box-shadow:0 1px 3px rgba(0,0,0,.1)}
-.opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid var(--linea);background:var(--sup);border-radius:12px;padding:9px 11px}
-.opt+.opt{margin-top:7px}
+.opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid var(--linea);background:var(--sup);border-radius:12px;padding:8px 11px}
+.opt+.opt{margin-top:6px}
 .opt.on{border-color:var(--acento);background:color-mix(in srgb,var(--acento) 6%,#fff)}
 .opt .sw{width:14px;height:30px;border-radius:5px}
 .opt span{flex:1;min-width:0}
@@ -137,7 +146,7 @@ table.t tr.clic:hover td{background:var(--fondo)}
 .opt small{color:var(--suave);font-size:12px}
 .opt .pr{font-family:var(--fd);font-size:17px}
 .opt:disabled{opacity:.5}
-.minimapa{height:170px;border-radius:16px;overflow:hidden;border:1px solid var(--linea);flex:none}
+.minimapa{height:190px;border-radius:16px;overflow:hidden;border:1px solid var(--linea);flex:none}
 .minimapa.alto{height:250px}
 .eta{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .eta b{font-family:var(--fd);font-size:28px}
@@ -170,17 +179,22 @@ textarea.ta{width:100%;border:1px solid var(--linea);border-radius:12px;padding:
 .oferta{border:2px solid var(--acento);background:color-mix(in srgb,var(--acento) 7%,#fff);border-radius:16px;padding:14px;display:grid;gap:10px;animation:pulso 1.2s ease infinite}
 @keyframes pulso{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--acento) 20%,transparent)}}
 .cuenta{font-family:var(--fd);font-size:30px;color:var(--acento)}
+.pausa-box{border-radius:16px;padding:16px;display:grid;gap:8px;text-align:center;justify-items:center}
+.pausa-box.comida{background:#fff4e6;border:1px solid #ffd8a8}
+.pausa-box.permiso{background:#f3f0ff;border:1px solid #d0bfff}
+.pausa-box .grande{font-family:var(--fd);font-size:38px;line-height:1}
+.aviso{border:1px dashed #b197fc;background:#faf8ff;border-radius:12px;padding:10px 12px;font-size:13px}
 
-/* ---------- Bitácora / listas ---------- */
+/* ---------- Listas ---------- */
 .log{max-height:330px;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:8px 10px!important}
-.log div{display:grid;grid-template-columns:52px 104px 1fr;gap:8px;padding:6px;border-radius:8px;font-size:13px;animation:sube .25s ease}
+.log div{display:grid;grid-template-columns:48px 118px 1fr;gap:8px;padding:6px;border-radius:8px;font-size:13px;animation:sube .25s ease}
 .log div:first-child{background:#fffbe6}
 .log .h{color:var(--suave);font-variant-numeric:tabular-nums}
 .log .q{font-weight:700;color:var(--acento)}
 .rol-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--linea)}
 .rol-item:last-child{border-bottom:0}
-.rol-item .pos{width:26px;height:26px;border-radius:8px;background:var(--fondo-alt);display:grid;place-items:center;font-weight:700;font-size:13px}
-.rol-item:first-child .pos{background:var(--acento);color:#fff}
+.rol-item .pos{width:26px;height:26px;border-radius:8px;background:var(--fondo-alt);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.rol-item.primero .pos{background:var(--acento);color:#fff}
 .rol-item .info{flex:1;min-width:0}
 .rol-item .info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rol-item .info small{color:var(--suave)}
@@ -216,9 +230,8 @@ textarea.ta{width:100%;border:1px solid var(--linea);border-radius:12px;padding:
 .flujo .paso{flex:1;min-width:140px;border:1px solid var(--linea);border-radius:12px;padding:10px 12px;background:var(--fondo)}
 .flujo .paso b{display:block;margin-bottom:2px}
 .flujo .fl{align-self:center;color:var(--suave)}
-input.tf{width:62px;border:1px solid var(--linea);border-radius:8px;padding:5px 6px;text-align:right;font-variant-numeric:tabular-nums;background:var(--sup)}
-input.tf.diag{background:var(--fondo-alt)}
-.matriz th,.matriz td{padding:5px 6px!important;font-size:12.5px}
+input.tf{width:72px;border:1px solid var(--linea);border-radius:8px;padding:6px;text-align:right;font-variant-numeric:tabular-nums;background:var(--sup)}
+select.sel{border:1px solid var(--linea);border-radius:8px;padding:5px 6px;background:var(--sup);font-weight:600}
 
 /* ---------- Drawer / modal / toasts ---------- */
 .velo{position:fixed;inset:0;background:rgba(42,31,26,.35);z-index:40;display:flex;justify-content:flex-end;animation:fade .15s}
@@ -262,7 +275,7 @@ label.f input[readonly]{background:var(--fondo)}
 <div id="app">
   <header class="top">
     <div class="marca"><span class="lg" id="logo"></span><div>Taxis Miahuatlán<small>Sierra Sur en Línea</small></div></div>
-    <span class="pill demo">DEMO · datos ficticios</span>
+    <span class="pill demo">DEMO · choferes y unidades ficticios</span>
     <div class="der">
       <span class="seg-lbl">Panel de</span>
       <select id="selSitio" onchange="A.setSitio(this.value)"></select>
@@ -288,6 +301,9 @@ const hhmm = (d = new Date()) => pad(d.getHours()) + ':' + pad(d.getMinutes());
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const iniciales = n => n.split(' ').map(p => p[0]).slice(0, 2).join('');
 const nocturno = () => { const h = new Date().getHours(); return h >= 22 || h < 6; };
+const MIN = 60000;
+const fmtResta = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
+const relojFin = fin => `<span class="reloj-t" data-fin="${fin}">${fin - Date.now() >= 0 ? fmtResta(fin - Date.now()) : 'Excedido +' + Math.ceil((Date.now() - fin) / MIN) + ' min'}</span>`;
 
 const I = {
   car:'M5 17h14v-4l-2-6H7l-2 6z M5 13h14 M7 17v2 M17 17v2 M8 15h.01 M16 15h.01',
@@ -313,52 +329,69 @@ const I = {
   x:'M18 6 6 18M6 6l12 12',
   up:'M12 19V5M5 12l7-7 7 7',
   down:'M12 5v14M19 12l-7 7-7-7',
-  pin:'M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z M12 10m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0',
   list:'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01',
   arrow:'M5 12h14 M13 6l6 6-6 6',
-  last:'M12 5v14 M19 12l-7 7-7-7 M5 21h14',
+  food:'M4 3v8a3 3 0 0 0 6 0V3 M7 3v18 M17 3c-2 2-3 4-3 7h3v11',
+  pause:'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M10 9v6 M14 9v6',
+  clip:'M9 3h6v3H9z M9 4H6v17h12V4h-3 M9 12l2 2 4-4',
+  play:'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M10 8l6 4-6 4z',
 };
 const ic = (n, s = 18) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${I[n]}"/></svg>`;
 const icStar = (s = 22) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="${I.star}"/></svg>`;
 const estrellas = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
 
-/* =================== Datos =================== */
-const ZONAS = [
-  { id:'centro',   n:'Centro',          x:400, y:258 },
-  { id:'mercado',  n:'Mercado',         x:525, y:300 },
-  { id:'terminal', n:'Terminal',        x:262, y:330 },
-  { id:'hospital', n:'Hospital',        x:618, y:160 },
-  { id:'reforma',  n:'Col. Reforma',    x:285, y:150 },
-  { id:'sanjose',  n:'Barrio San José', x:520, y:432 },
-  { id:'lacruz',   n:'La Cruz',         x:118, y:215 },
-  { id:'escolar',  n:'Zona Escolar',    x:695, y:345 },
-  { id:'panteon',  n:'Panteón',         x:212, y:452 },
-];
+/* =================== Colonias (catálogo de Encarguitos) =================== */
+const CAT = [["El Tunillo", "Ranchería", "70800"], ["La Soledad", "Ranchería", "70800"], ["Bramaderos", "Ranchería", "70800"], ["El Tepehuaje", "Colonia", "70800"], ["Mengoli de Morelos", "Ranchería", "70800"], ["San José Llano Grande", "Ranchería", "70800"], ["San Pedro Amatlan", "Ranchería", "70800"], ["El Tlacuache", "Ranchería", "70800"], ["San Felipe Yegachín", "Colonia", "70800"], ["La Estancia", "Colonia", "70802"], ["El Zompantle", "Colonia", "70802"], ["El Veinte", "Colonia", "70802"], ["El Ramón", "Colonia", "70802"], ["El Ocote", "Colonia", "70802"], ["El Bejuco", "Ranchería", "70802"], ["La Unión", "Colonia", "70802"], ["San Pedro Coatlan", "Ranchería", "70802"], ["Santa Catalina Coatlán", "Ranchería", "70802"], ["Agua de Sol", "Ranchería", "70802"], ["San Guillermo", "Ranchería", "70802"], ["Guixe", "Ranchería", "70802"], ["Santa Catarina Roatina", "Ranchería", "70803"], ["El Gueche", "Ranchería", "70803"], ["El Zapote", "Ranchería", "70803"], ["Santa Cruz Monjas", "Ranchería", "70803"], ["Cerro Gordo", "Ranchería", "70803"], ["Dolores", "Barrio", "70803"], ["San Miguel Yogovana", "Ranchería", "70803"], ["Dolores", "Colonia", "70805"], ["Cañada Dolores", "Colonia", "70805"], ["14 de Febrero", "Colonia", "70805"], ["La Pilastra", "Colonia", "70805"], ["El Bado", "Colonia", "70805"], ["Loma de la Cruz", "Colonia", "70805"], ["Santa Ines", "Colonia", "70805"], ["13 de Septiembre", "Colonia", "70805"], ["Hidalgo Mezquites", "Colonia", "70805"], ["Santa Cruz", "Colonia", "70805"], ["Valle Miahuatlán", "Colonia", "70805"], ["Real Los Pinos", "Colonia", "70805"], ["Naturaleza El Guayabo", "Colonia", "70805"], ["El Fresno", "Colonia", "70805"], ["San Miguel", "Colonia", "70805"], ["Jardines", "Colonia", "70805"], ["Santa Rosa", "Colonia", "70805"], ["Santa Rosa de Lima", "Colonia", "70805"], ["San Luis Rey", "Colonia", "70805"], ["Abajo", "Barrio", "70805"], ["Arriba", "Barrio", "70805"], ["Benito Juárez", "Colonia", "70805"], ["Chico", "Barrio", "70805"], ["La Merced", "Colonia", "70805"], ["Loma Linda", "Colonia", "70805"], ["San Francisco", "Barrio", "70805"], ["Santa Cecilia", "Colonia", "70805"], ["Miahuatlán de Porfirio Díaz Centro", "Colonia", "70805"], ["Porfirio Díaz", "Colonia", "70805"], ["20 de Noviembre", "Colonia", "70805"], ["San Juan Bosco", "Colonia", "70805"], ["Del Higo", "Barrio", "70805"], ["San Isidro", "Barrio", "70805"], ["Emiliano Zapata", "Colonia", "70805"], ["El Gueche", "Colonia", "70805"], ["Feliciano García", "Colonia", "70805"], ["San Antonio", "Colonia", "70805"], ["Piloto Popular", "Colonia", "70805"], ["Ampliación Benito Juárez", "Colonia", "70805"], ["Labor del Rosario", "Colonia", "70805"], ["3 de Octubre", "Colonia", "70805"], ["Universitaria", "Colonia", "70805"], ["Tierra Negra", "Colonia", "70805"], ["Deportiva", "Colonia", "70805"], ["Labor de Medina", "Colonia", "70805"], ["Manuel Altamirano", "Fraccionamiento", "70805"], ["Aurora", "Fraccionamiento", "70805"], ["San Martín Caballero", "Colonia", "70805"], ["Lachindo", "Colonia", "70805"], ["Televisa", "Colonia", "70805"], ["Arenal", "Colonia", "70805"], ["El Paraíso", "Colonia", "70805"], ["Miel del Valle", "Colonia", "70805"], ["San Ignacio", "Barrio", "70805"], ["Los Arcos", "Colonia", "70805"], ["La Esperanza", "Colonia", "70805"]];
+const CENTRO_N = 'Miahuatlán de Porfirio Díaz Centro';
+const ZONA_NOM = { Centro:'Centro', Colonia:'Colonias', Comunidad:'Agencias y comunidades' };
+const TIPOS = ['Barrio', 'Colonia', 'Fraccionamiento', 'Ranchería'];
+const TIPO_PL = { Barrio:'Barrios', Colonia:'Colonias', Fraccionamiento:'Fraccionamientos', Ranchería:'Rancherías y comunidades' };
+const ZONAS = (function () {
+  const rr = rng(21); const k = { Centro:0, Colonia:0, Comunidad:0 };
+  const nombres = CAT.map(c => c[0]);
+  return CAT.map(([n, t, cp], i) => {
+    const zona = (n === CENTRO_N || t === 'Barrio') ? 'Centro' : (t === 'Ranchería' || cp !== '70805') ? 'Comunidad' : 'Colonia';
+    const j = k[zona]++;
+    const ang = j * 2.39996 + (zona === 'Colonia' ? .6 : zona === 'Comunidad' ? 1.3 : 0);
+    const r = zona === 'Centro' ? (n === CENTRO_N ? 0 : 34 + (j % 3) * 15) : zona === 'Colonia' ? 92 + (j % 6) * 22 + rr() * 8 : 236 + (j % 3) * 26;
+    const x = Math.min(770, Math.max(30, 400 + Math.cos(ang) * r * 1.45)), y = Math.min(492, Math.max(28, 260 + Math.sin(ang) * r));
+    const dup = nombres.filter(m => m === n).length > 1;
+    return { id:'z' + i, n:n === CENTRO_N ? 'Centro' : dup ? `${n} (${t})` : n, tipo:t, cp, zona, x, y };
+  });
+})();
 const ZI = Object.fromEntries(ZONAS.map(z => [z.id, z]));
+const Z = nombre => (ZONAS.find(z => z.n === nombre) || ZONAS.find(z => z.n.startsWith(nombre))).id;
+function optsColonias(sel) {
+  return TIPOS.map(t => { const l = ZONAS.filter(z => z.tipo === t).sort((a, b) => a.n.localeCompare(b.n, 'es', { numeric:true })); return l.length ? `<optgroup label="${TIPO_PL[t]}">${l.map(z => `<option value="${z.id}" ${z.id === sel ? 'selected' : ''}>${esc(z.n)}</option>`).join('')}</optgroup>` : ''; }).join('');
+}
 
+/* =================== Sitios =================== */
 const SITIOS = [
-  { id:'centro',   nombre:'Sitio Centro',   color:'#a61e4d', colorNom:'Vino',    base:'centro',   tel:'951 572 0110', tipo:'taxi', n:8 },
-  { id:'mercado',  nombre:'Sitio Mercado',  color:'#1c7ed6', colorNom:'Azul',    base:'mercado',  tel:'951 572 0220', tipo:'taxi', n:7 },
-  { id:'hospital', nombre:'Sitio Hospital', color:'#2f9e44', colorNom:'Verde',   base:'hospital', tel:'951 572 0330', tipo:'taxi', n:6 },
-  { id:'terminal', nombre:'Sitio Terminal', color:'#e8590c', colorNom:'Naranja', base:'terminal', tel:'951 572 0440', tipo:'taxi', n:6 },
-  { id:'colect',   nombre:'Colectivos Sierra Sur', color:'#7048e8', colorNom:'Morado', base:'centro', tel:'951 572 0550', tipo:'colectivo', n:5 },
+  { id:'miahuatlan', nombre:'Sitio Miahuatlán',    color:'#a61e4d', colorNom:'Vino',     base:Z('Centro'),          tipo:'taxi', n:45, encargado:'Esteban Ruiz' },
+  { id:'libertad',   nombre:'Sitio Libertad',      color:'#1c7ed6', colorNom:'Azul',     base:Z('San Francisco'),   tipo:'taxi', n:45, encargado:'Marcelino Cruz' },
+  { id:'azteca',     nombre:'Sitio Azteca',        color:'#e8590c', colorNom:'Naranja',  base:Z('Emiliano Zapata'), tipo:'taxi', n:45, encargado:'Delfino Ramírez' },
+  { id:'universidad',nombre:'Sitio Universidad',   color:'#2f9e44', colorNom:'Verde',    base:Z('Universitaria'),   tipo:'taxi', n:45, encargado:'Leonel Santiago' },
+  { id:'porfirio',   nombre:'Sitio Porfirio Díaz', color:'#6741d9', colorNom:'Morado',   base:Z('Porfirio Díaz'),   tipo:'taxi', n:45, encargado:'Cirilo Mendoza' },
+  { id:'octubre',    nombre:'Sitio 3 de Octubre',  color:'#d49b00', colorNom:'Amarillo', base:Z('3 de Octubre'),    tipo:'taxi', n:45, encargado:'Apolinar Vásquez' },
+  { id:'colect',     nombre:'Colectivos (ejemplo)',color:'#495057', colorNom:'Gris',     base:Z('Centro'),          tipo:'colectivo', n:6, encargado:'Base de colectivos' },
 ];
+SITIOS.forEach((s, i) => s.tel = '951 572 0' + (110 + i * 110));
 const SI = id => SITIOS.find(s => s.id === id);
+const corto = s => s.nombre.replace('Sitio ', '');
 
-const NOMS = ['Juan','Pedro','Miguel','José','Luis','Raúl','Eduardo','Fernando','Alejandro','Ricardo','Javier','Óscar','Martín','Rogelio','Isidro','Abel','Felipe','Gerardo','Marcos','Ernesto','Rosa','Hilario','Efrén','Nicolás','Rubén','Saúl','Teodoro','Arturo','Lorenzo','Valentín'];
-const APE = ['López','Martínez','Santiago','Cruz','Ramírez','Hernández','García','Pérez','Vásquez','Ruiz','Mendoza','Jiménez','Sánchez','Morales','Aquino','Bautista','Reyes','Luna','Ortiz','Castillo'];
-const CLIENTES = ['Doña Lupita','Sra. Elena Ruiz','Prof. Andrés','Carla M.','Don Chucho','Mariana T.','Sr. Ríos','Abuela Petra','Iván G.','Leticia P.'];
+const NOMS = ['Juan','Pedro','Miguel','José','Luis','Raúl','Eduardo','Fernando','Alejandro','Ricardo','Javier','Óscar','Martín','Rogelio','Isidro','Abel','Felipe','Gerardo','Marcos','Ernesto','Hilario','Efrén','Nicolás','Rubén','Saúl','Teodoro','Arturo','Lorenzo','Valentín','Bernardo','Celso','Daniel','Emilio','Fausto','Genaro','Hugo','Ignacio','Jacinto','Leopoldo','Mario','Noé','Pablo','Ramiro','Sergio','Tomás','Ulises','Víctor','Zenón','Andrés','Benito','Agustín','Rosa','Margarita'];
+const APE = ['López','Martínez','Santiago','Cruz','Ramírez','Hernández','García','Pérez','Vásquez','Ruiz','Mendoza','Jiménez','Sánchez','Morales','Aquino','Bautista','Reyes','Luna','Ortiz','Castillo','Gómez','Díaz','Velasco','Matías','Antonio','Juárez','Méndez','Ríos','Zárate','Pacheco','Olivera','Salinas','Robles','Amaya','Sosa'];
+const CLIENTES = ['Doña Lupita','Sra. Elena Ruiz','Prof. Andrés','Carla M.','Don Chucho','Mariana T.','Sr. Ríos','Abuela Petra','Iván G.','Leticia P.','Don Fidel','Sra. Toñita'];
 
 const S = {
-  vista:'pasajero', sitio:'centro',
+  vista:'pasajero', sitio:'miahuatlan',
   ch:[], rol:{}, tarifas:{}, recargo:{},
-  solic:[], prog:[], quejas:[], resenas:[], log:[], movs:[],
+  solic:[], prog:[], quejas:[], resenas:[], log:[], movs:[], permisos:[], pase:{},
   tarjetas:[], misViajes:[], misQuejas:[],
-  form:{ origen:'centro', ref:'Frente al templo', destino:'hospital', cuando:'ahora', dia:'Mañana', hora:'06:30', sitio:'auto', pago:'efectivo' },
-  viaje:null, tab:'pedir', cal:{ e:0, chips:[], txt:'' },
+  form:{ origen:Z('Universitaria'), ref:'Frente a la escuela', destino:Z('Centro'), cuando:'ahora', dia:'Mañana', hora:'06:30', sitio:'auto', pago:'efectivo' },
+  filtroMapa:'todos', viaje:null, tab:'pedir', cal:{ e:0, chips:[], txt:'' },
   qf:{ tipo:'Queja', cat:'Cobro', viaje:'', txt:'' },
-  chofSel:null, ctrip:null, qFiltro:'todas', colect:[],
-  extraHoy:0,
+  chofSel:null, ctrip:null, qFiltro:'todas', bFiltro:'todos', colect:[], extraHoy:0,
 };
 const CH = {};
 let NID = 1, NF = 4120, NQ = 232;
@@ -366,34 +399,44 @@ let NID = 1, NF = 4120, NQ = 232;
 const usados = new Set();
 function genChofer(sitio, i) {
   const b = ZI[sitio.base];
-  let nombre; do { nombre = `${pick(NOMS)} ${pick(APE)}`; } while (usados.has(nombre)); usados.add(nombre);
+  let nombre; do { nombre = `${pick(NOMS)} ${pick(APE)} ${pick(APE)}`; } while (usados.has(nombre)); usados.add(nombre);
   const c = { id:'c' + (NID++), sitio:sitio.id, nombre,
     unidad:(sitio.tipo === 'colectivo' ? 'C-' : '') + pad(i + 1),
     placa:`${pick(['TXA','TXB','TXM','TXS'])}-${100 + Math.floor(R() * 899)}`,
     tel:`951 ${100 + Math.floor(R() * 899)} ${pad(Math.floor(R() * 99))}${pad(Math.floor(R() * 99))}`,
     cal:+(4.3 + R() * 0.68).toFixed(1), viajes:300 + Math.floor(R() * 1700), lic:Math.floor(R() * 400) - 20,
-    estado:'disponible', x:b.x + (R() - .5) * 64, y:b.y + (R() - .5) * 64, tx:null, ty:null, vel:1, cb:null,
+    estado:'disponible', x:b.x + (R() - .5) * 60, y:b.y + (R() - .5) * 60, tx:null, ty:null, vel:1, cb:null, pausa:null, comio:false,
     hoy:{ viajes:2 + Math.floor(R() * 8), efectivo:0, tarjeta:0 } };
-  c.hoy.efectivo = c.hoy.viajes * (40 + Math.floor(R() * 10));
+  c.hoy.efectivo = c.hoy.viajes * (45 + Math.floor(R() * 10));
   CH[c.id] = c; S.ch.push(c);
   return c;
 }
-function tarifaBase(o, d) { return Math.max(35, Math.round((32 + dist(ZI[o], ZI[d]) / 10.5) / 5) * 5); }
+const TARIFA_BASE = { Centro:{ Centro:40, Colonia:50, Comunidad:130 }, Colonia:{ Centro:50, Colonia:55, Comunidad:130 }, Comunidad:{ Centro:130, Colonia:130, Comunidad:160 } };
+function tarifa(sid, o, d) { return S.tarifas[sid][ZI[o].zona][ZI[d].zona]; }
+function precio(sid, o, d) { return tarifa(sid, o, d) + (nocturno() ? S.recargo[sid] : 0); }
 function initSitio(s) {
   const lista = [];
   for (let i = 0; i < s.n; i++) lista.push(genChofer(s, i));
   S.rol[s.id] = [];
+  const ahora = Date.now(), n = lista.length;
+  const marcas = {};
   lista.forEach((c, i) => {
-    if (i === lista.length - 1) c.estado = 'fuera';
-    else if (i >= Math.ceil(lista.length * .62)) { c.estado = 'enviaje'; }
-    else S.rol[s.id].push(c.id);
+    const f = i / n;
+    if (f < .53) { S.rol[s.id].push(c.id); }
+    else if (f < .8) c.estado = 'enviaje';
+    else if (f < .87) { const ini = ahora - [22, 47, 66][i % 3] * MIN; c.estado = 'comida'; c.comio = true; c.pausa = { tipo:'comida', inicio:ini, fin:ini + 60 * MIN }; }
+    else if (f < .9) { c.estado = 'permiso'; c.pausa = { tipo:'permiso', inicio:ahora - 15 * MIN, fin:ahora + 45 * MIN, motivo:'Trámite en el municipio' }; }
+    else c.estado = 'fuera';
+    marcas[c.id] = c.estado === 'fuera' ? (i % 2 ? 'falta' : null) : 'presente';
   });
-  S.tarifas[s.id] = {};
-  for (const a of ZONAS) { S.tarifas[s.id][a.id] = {}; for (const b of ZONAS) S.tarifas[s.id][a.id][b.id] = tarifaBase(a.id, b.id) + (s.id === 'terminal' ? 5 : 0); }
+  S.pase[s.id] = { hora:'06:00', marcas };
+  S.tarifas[s.id] = JSON.parse(JSON.stringify(TARIFA_BASE));
   S.recargo[s.id] = 10;
+  // Un permiso por autorizar en cada sitio
+  const pend = S.rol[s.id].map(id => CH[id])[6];
+  if (pend && s.tipo === 'taxi') { const p = { id:'pm' + (NF++), ch:pend.id, sitio:s.id, motivo:pick(['Llevar a mi hijo al doctor', 'Cambio de llanta', 'Trámite en el banco', 'Junta en la escuela']), min:pick([30, 60]), hora:hhmm(new Date(ahora - 4 * MIN)), estado:'pendiente' }; S.permisos.push(p); pend.permisoPend = p.id; }
 }
 SITIOS.forEach(initSitio);
-// los que arrancan en viaje se ponen en movimiento al iniciar
 setTimeout(() => S.ch.filter(c => c.estado === 'enviaje').forEach(c => viajeFondo(c, null)), 50);
 
 // Reseñas
@@ -402,7 +445,7 @@ const COM4 = ['Bien, solo tardó un poco','Buen servicio','Amable, aunque la mú
 const COM3 = ['Venía hablando por teléfono','El taxi olía a cigarro','Tardó más de lo que marcaba'];
 const CHIPS = ['Puntual','Amable','Manejo seguro','Unidad limpia','Buena ruta'];
 const FECHAS = ['Hoy','Hoy','Ayer','Ayer','Hace 2 días','Hace 3 días','Hace 4 días','Hace 5 días','Hace 1 semana'];
-for (let i = 0; i < 46; i++) {
+for (let i = 0; i < 160; i++) {
   const c = pick(S.ch.filter(c => SI(c.sitio).tipo === 'taxi'));
   const x = R(); const e = x < .66 ? 5 : x < .88 ? 4 : 3;
   S.resenas.push({ chofer:c.id, e, txt:e === 5 ? pick(COM5) : e === 4 ? pick(COM4) : pick(COM3), chips:e >= 4 ? [pick(CHIPS)] : [], fecha:pick(FECHAS), autor:pick(CLIENTES) });
@@ -411,53 +454,55 @@ for (let i = 0; i < 46; i++) {
 // Quejas y sugerencias
 const qx = (sitio, tipo, cat, txt, estado, extra = {}) => {
   const ch = sitio !== 'app' ? pick(S.ch.filter(c => c.sitio === sitio)) : null;
-  S.quejas.push({ folio:'QJ-0' + (NQ--), fecha:extra.fecha || 'Hoy 09:' + pad(10 + S.quejas.length * 7), sitio, tipo, cat, txt, estado,
+  S.quejas.push({ folio:'QJ-0' + (NQ--), fecha:extra.fecha || 'Hoy 09:' + pad(10 + S.quejas.length * 6), sitio, tipo, cat, txt, estado,
     chofer:ch && tipo === 'Queja' ? ch.id : null, pasajero:extra.pas || pick(CLIENTES), canal:extra.canal || 'App', respuesta:extra.resp || '' });
 };
-qx('centro','Queja','Cobro','Me cobraron $60 del Centro al Mercado y en la app decía $40.','nueva');
+qx('miahuatlan','Queja','Cobro','Me cobraron $60 del Centro a Santa Cruz y en la app decía $50.','nueva');
 qx('app','Sugerencia','App','Que se pueda pagar con transferencia o CoDi además de tarjeta.','nueva');
-qx('mercado','Queja','Tiempo de espera','Esperé casi 20 minutos y nadie me avisó que iba a tardar.','revision',{ fecha:'Ayer 18:42' });
-qx('centro','Queja','Trato','El chofer no quiso llevarme a La Cruz porque "estaba lejos".','revision',{ fecha:'Ayer 13:05', canal:'WhatsApp' });
-qx('hospital','Queja','Manejo','Iba muy rápido en la bajada del hospital.','resuelta',{ fecha:'Hace 3 días', resp:'Gracias por avisarnos. Hablamos con el chofer y se le dio una llamada de atención.' });
-qx('terminal','Sugerencia','Servicio','Pongan taxis afuera de la secundaria a la hora de salida.','resuelta',{ fecha:'Hace 4 días', resp:'¡Buena idea! A partir del lunes habrá 2 unidades de 13:30 a 14:30.' });
-qx('centro','Sugerencia','Servicio','Que avisen cuando el taxi tenga cajuela grande para mandado.','nueva',{ fecha:'Hoy 08:12' });
+qx('libertad','Queja','Tiempo de espera','Esperé casi 20 minutos en el Barrio Chico y nadie me avisó que iba a tardar.','revision',{ fecha:'Ayer 18:42' });
+qx('miahuatlan','Queja','Trato','El chofer no quiso llevarme a San José Llano Grande porque "estaba lejos".','revision',{ fecha:'Ayer 13:05', canal:'WhatsApp' });
+qx('universidad','Queja','Manejo','Iba muy rápido saliendo de la Universitaria.','resuelta',{ fecha:'Hace 3 días', resp:'Gracias por avisarnos. Hablamos con el chofer y se le dio una llamada de atención.' });
+qx('octubre','Sugerencia','Servicio','Pongan taxis afuera de la secundaria a la hora de salida.','resuelta',{ fecha:'Hace 4 días', resp:'¡Buena idea! A partir del lunes habrá 2 unidades de 13:30 a 14:30.' });
+qx('azteca','Queja','Unidad','La unidad tenía la puerta trasera que no abría.','nueva',{ fecha:'Hoy 08:12' });
+qx('porfirio','Sugerencia','Servicio','Que avisen cuando el taxi tenga cajuela grande para el mandado.','nueva',{ fecha:'Hoy 07:55' });
 
 // Solicitudes y programados
 function nuevaSolic(sitio, canal, o, d, cliente, nota) {
-  const s = { id:'s' + (NF++), sitio, canal, o, d, cliente, nota:nota || '', hora:hhmm(), estado:'espera', chofer:null, precio:S.tarifas[sitio][o][d] };
+  const s = { id:'s' + (NF++), sitio, canal, o, d, cliente, nota:nota || '', hora:hhmm(), estado:'espera', chofer:null, precio:tarifa(sitio, o, d) };
   S.solic.unshift(s); return s;
 }
-nuevaSolic('centro','WhatsApp','mercado','centro','Doña Lupita','"Buenas, un taxi en la entrada del mercado, traigo bolsas"');
-nuevaSolic('centro','Teléfono','reforma','terminal','Prof. Andrés','Llamó a la base');
-nuevaSolic('mercado','App','sanjose','hospital','Carla M.');
-nuevaSolic('hospital','Teléfono','hospital','lacruz','Sr. Ríos','Sale de consulta');
-const progSeed = [['centro','06:30','Mañana','centro','terminal','Mariana T.','App'],['centro','07:15','Mañana','reforma','escolar','Iván G.','WhatsApp'],['centro','19:30','Hoy','hospital','sanjose','Abuela Petra','Teléfono'],['mercado','05:45','Mañana','mercado','terminal','Don Chucho','App'],['hospital','08:00','Mañana','lacruz','hospital','Leticia P.','App']];
-for (const [s, h, dia, o, d, cl, canal] of progSeed) S.prog.push({ id:'p' + (NF++), sitio:s, hora:h, dia, o, d, cliente:cl, canal, chofer:null, precio:S.tarifas[s][o][d] });
+nuevaSolic('miahuatlan','WhatsApp',Z('Centro'),Z('Santa Cruz'),'Doña Lupita','"Buenas, un taxi afuera del mercado, traigo bolsas"');
+nuevaSolic('miahuatlan','Teléfono',Z('Benito Juárez'),Z('Universitaria'),'Prof. Andrés','Llamó a la base');
+nuevaSolic('libertad','App',Z('Chico'),Z('La Merced'),'Carla M.');
+nuevaSolic('universidad','Teléfono',Z('Universitaria'),Z('San Pedro Coatlan'),'Sr. Ríos','Viaje a comunidad');
+nuevaSolic('octubre','WhatsApp',Z('3 de Octubre'),Z('Centro'),'Don Fidel');
+const progSeed = [['miahuatlan','06:30','Mañana','Centro','Loma Linda','Mariana T.','App'],['miahuatlan','07:15','Mañana','Santa Cecilia','Deportiva','Iván G.','WhatsApp'],['miahuatlan','19:30','Hoy','Jardines','San Isidro','Abuela Petra','Teléfono'],['libertad','05:45','Mañana','Arriba','El Gueche (Ranchería)','Don Chucho','App'],['universidad','08:00','Mañana','Universitaria','Centro','Leticia P.','App']];
+for (const [s, h, dia, o, d, cl, canal] of progSeed) S.prog.push({ id:'p' + (NF++), sitio:s, hora:h, dia, o:Z(o), d:Z(d), cliente:cl, canal, chofer:null, precio:tarifa(s, Z(o), Z(d)) });
 
 // Colectivos
 S.colect = [
-  { id:'r1', nombre:'Centro – Mercado – San José', pts:['centro','mercado','sanjose'], color:'#7048e8', precio:15 },
-  { id:'r2', nombre:'Centro – Hospital – Zona Escolar', pts:['centro','hospital','escolar'], color:'#ae3ec9', precio:15 },
-  { id:'r3', nombre:'Terminal – Col. Reforma – La Cruz', pts:['terminal','reforma','lacruz'], color:'#5f3dc4', precio:18 },
+  { id:'r1', nombre:'Centro – Santa Cruz – San Felipe Yegachín', pts:[Z('Centro'), Z('Santa Cruz'), Z('San Felipe Yegachín')], color:'#495057', precio:15 },
+  { id:'r2', nombre:'Centro – Universitaria – La Estancia', pts:[Z('Centro'), Z('Universitaria'), Z('La Estancia')], color:'#0b7285', precio:15 },
+  { id:'r3', nombre:'Centro – Benito Juárez – Santa Catarina Roatina', pts:[Z('Centro'), Z('Benito Juárez'), Z('Santa Catarina Roatina')], color:'#862e9c', precio:20 },
 ];
 (function () {
   const colCh = S.ch.filter(c => c.sitio === 'colect');
-  const ahora = new Date(); let m = ahora.getHours() * 60 + ahora.getMinutes();
-  m = Math.ceil(m / 10) * 10 + 5;
+  let m = new Date().getHours() * 60 + new Date().getMinutes(); m = Math.ceil(m / 10) * 10 + 5;
   S.colect.forEach((r, ri) => {
     r.salidas = [0, 1, 2].map(k => {
       const t = (m + ri * 5 + k * 25) % 1440;
       const occ = [0, 1, 2, 3].map(() => R() < (k === 0 ? .6 : k === 1 ? .3 : .1));
       if (occ.every(Boolean)) occ[3] = false;
-      return { hora:pad(Math.floor(t / 60)) + ':' + pad(t % 60), unidad:colCh[(ri + k) % colCh.length].unidad, chofer:colCh[(ri + k) % colCh.length].id, occ, mio:[false, false, false, false] };
+      const ch = colCh[(ri * 2 + k) % colCh.length];
+      return { hora:pad(Math.floor(t / 60)) + ':' + pad(t % 60), unidad:ch.unidad, chofer:ch.id, occ, mio:[false, false, false, false] };
     });
   });
 })();
 
 // Movimientos con tarjeta
-for (let i = 0; i < 9; i++) {
+for (let i = 0; i < 10; i++) {
   const c = pick(S.ch.filter(c => SI(c.sitio).tipo === 'taxi'));
-  S.movs.push({ folio:'V-' + (4000 + i * 7), hora:pad(8 + Math.floor(i * 1.2)) + ':' + pad(Math.floor(R() * 59)), sitio:c.sitio, chofer:c.id, monto:[40, 45, 50, 55, 60, 70][Math.floor(R() * 6)], tarjeta:'•••• ' + pick(['1182','5521','9034','7740']) });
+  S.movs.push({ folio:'V-' + (4000 + i * 7), hora:pad(8 + Math.floor(i * 1.1)) + ':' + pad(Math.floor(R() * 59)), sitio:c.sitio, chofer:c.id, monto:[40, 50, 55, 50, 130, 55][Math.floor(R() * 6)], tarjeta:'•••• ' + pick(['1182','5521','9034','7740']) });
 }
 S.movs.sort((a, b) => b.hora.localeCompare(a.hora));
 
@@ -465,25 +510,23 @@ S.movs.sort((a, b) => b.hora.localeCompare(a.hora));
 function irA(c, x, y, vel, cb) { c.tx = x; c.ty = y; c.vel = vel; c.cb = cb || null; }
 function quitarDeRol(c) { const r = S.rol[c.sitio]; const i = r.indexOf(c.id); if (i >= 0) r.splice(i, 1); }
 function ponerEnRol(c, alInicio) { quitarDeRol(c); if (c.estado !== 'disponible') return; alInicio ? S.rol[c.sitio].unshift(c.id) : S.rol[c.sitio].push(c.id); }
-const protegido = c => c.demo || (S.ctrip && S.ctrip.ch === c.id) || (S.vista === 'chofer' && S.chofSel === c.id);
-function zonaAzar(excepto) { let z; do { z = pick(ZONAS); } while (z.id === excepto); return z; }
-const cerca = z => ({ x:z.x + (Math.random() - .5) * 34, y:z.y + (Math.random() - .5) * 34 });
+const protegido = c => c.demo || c.permisoPend || (S.ctrip && S.ctrip.ch === c.id) || (S.vista === 'chofer' && S.chofSel === c.id);
+function zonaAzar(excepto, soloCabecera) { let z; do { z = pick(ZONAS); } while (z.id === excepto || (soloCabecera && z.zona === 'Comunidad')); return z; }
+const cerca = (z, r = 30) => ({ x:z.x + (Math.random() - .5) * r, y:z.y + (Math.random() - .5) * r });
+const enPausa = c => c.estado === 'comida' || c.estado === 'permiso';
 
-// Viaje de fondo (otras unidades, o asignado desde el panel)
 function viajeFondo(c, sol) {
   quitarDeRol(c); c.estado = 'enviaje';
-  const o = sol ? ZI[sol.o] : zonaAzar(), d = sol ? ZI[sol.d] : zonaAzar(o.id);
+  const o = sol ? ZI[sol.o] : zonaAzar(null, true), d = sol ? ZI[sol.d] : zonaAzar(o.id, Math.random() < .85);
   const p1 = cerca(o), p2 = cerca(d);
-  irA(c, p1.x, p1.y, 1.5, () => {
-    if (sol) { addLog(SI(c.sitio).nombre, `Unidad ${c.unidad} recogió a ${sol.cliente}`); }
-    setTimeout(() => irA(c, p2.x, p2.y, 1.5, () => {
-      c.estado = 'disponible'; c.hoy.viajes++; c.hoy.efectivo += sol ? sol.precio : 45; S.extraHoy++;
-      const b = cerca(ZI[SI(c.sitio).base]);
+  irA(c, p1.x, p1.y, 1.1, () => {
+    if (sol) addLog(SI(c.sitio).nombre, `Unidad ${c.unidad} recogió a ${sol.cliente}`);
+    setTimeout(() => irA(c, p2.x, p2.y, 1.1, () => {
+      c.estado = 'disponible'; c.hoy.viajes++; c.hoy.efectivo += sol ? sol.precio : 50; S.extraHoy++;
       ponerEnRol(c);
       if (sol) { sol.estado = 'terminada'; addLog(SI(c.sitio).nombre, `Unidad ${c.unidad} terminó el viaje y vuelve al final del rol`); }
-      irA(c, b.x, b.y, 1.2, null);
-      refrescar();
-    }), 1200);
+      const b = cerca(ZI[SI(c.sitio).base], 56); irA(c, b.x, b.y, 1.3, null);
+    }), 1000);
   });
 }
 function tick() {
@@ -493,16 +536,14 @@ function tick() {
       const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy), v = c.vel || 1;
       if (d <= v) { c.x = c.tx; c.y = c.ty; c.tx = null; const cb = c.cb; c.cb = null; if (cb) cb(c); }
       else { c.x += dx / d * v; c.y += dy / d * v; }
-    } else if (c.estado === 'disponible' && Math.random() < .006 && !protegido(c)) {
-      const b = cerca(ZI[SI(c.sitio).base]); irA(c, b.x, b.y, .5, null);
+    } else if (c.estado === 'disponible' && Math.random() < .003 && !protegido(c)) {
+      const b = cerca(ZI[SI(c.sitio).base], 56); irA(c, b.x, b.y, .5, null);
     }
   }
-  if (Math.random() < .0035) {
-    const cands = SITIOS.filter(s => s.tipo === 'taxi' && S.rol[s.id].length >= 4);
-    if (cands.length) {
-      const s = pick(cands); const c = S.rol[s.id].map(id => CH[id]).find(c => !protegido(c) && c.tx == null);
-      if (c) { viajeFondo(c, null); refrescar(); }
-    }
+  for (const s of SITIOS) {
+    if (s.tipo !== 'taxi' || S.rol[s.id].length < 14 || Math.random() > .05) continue;
+    const c = S.rol[s.id].map(id => CH[id]).find(c => !protegido(c) && c.tx == null);
+    if (c) viajeFondo(c, null);
   }
   pintarTaxis();
 }
@@ -512,61 +553,70 @@ function pintarTaxis() {
     el.setAttribute('transform', `translate(${c.x.toFixed(1)},${c.y.toFixed(1)})`);
     el.style.display = (c.estado === 'fuera' || c.estado === 'suspendido') ? 'none' : '';
     el.classList.toggle('ocupado', c.estado === 'enviaje' && !el.classList.contains('yo'));
+    el.classList.toggle('pausa', enPausa(c));
   });
   const eta = $('#eta');
-  if (eta && S.viaje && S.viaje.chofer) {
-    const c = CH[S.viaje.chofer];
-    if (c.tx != null) eta.textContent = `~${Math.max(1, Math.ceil(Math.hypot(c.tx - c.x, c.ty - c.y) / 42))} min`;
-  }
+  if (eta && S.viaje && S.viaje.chofer) { const c = CH[S.viaje.chofer]; if (c.tx != null) eta.textContent = `~${Math.max(1, Math.ceil(Math.hypot(c.tx - c.x, c.ty - c.y) / 42))} min`; }
   const etaC = $('#etaC');
   if (etaC && S.ctrip) { const c = CH[S.ctrip.ch]; if (c.tx != null) etaC.textContent = `~${Math.max(1, Math.ceil(Math.hypot(c.tx - c.x, c.ty - c.y) / 42))} min`; }
 }
 setInterval(tick, 80);
+setInterval(() => {
+  $('#reloj').textContent = hhmm();
+  document.querySelectorAll('[data-fin]').forEach(el => { const d = +el.dataset.fin - Date.now(); el.textContent = d >= 0 ? fmtResta(d) : 'Excedido +' + Math.ceil(-d / MIN) + ' min'; el.classList.toggle('exc', d < 0); });
+}, 1000);
+setInterval(() => { if (!$('#capa').innerHTML) refrescar(); }, 2500);
 
 /* =================== Mapa =================== */
 const MAPA_BASE = (function () {
-  const rr = rng(5); let s = `<rect x="-200" y="-200" width="1200" height="920" fill="#efe6d8"/>`;
-  for (let x = -164; x < 960; x += 44) for (let y = -168; y < 700; y += 44) {
-    if (rr() < .1) continue;
-    s += `<rect x="${x}" y="${y}" width="36" height="36" rx="4" fill="${rr() < .09 ? '#dde8cf' : '#e5dbcb'}"/>`;
+  const rr = rng(5); let s = `<rect x="-300" y="-300" width="1400" height="1120" fill="#efe6d8"/>`;
+  for (let x = -252; x < 1060; x += 44) for (let y = -256; y < 800; y += 44) {
+    const dd = Math.hypot((x - 400) / 1.45, y - 260); if (rr() < (dd > 220 ? .7 : .08)) continue;
+    s += `<rect x="${x}" y="${y}" width="36" height="36" rx="4" fill="${rr() < .09 || dd > 220 ? '#dde8cf' : '#e5dbcb'}"/>`;
   }
-  s += `<path d="M-200 110 C 100 150, 160 60, 300 92 S 470 66, 560 38 S 760 10, 1000 60" fill="none" stroke="#a5d8ff" stroke-width="18" opacity=".85"/>`;
-  const vias = ['M-200 258 H1000', 'M400 -200 V720', 'M-200 30 L400 258', 'M400 258 L1000 560', 'M60 720 L400 258', 'M618 -200 V720', 'M-200 452 H1000'];
-  s += vias.map(d => `<path d="${d}" stroke="#fff" stroke-width="13" fill="none" stroke-linecap="round"/>`).join('');
-  s += `<rect x="378" y="236" width="44" height="44" rx="7" fill="#bfdcab" stroke="#fff" stroke-width="3"/>`;
-  s += `<text class="vl" x="60" y="92" transform="rotate(20 60 92)">CARR. A OAXACA</text>`;
-  s += `<text class="vl" x="690" y="430" transform="rotate(27 690 430)">CARR. A LA COSTA</text>`;
-  for (const z of ZONAS) s += `<circle cx="${z.x}" cy="${z.y}" r="36" fill="#0e7c86" opacity=".05"/><text class="zl" x="${z.x}" y="${z.y + 54}" text-anchor="middle">${z.n}</text>`;
+  s += `<path d="M-300 110 C 100 150, 160 60, 300 92 S 470 66, 560 38 S 760 10, 1100 60" fill="none" stroke="#a5d8ff" stroke-width="18" opacity=".85"/>`;
+  const vias = ['M-300 258 H1100', 'M400 -300 V820', 'M-300 -20 L400 258', 'M400 258 L1100 600', 'M40 820 L400 258', 'M640 -300 L520 258'];
+  s += vias.map(d => `<path d="${d}" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round"/>`).join('');
+  s += `<ellipse cx="400" cy="260" rx="108" ry="78" fill="#0e7c86" opacity=".06" stroke="#0e7c86" stroke-opacity=".35" stroke-dasharray="6 6"/>`;
+  s += `<ellipse cx="400" cy="260" rx="330" ry="228" fill="none" stroke="#0e7c86" stroke-opacity=".3" stroke-dasharray="6 6"/>`;
+  s += `<rect x="378" y="238" width="44" height="44" rx="7" fill="#bfdcab" stroke="#fff" stroke-width="3"/>`;
+  s += `<text class="vl" x="400" y="196" text-anchor="middle">CENTRO</text><text class="vl" x="400" y="46" text-anchor="middle">COLONIAS</text><text class="vl" x="752" y="505" text-anchor="end">AGENCIAS Y COMUNIDADES</text>`;
+  s += `<text class="vl" x="60" y="40" transform="rotate(22 60 40)">CARR. A OAXACA</text><text class="vl" x="700" y="440" transform="rotate(26 700 440)">CARR. A LA COSTA</text>`;
   return s;
 })();
-const PIN = (x, y, color, letra) => `<g transform="translate(${x},${y})"><path d="M0 0 C -12 -16 -14 -22 -14 -28 a14 14 0 0 1 28 0 c0 6 -2 12 -14 28z" fill="${color}" stroke="#fff" stroke-width="2.5"/><text x="0" y="-24" text-anchor="middle" style="font:700 12px var(--fb);fill:#fff">${letra}</text></g>`;
+const PIN = (z, color, letra) => `<g transform="translate(${z.x},${z.y - 3})"><path d="M0 0 C -12 -16 -14 -22 -14 -28 a14 14 0 0 1 28 0 c0 6 -2 12 -14 28z" fill="${color}" stroke="#fff" stroke-width="2.5"/><text x="0" y="-24" text-anchor="middle" style="font:700 12px var(--fb);fill:#fff">${letra}</text><text class="zl" x="17" y="-30">${esc(z.n)}</text></g>`;
+const vistaTaxi = (c, o) => !o.filtro || o.filtro(c);
 function mapa(o = {}) {
-  let s = `<svg class="mapa" viewBox="${o.vb || '0 0 800 520'}" preserveAspectRatio="xMidYMid ${o.vb ? 'meet' : 'slice'}" aria-label="Mapa de Miahuatlán (ilustrativo)">${MAPA_BASE}`;
-  if (o.lineas) for (const l of o.lineas) s += `<polyline points="${l.pts.map(z => ZI[z].x + ',' + ZI[z].y).join(' ')}" fill="none" stroke="${l.color}" stroke-width="${l.w || 7}" stroke-linecap="round" stroke-linejoin="round" opacity="${l.op || .7}"/>`;
+  let s = `<svg class="mapa" viewBox="${o.vb || '0 0 800 520'}" preserveAspectRatio="xMidYMid ${o.vb ? 'meet' : 'slice'}" aria-label="Mapa ilustrativo de Miahuatlán">${MAPA_BASE}`;
+  if (o.lineas) for (const l of o.lineas) s += `<polyline points="${l.pts.map(z => ZI[z].x + ',' + ZI[z].y).join(' ')}" fill="none" stroke="${l.color}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>`;
   if (o.ruta) { const a = ZI[o.ruta[0]], b = ZI[o.ruta[1]]; s += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#0e7c86" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/>`; }
-  const taxis = S.ch.filter(c => o.filtro ? o.filtro(c) : SI(c.sitio).tipo === 'taxi');
-  for (const c of taxis) {
-    const yo = o.yo === c.id, at = o.solo && o.solo !== c.sitio && !yo;
-    const col = SI(c.sitio).color;
-    s += `<g data-tx="${c.id}" class="tx ${yo ? 'yo' : ''} ${at ? 'atenuado' : ''}" transform="translate(${c.x.toFixed(1)},${c.y.toFixed(1)})">${yo ? `<circle class="halo" r="13" fill="${col}" stroke="none"/>` : ''}<circle r="${yo ? 13 : 10}" fill="${col}"/><text y="3.2">${esc(c.unidad.replace('C-', ''))}</text></g>`;
+  for (const c of S.ch) {
+    if (!vistaTaxi(c, o)) continue;
+    const yo = o.yo === c.id, col = SI(c.sitio).color;
+    s += `<g data-tx="${c.id}" class="tx ${yo ? 'yo' : ''}" transform="translate(${c.x.toFixed(1)},${c.y.toFixed(1)})">${yo ? `<circle class="halo" r="13" fill="${col}" stroke="none"/>` : ''}<circle r="${yo ? 13 : 7.5}" fill="${col}"/><text y="${yo ? 3.5 : 2.6}">${esc(c.unidad.replace('C-', ''))}</text></g>`;
   }
-  if (o.pins) for (const p of o.pins) { const z = ZI[p.z]; s += PIN(z.x, z.y - 4, p.c, p.l); }
+  if (o.pins) for (const p of o.pins) s += PIN(ZI[p.z], p.c, p.l);
+  if (o.lineas) for (const l of o.lineas) for (const z of l.pts) s += `<circle cx="${ZI[z].x}" cy="${ZI[z].y}" r="5" fill="#fff" stroke="${l.color}" stroke-width="3"/><text class="zl" x="${ZI[z].x + 9}" y="${ZI[z].y - 8}">${esc(ZI[z].n)}</text>`;
   return s + '</svg>';
 }
 function vbRuta(a, b, asp) {
   const A = ZI[a], B = ZI[b];
-  let x0 = Math.min(A.x, B.x) - 80, x1 = Math.max(A.x, B.x) + 80, y0 = Math.min(A.y, B.y) - 70, y1 = Math.max(A.y, B.y) + 80;
+  let x0 = Math.min(A.x, B.x) - 90, x1 = Math.max(A.x, B.x) + 140, y0 = Math.min(A.y, B.y) - 70, y1 = Math.max(A.y, B.y) + 60;
   let w = x1 - x0, h = y1 - y0;
   if (w / h < asp) { const nw = h * asp; x0 -= (nw - w) / 2; w = nw; } else { const nh = w / asp; y0 -= (nh - h) / 2; h = nh; }
   return `${x0.toFixed(0)} ${y0.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`;
 }
-function leyendaSitios(tipo = 'taxi') {
-  return `<div class="leyenda">${SITIOS.filter(s => s.tipo === tipo).map(s => `<span><i class="sw" style="background:${s.color};border-radius:50%"></i>${esc(s.nombre)}</span>`).join('')}<span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="#999" stroke="#2a1f1a" stroke-width="1.5" stroke-dasharray="3 2"/></svg>En viaje</span></div>`;
+const filtroPasajero = c => SI(c.sitio).tipo === 'taxi' && (S.filtroMapa === 'todos' || c.sitio === S.filtroMapa);
+function leyendaSitios(lista) {
+  return `<div class="leyenda">${lista.map(s => `<span><i class="sw" style="background:${s.color};border-radius:50%"></i>${esc(s.nombre)}</span>`).join('')}<span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="#999" stroke="#2a1f1a" stroke-width="1.5" stroke-dasharray="3 2"/></svg>En viaje</span><span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="#999" opacity=".35"/></svg>Comida o permiso</span></div>`;
+}
+function chipsSitios(fn) {
+  return `<div class="chips-x"><span class="chip ${S.filtroMapa === 'todos' ? 'on' : ''}" onclick="${fn}('todos')">Todos</span>${SITIOS.filter(s => s.tipo === 'taxi').map(s => `<span class="chip ${S.filtroMapa === s.id ? 'on' : ''}" onclick="${fn}('${s.id}')"><i class="sw" style="background:${s.color};border-radius:50%;width:10px;height:10px"></i>${esc(corto(s))}</span>`).join('')}</div>`;
 }
 
 /* =================== Bitácora / toasts / modales =================== */
 function addLog(quien, txt) { S.log.unshift({ h:hhmm(), quien, txt }); S.log = S.log.slice(0, 60); const el = $('#log'); if (el) el.innerHTML = logHTML(); }
-const logHTML = () => S.log.length ? S.log.map(l => `<div><span class="h">${l.h}</span><span class="q">${esc(l.quien)}</span><span>${esc(l.txt)}</span></div>`).join('') : '<p class="muted" style="margin:6px">Aquí aparece todo lo que pasa en el sistema mientras usas la app.</p>';
+const logHTML = () => S.log.length ? S.log.map(l => `<div><span class="h">${l.h}</span><span class="q">${esc(l.quien)}</span><span>${esc(l.txt)}</span></div>`).join('') : '<p class="muted" style="margin:6px">Aquí aparece todo lo que pasa en el sistema.</p>';
 function toast(t, ms = 3200) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = t; $('#toasts').appendChild(d); setTimeout(() => d.remove(), ms); }
 function modal(html) { $('#capa').innerHTML = `<div class="velo centro-m" onclick="if(event.target===this)A.cerrar()"><div class="modal">${html}</div></div>`; }
 function drawer(html) { $('#capa').innerHTML = `<div class="velo" onclick="if(event.target===this)A.cerrar()"><div class="drawer">${html}</div></div>`; }
@@ -574,37 +624,38 @@ function drawer(html) { $('#capa').innerHTML = `<div class="velo" onclick="if(ev
 /* =================== Navegación =================== */
 const NAV = [
   ['Apps', [['pasajero','user','App del pasajero'], ['chofer','wheel','App del chofer']]],
-  ['Panel del sitio', [['despacho','map','Despacho en vivo'], ['choferes','users','Choferes y unidades'], ['tarifas','tag','Tarifas por zona'], ['quejas','msg','Quejas y sugerencias'], ['resenas','star','Calificaciones y reseñas']]],
+  ['Panel del sitio', [['base','clip','Base y pase de lista'], ['despacho','map','Despacho en vivo'], ['choferes','users','Choferes y unidades'], ['tarifas','tag','Tarifas por zona'], ['quejas','msg','Quejas y sugerencias'], ['resenas','star','Calificaciones y reseñas']]],
   ['Plataforma', [['colectivos','bus','Colectivos'], ['tablero','chart','Tablero'], ['sitios','building','Sitios'], ['pagos','card','Pagos con tarjeta']]],
 ];
 const quejasNuevas = () => S.quejas.filter(q => q.estado === 'nueva' && (q.sitio === S.sitio || q.sitio === 'app')).length;
+const permisosPend = () => S.permisos.filter(p => p.sitio === S.sitio && p.estado === 'pendiente').length;
+const esperando = () => S.solic.filter(s => s.sitio === S.sitio && s.estado === 'espera').length;
 function renderSide() {
+  const cnt = { quejas:quejasNuevas(), despacho:esperando(), base:permisosPend() };
   $('#side').innerHTML = NAV.map(([g, items]) => `<div class="grupo">${g}</div>` + items.map(([id, i, t]) =>
-    `<button class="nav ${S.vista === id ? 'on' : ''}" onclick="A.ir('${id}')">${ic(i)}${t}${id === 'quejas' && quejasNuevas() ? `<span class="cnt">${quejasNuevas()}</span>` : ''}${id === 'despacho' && esperando() ? `<span class="cnt">${esperando()}</span>` : ''}</button>`).join('')).join('')
-    + `<div class="pie">Mapa y datos ilustrativos. Los cambios se pierden al recargar.</div>`;
+    `<button class="nav ${S.vista === id ? 'on' : ''}" onclick="A.ir('${id}')">${ic(i)}${t}${cnt[id] ? `<span class="cnt">${cnt[id]}</span>` : ''}</button>`).join('')).join('')
+    + `<div class="pie">Sitios y colonias reales; choferes, unidades y ubicaciones del mapa son de ejemplo. Los cambios se pierden al recargar.</div>`;
   $('#selSitio').innerHTML = SITIOS.map(s => `<option value="${s.id}" ${s.id === S.sitio ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('');
 }
-const esperando = () => S.solic.filter(s => s.sitio === S.sitio && s.estado === 'espera').length;
 function render() {
   renderSide();
-  const V = { pasajero:vPasajero, chofer:vChofer, despacho:vDespacho, choferes:vChoferes, tarifas:vTarifas, quejas:vQuejas, resenas:vResenas, colectivos:vColectivos, tablero:vTablero, sitios:vSitios, pagos:vPagos };
+  const V = { pasajero:vPasajero, chofer:vChofer, base:vBase, despacho:vDespacho, choferes:vChoferes, tarifas:vTarifas, quejas:vQuejas, resenas:vResenas, colectivos:vColectivos, tablero:vTablero, sitios:vSitios, pagos:vPagos };
   $('#main').innerHTML = V[S.vista]();
   pintarTaxis();
 }
 function refrescar() {
-  // Actualiza partes vivas sin perder el foco de formularios
   if (S.vista === 'despacho') { const a = $('#rolBox'); if (a) a.innerHTML = rolHTML(); const k = $('#kpiDesp'); if (k) k.innerHTML = kpisDespacho(); }
+  if (S.vista === 'base') { const k = $('#kpiBase'); if (k) k.innerHTML = kpisBase(); const t = $('#tablaBase'); if (t) t.innerHTML = tablaBase(); }
   if (S.vista === 'chofer') { const t = $('#tel'); if (t && !S.ctrip) t.innerHTML = telChofer(); }
   renderSide();
 }
-setInterval(() => { $('#reloj').textContent = hhmm(); }, 1000);
 $('#reloj').textContent = hhmm();
 $('#logo').innerHTML = ic('car', 20);
 
 /* =================== Vista: pasajero =================== */
 function etaSitio(sid, zona) {
   const z = ZI[zona];
-  const libres = S.rol[sid].map(id => CH[id]).filter(c => c.estado === 'disponible');
+  const libres = S.rol[sid].map(id => CH[id]).filter(c => c.estado === 'disponible' && !protegido(c));
   if (!libres.length) return null;
   return { libres:libres.length, min:Math.max(1, Math.ceil(dist(libres[0], z) / 42) + 1), c:libres[0] };
 }
@@ -613,21 +664,21 @@ function masCercano(zona) {
   for (const s of SITIOS.filter(s => s.tipo === 'taxi')) for (const id of S.rol[s.id]) { const c = CH[id]; if (c.estado !== 'disponible' || protegido(c)) continue; if (!best || dist(c, z) < dist(best, z)) best = c; }
   return best;
 }
-function precio(sid, o, d) { return S.tarifas[sid][o][d] + (nocturno() ? S.recargo[sid] : 0); }
 function vPasajero() {
-  return `<div class="cab"><div><h1>App del pasajero</h1><p>Pide un taxi, elige el sitio, mira cuánto esperas y cuánto cuesta antes de pedir. Al terminar, califica al chofer o levanta una queja.</p></div></div>
+  const lista = SITIOS.filter(s => s.tipo === 'taxi' && (S.filtroMapa === 'todos' || s.id === S.filtroMapa));
+  return `<div class="cab"><div><h1>App del pasajero</h1><p>El pasajero ve todos los taxis o filtra por sitio, elige su colonia del catálogo, ve cuánto espera y cuánto cuesta antes de pedir. Al terminar califica al chofer o levanta una queja.</p></div></div>
   <div class="demo-grid">
     <div class="tel" id="tel">${telPasajero()}</div>
     <div class="pila">
-      <div class="card"><div class="hd"><h3>Lo que ve la plataforma</h3><span class="muted">Unidades en vivo por sitio</span></div><div class="mapa-box" id="mapaWrap">${mapaPasajero()}</div>${leyendaSitios()}</div>
+      <div class="card"><div class="hd"><h3>Lo que ve el pasajero en el mapa</h3><span class="muted">${S.filtroMapa === 'todos' ? 'Todos los sitios' : esc(SI(S.filtroMapa).nombre)} · ${S.ch.filter(c => filtroPasajero(c) && c.estado === 'disponible').length} libres</span></div><div class="bd" style="padding:10px 16px">${chipsSitios('A.filtro')}</div><div class="mapa-box" id="mapaWrap">${mapaPasajero()}</div>${leyendaSitios(lista)}</div>
       <div class="card"><div class="hd"><h3>Bitácora</h3><span class="muted">Cada paso del viaje</span></div><div class="bd log" id="log">${logHTML()}</div></div>
     </div>
   </div>`;
 }
 function mapaPasajero() {
   const v = S.viaje, f = S.form;
-  if (v && v.chofer && v.estado !== 'terminado' && v.estado !== 'gracias') return mapa({ yo:v.chofer, pins:[{ z:v.o, c:'#0e7c86', l:'A' }, { z:v.d, c:'#d6336c', l:'B' }], ruta:[v.o, v.d] });
-  return mapa({ pins:[{ z:f.origen, c:'#0e7c86', l:'A' }, { z:f.destino, c:'#d6336c', l:'B' }], ruta:[f.origen, f.destino] });
+  if (v && v.chofer && v.estado !== 'terminado' && v.estado !== 'gracias') return mapa({ yo:v.chofer, filtro:filtroPasajero, pins:[{ z:v.o, c:'#0e7c86', l:'A' }, { z:v.d, c:'#d6336c', l:'B' }], ruta:[v.o, v.d] });
+  return mapa({ filtro:filtroPasajero, pins:[{ z:f.origen, c:'#0e7c86', l:'A' }, { z:f.destino, c:'#d6336c', l:'B' }], ruta:[f.origen, f.destino] });
 }
 function renderTel() {
   const t = $('#tel'); if (!t) return;
@@ -639,7 +690,7 @@ function telPasajero() {
   const v = S.viaje; let bd = '';
   if (S.tab === 'pedir') {
     if (!v) bd = scrForm();
-    else if (v.estado === 'buscando') bd = `<div class="centro" style="margin:auto">${'<div class="spinner"></div>'}<h2 style="font-size:20px">Buscando tu taxi…</h2><p class="muted" style="margin:0">${v.sitioPedido === 'auto' ? 'Buscando la unidad libre más cercana' : 'Avisando al siguiente chofer del rol de ' + esc(SI(v.sitioPedido).nombre)}</p><button class="btn sm" onclick="A.cancelar()">Cancelar</button></div>`;
+    else if (v.estado === 'buscando') bd = `<div class="centro" style="margin:auto"><div class="spinner"></div><h2 style="font-size:20px">Buscando tu taxi…</h2><p class="muted" style="margin:0">${v.sitioPedido === 'auto' ? 'Buscando la unidad libre más cercana de cualquier sitio' : 'Avisando al siguiente chofer del rol de ' + esc(SI(v.sitioPedido).nombre)}</p><button class="btn sm" onclick="A.cancelar()">Cancelar</button></div>`;
     else if (v.estado === 'sinunidad') bd = `<div class="centro" style="margin:auto"><h2 style="font-size:20px">No hay unidades libres</h2><p class="muted">Prueba con otro sitio o con "el más cercano".</p><button class="btn pri" onclick="A.nuevo()">Volver</button></div>`;
     else if (['asignado', 'llego', 'enviaje'].includes(v.estado)) bd = scrViaje();
     else if (v.estado === 'terminado') bd = scrCalificar();
@@ -654,22 +705,25 @@ function telPasajero() {
 }
 function scrForm() {
   const f = S.form;
-  const optsZ = sel => ZONAS.map(z => `<option value="${z.id}" ${z.id === sel ? 'selected' : ''}>${z.n}</option>`).join('');
   const cerc = masCercano(f.origen);
   const sitios = SITIOS.filter(s => s.tipo === 'taxi');
-  let ops = `<button class="opt ${f.sitio === 'auto' ? 'on' : ''}" onclick="A.f('sitio','auto')" ${cerc ? '' : 'disabled'}><span class="sw" style="background:conic-gradient(${sitios.map((s, i) => `${s.color} ${i * 25}% ${(i + 1) * 25}%`).join(',')})"></span><span><b>El más cercano</b><small>${cerc ? `Cualquier sitio · ~${Math.max(1, Math.ceil(dist(cerc, ZI[f.origen]) / 42) + 1)} min` : 'Sin unidades'}</small></span><b class="pr">${cerc ? money(precio(cerc.sitio, f.origen, f.destino)) : '—'}</b></button>`;
+  const libresTot = S.ch.filter(c => SI(c.sitio).tipo === 'taxi' && c.estado === 'disponible').length;
+  let ops = `<button class="opt ${f.sitio === 'auto' ? 'on' : ''}" onclick="A.f('sitio','auto')" ${cerc ? '' : 'disabled'}><span class="sw" style="background:conic-gradient(${sitios.map((s, i) => `${s.color} ${i * 100 / sitios.length}% ${(i + 1) * 100 / sitios.length}%`).join(',')})"></span><span><b>El más cercano</b><small>${cerc ? `${libresTot} libres · ~${Math.max(1, Math.ceil(dist(cerc, ZI[f.origen]) / 42) + 1)} min` : 'Sin unidades'}</small></span><b class="pr">${cerc ? money(precio(cerc.sitio, f.origen, f.destino)) : '—'}</b></button>`;
   for (const s of sitios) {
     const e = etaSitio(s.id, f.origen);
     ops += `<button class="opt ${f.sitio === s.id ? 'on' : ''}" onclick="A.f('sitio','${s.id}')" ${e ? '' : 'disabled'}><span class="sw" style="background:${s.color}"></span><span><b>${esc(s.nombre)}</b><small>${e ? `${e.libres} libres · ~${e.min} min` : 'Sin unidades libres'} · ${s.colorNom}</small></span><b class="pr">${money(precio(s.id, f.origen, f.destino))}</b></button>`;
   }
-  const sid = f.sitio === 'auto' ? (cerc ? cerc.sitio : 'centro') : f.sitio;
+  const sid = f.sitio === 'auto' ? (cerc ? cerc.sitio : 'miahuatlan') : f.sitio;
   const p = precio(sid, f.origen, f.destino);
   const t = S.tarjetas[0];
-  return `<div class="minimapa">${mapa({ vb:vbRuta(f.origen, f.destino, 1.95), pins:[{ z:f.origen, c:'#0e7c86', l:'A' }, { z:f.destino, c:'#d6336c', l:'B' }], ruta:[f.origen, f.destino] })}</div>
+  const com = ZI[f.origen].zona === 'Comunidad' || ZI[f.destino].zona === 'Comunidad';
+  return `${chipsSitios('A.filtro')}
+  <div class="minimapa">${mapa({ vb:vbRuta(f.origen, f.destino, 1.8), filtro:filtroPasajero, pins:[{ z:f.origen, c:'#0e7c86', l:'A' }, { z:f.destino, c:'#d6336c', l:'B' }], ruta:[f.origen, f.destino] })}</div>
   <div class="bloque">
-    <div class="campo"><i style="background:#0e7c86"></i><select onchange="A.f('origen',this.value)" aria-label="Origen">${optsZ(f.origen)}</select></div>
+    <div class="campo"><i style="background:#0e7c86"></i><select onchange="A.f('origen',this.value)" aria-label="Origen">${optsColonias(f.origen)}</select></div>
     <div class="campo"><span class="muted" style="font-size:12px;white-space:nowrap">Referencia</span><input value="${esc(f.ref)}" oninput="S.form.ref=this.value"></div>
-    <div class="campo"><i style="background:#d6336c"></i><select onchange="A.f('destino',this.value)" aria-label="Destino">${optsZ(f.destino)}</select></div>
+    <div class="campo"><i style="background:#d6336c"></i><select onchange="A.f('destino',this.value)" aria-label="Destino">${optsColonias(f.destino)}</select></div>
+    <p class="muted" style="margin:8px 0 0;font-size:12px">Zona: ${ZONA_NOM[ZI[f.origen].zona]} → ${ZONA_NOM[ZI[f.destino].zona]}${com ? ' · viaje a comunidad' : ''}</p>
   </div>
   <div class="segm"><button class="${f.cuando === 'ahora' ? 'on' : ''}" onclick="A.f('cuando','ahora')">${ic('car', 16)}Ahora</button><button class="${f.cuando === 'programar' ? 'on' : ''}" onclick="A.f('cuando','programar')">${ic('cal', 16)}Programar</button></div>
   ${f.cuando === 'programar' ? `<div class="bloque"><h4>¿Cuándo?</h4><div class="g2"><div class="campo"><select onchange="S.form.dia=this.value">${['Hoy', 'Mañana', 'Pasado mañana'].map(d => `<option ${d === f.dia ? 'selected' : ''}>${d}</option>`).join('')}</select></div><div class="campo"><input type="time" value="${f.hora}" onchange="S.form.hora=this.value"></div></div><p class="muted" style="margin:8px 0 0;font-size:12px">El sitio asigna la unidad 15 minutos antes y te avisa.</p></div>` : ''}
@@ -680,8 +734,8 @@ function scrForm() {
 function scrViaje() {
   const v = S.viaje, c = CH[v.chofer], s = SI(c.sitio);
   const cab = v.estado === 'asignado' ? `<div class="eta"><span class="muted">Tu taxi llega en</span><b id="eta">~${Math.max(1, Math.ceil(dist(c, ZI[v.o]) / 42))} min</b></div>`
-    : v.estado === 'llego' ? `<div class="eta"><b style="font-size:22px">¡Tu taxi está afuera!</b></div><p class="muted" style="margin:0">Busca el taxi <b>${s.colorNom.toLowerCase()}</b>, unidad <b>${c.unidad}</b>.</p><button class="btn pri lg" onclick="A.subir()">Ya me subí</button>`
-    : `<div class="eta"><span class="muted">Rumbo a ${ZI[v.d].n}</span><b id="eta">~${Math.max(1, Math.ceil(dist(c, ZI[v.d]) / 42))} min</b></div>`;
+    : v.estado === 'llego' ? `<div class="eta"><b style="font-size:22px">¡Tu taxi está afuera!</b></div><p class="muted" style="margin:0">Busca el taxi <b>${s.colorNom.toLowerCase()}</b> de ${esc(s.nombre)}, unidad <b>${c.unidad}</b>.</p><button class="btn pri lg" onclick="A.subir()">Ya me subí</button>`
+    : `<div class="eta"><span class="muted">Rumbo a ${esc(ZI[v.d].n)}</span><b id="eta">~${Math.max(1, Math.ceil(dist(c, ZI[v.d]) / 42))} min</b></div>`;
   return `<div class="minimapa alto">${mapa({ vb:vbRuta(v.o, v.d, 1.32), yo:c.id, filtro:x => x.id === c.id, pins:[{ z:v.o, c:'#0e7c86', l:'A' }, { z:v.d, c:'#d6336c', l:'B' }], ruta:[v.o, v.d] })}</div>
   <div class="bloque" style="display:grid;gap:10px">${cab}</div>
   <div class="bloque" style="display:grid;gap:12px">
@@ -694,7 +748,7 @@ function scrViaje() {
 }
 function scrCalificar() {
   const v = S.viaje, c = CH[v.chofer], k = S.cal;
-  return `<div class="bloque centro"><div style="width:58px;height:58px;border-radius:50%;background:#e6fcf5;color:#2f9e5b;display:grid;place-items:center">${ic('check', 30)}</div><h2 style="font-size:21px">Llegaste a ${ZI[v.d].n}</h2>
+  return `<div class="bloque centro"><div style="width:58px;height:58px;border-radius:50%;background:#e6fcf5;color:#2f9e5b;display:grid;place-items:center">${ic('check', 30)}</div><h2 style="font-size:21px">Llegaste a ${esc(ZI[v.d].n)}</h2>
     <div style="width:100%"><div class="lin"><span class="muted">Total</span><b>${money(v.precio)}</b></div><div class="lin"><span class="muted">${v.pago === 'tarjeta' ? 'Cobrado a' : 'Pagado'}</span><b>${v.pago === 'tarjeta' ? 'Tarjeta •••• ' + S.tarjetas[0].ult : 'En efectivo al chofer'}</b></div></div></div>
   <div class="bloque centro"><b>¿Cómo te fue con ${esc(c.nombre.split(' ')[0])}?</b>
     <div class="estrellas">${[1, 2, 3, 4, 5].map(n => `<button class="${k.e >= n ? 'on' : ''}" onclick="A.estrella(${n})" aria-label="${n} estrellas">${icStar(34)}</button>`).join('')}</div>
@@ -708,10 +762,10 @@ function scrGracias() {
 }
 function scrViajes() {
   const prog = S.misViajes.filter(v => v.prog), hist = S.misViajes.filter(v => !v.prog);
-  const it = v => `<div class="lin"><span><b>${ZI[v.o].n} → ${ZI[v.d].n}</b><br><small class="muted">${v.prog ? `${v.dia} ${v.hora}` : v.hora} · ${esc(SI(v.sitio).nombre)}${v.unidad ? ' · Unidad ' + v.unidad : ''}</small></span><b>${money(v.precio)}</b></div>`;
+  const it = v => `<div class="lin"><span><b>${esc(ZI[v.o].n)} → ${esc(ZI[v.d].n)}</b><br><small class="muted">${v.prog ? `${v.dia} ${v.hora}` : v.hora} · ${esc(SI(v.sitio).nombre)}${v.unidad ? ' · Unidad ' + v.unidad : ''}</small></span><b>${money(v.precio)}</b></div>`;
   return `<div class="bloque"><h4>Programados</h4>${prog.length ? prog.map(it).join('') : '<p class="muted" style="margin:0">Nada programado. Usa "Programar" al pedir.</p>'}</div>
-  <div class="bloque"><h4>Historial</h4>${hist.length ? hist.map(it).join('') : '<p class="muted" style="margin:0">Aún no tienes viajes en esta demo.</p>'}
-  ${[['Centro', 'Mercado', 40, 'Ayer 17:20'], ['Terminal', 'Centro', 40, 'Hace 3 días'], ['Centro', 'Hospital', 55, 'Hace 1 semana']].map(([a, b, p, h]) => `<div class="lin"><span><b>${a} → ${b}</b><br><small class="muted">${h}</small></span><b>${money(p)}</b></div>`).join('')}</div>`;
+  <div class="bloque"><h4>Historial</h4>${hist.length ? hist.map(it).join('') : ''}
+  ${[['Centro', 'Santa Cruz', 50, 'Ayer 17:20 · Sitio Libertad'], ['Universitaria', 'Centro', 50, 'Hace 3 días · Sitio Universidad'], ['Centro', 'La Estancia', 130, 'Hace 1 semana · Sitio Miahuatlán']].map(([a, b, p, h]) => `<div class="lin"><span><b>${a} → ${b}</b><br><small class="muted">${h}</small></span><b>${money(p)}</b></div>`).join('')}</div>`;
 }
 function scrQuejas() {
   const q = S.qf;
@@ -722,7 +776,7 @@ function scrQuejas() {
   return `<div class="bloque" style="display:grid;gap:10px"><h4 style="margin:0">Quejas y sugerencias</h4>
     <div class="segm"><button class="${q.tipo === 'Queja' ? 'on' : ''}" onclick="A.qf('tipo','Queja')">Queja</button><button class="${q.tipo === 'Sugerencia' ? 'on' : ''}" onclick="A.qf('tipo','Sugerencia')">Sugerencia</button></div>
     <div class="campo"><span class="muted" style="font-size:12px">Tema</span><select onchange="S.qf.cat=this.value">${cats.map(c => `<option ${c === q.cat ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
-    ${q.tipo === 'Queja' ? `<div class="campo"><span class="muted" style="font-size:12px">Viaje</span><select onchange="S.qf.viaje=this.value"><option value="">Sin viaje en la app</option>${viajes.map(v => `<option value="${v.folio}" ${v.folio === q.viaje ? 'selected' : ''}>${v.hora} · ${ZI[v.o].n} → ${ZI[v.d].n} · U-${v.unidad}</option>`).join('')}</select></div>` : ''}
+    ${q.tipo === 'Queja' ? `<div class="campo"><span class="muted" style="font-size:12px">Viaje</span><select onchange="S.qf.viaje=this.value"><option value="">Sin viaje en la app</option>${viajes.map(v => `<option value="${v.folio}" ${v.folio === q.viaje ? 'selected' : ''}>${v.hora} · ${esc(ZI[v.o].n)} → ${esc(ZI[v.d].n)} · U-${v.unidad}</option>`).join('')}</select></div>` : ''}
     <textarea class="ta" placeholder="Cuéntanos qué pasó o qué mejorarías" oninput="S.qf.txt=this.value">${esc(q.txt)}</textarea>
     <button class="btn pri lg" onclick="A.enviarQueja()">Enviar</button>
     <p class="muted" style="margin:0;font-size:12px">Recibes un folio y la respuesta del sitio llega aquí.</p></div>
@@ -740,65 +794,121 @@ function scrCuenta() {
 /* =================== Vista: chofer =================== */
 function vChofer() {
   const lista = S.ch.filter(c => c.sitio === S.sitio);
-  if (!S.chofSel || CH[S.chofSel].sitio !== S.sitio) S.chofSel = (lista.find(c => c.estado === 'disponible') || lista[0]).id;
-  return `<div class="cab"><div><h1>App del chofer</h1><p>El chofer se pone disponible, ve su lugar en el rol de turnos, acepta viajes y cobra en efectivo o con tarjeta.</p></div>
-    <label class="f" style="min-width:240px">Ver como<select onchange="A.verChofer(this.value)" style="font-weight:700">${lista.map(c => `<option value="${c.id}" ${c.id === S.chofSel ? 'selected' : ''}>Unidad ${c.unidad} · ${esc(c.nombre)}</option>`).join('')}</select></label></div>
+  if (!S.chofSel || CH[S.chofSel].sitio !== S.sitio) S.chofSel = (lista.find(c => c.estado === 'disponible' && !c.permisoPend) || lista[0]).id;
+  const nom = { disponible:'disponible', enviaje:'en viaje', comida:'en comida', permiso:'con permiso', fuera:'fuera', suspendido:'suspendido' };
+  return `<div class="cab"><div><h1>App del chofer</h1><p>El chofer ve su lugar en el rol, acepta viajes y cobra. También toma su hora de comida o pide permiso a la base, y reactiva su servicio al volver: entra al final del rol.</p></div>
+    <label class="f" style="min-width:260px">Ver como<select onchange="A.verChofer(this.value)" style="font-weight:700">${lista.map(c => `<option value="${c.id}" ${c.id === S.chofSel ? 'selected' : ''}>Unidad ${c.unidad} · ${esc(c.nombre)} (${nom[c.estado]})</option>`).join('')}</select></label></div>
   <div class="demo-grid">
     <div class="tel" id="tel">${telChofer()}</div>
     <div class="pila">
-      <div class="card"><div class="hd"><h3>Ubicación de la unidad</h3><span class="muted">${esc(SI(S.sitio).nombre)}</span></div><div class="mapa-box" id="mapaWrap" style="height:360px">${mapaChofer()}</div></div>
+      <div class="card"><div class="hd"><h3>Ubicación de la unidad</h3><span class="muted">Solo unidades de ${esc(SI(S.sitio).nombre)}</span></div><div class="mapa-box" id="mapaWrap" style="height:360px">${mapaChofer()}</div></div>
       <div class="card"><div class="hd"><h3>Bitácora</h3></div><div class="bd log" id="log">${logHTML()}</div></div>
     </div>
   </div>`;
 }
 function mapaChofer() {
-  const t = S.ctrip; const pins = t && t.paso !== 'oferta' && t.paso !== 'fin' ? [{ z:t.o, c:'#0e7c86', l:'A' }, { z:t.d, c:'#d6336c', l:'B' }] : t && t.paso === 'oferta' ? [{ z:t.o, c:'#0e7c86', l:'A' }] : [];
-  return mapa({ yo:S.chofSel, solo:S.sitio, pins, ruta:t && t.paso !== 'oferta' && t.paso !== 'fin' ? [t.o, t.d] : null, filtro:c => SI(c.sitio).tipo === SI(S.sitio).tipo });
+  const t = S.ctrip; const enCurso = t && t.paso !== 'oferta' && t.paso !== 'fin';
+  const pins = enCurso ? [{ z:t.o, c:'#0e7c86', l:'A' }, { z:t.d, c:'#d6336c', l:'B' }] : t && t.paso === 'oferta' ? [{ z:t.o, c:'#0e7c86', l:'A' }] : [];
+  return mapa({ yo:S.chofSel, pins, ruta:enCurso ? [t.o, t.d] : null, filtro:c => c.sitio === S.sitio });
 }
 function telChofer() {
   const c = CH[S.chofSel]; if (!c) return '';
   const s = SI(c.sitio), t = S.ctrip && S.ctrip.ch === c.id ? S.ctrip : null;
   const pos = S.rol[c.sitio].indexOf(c.id);
+  const pend = c.permisoPend ? S.permisos.find(p => p.id === c.permisoPend) : null;
   let cuerpo = '';
-  if (c.demo) cuerpo = `<div class="bloque"><b>Viaje en curso</b><p class="muted" style="margin:4px 0 0">Pedido desde la app del pasajero: ${ZI[S.viaje.o].n} → ${ZI[S.viaje.d].n} · ${money(S.viaje.precio)}</p></div>`;
+  if (c.demo) cuerpo = `<div class="bloque"><b>Viaje en curso</b><p class="muted" style="margin:4px 0 0">Pedido desde la app del pasajero: ${esc(ZI[S.viaje.o].n)} → ${esc(ZI[S.viaje.d].n)} · ${money(S.viaje.precio)}</p></div>`;
   else if (t && t.paso === 'oferta') cuerpo = `<div class="oferta"><div class="fila"><span class="tag t-app">Nuevo viaje</span><span class="cuenta" id="cuenta" style="margin-left:auto">${t.seg}s</span></div>
-      <div><b style="font-size:17px">${ZI[t.o].n} → ${ZI[t.d].n}</b><br><span class="muted">${esc(t.cliente)} · ${esc(t.ref)}</span></div>
+      <div><b style="font-size:17px">${esc(ZI[t.o].n)} → ${esc(ZI[t.d].n)}</b><br><span class="muted">${esc(t.cliente)} · ${esc(t.ref)}</span></div>
       <div class="lin"><span class="muted">A recoger en</span><b>~${Math.max(1, Math.ceil(dist(c, ZI[t.o]) / 42))} min</b></div><div class="lin"><span class="muted">Tarifa</span><b>${money(t.precio)} · ${t.pago === 'tarjeta' ? 'Tarjeta' : 'Efectivo'}</b></div>
       <div class="g2"><button class="btn peligro" onclick="A.cRechazar()">Rechazar</button><button class="btn pri" onclick="A.cAceptar()">Aceptar</button></div></div>`;
-  else if (t && (t.paso === 'recoger' || t.paso === 'llego' || t.paso === 'enviaje' || t.paso === 'cobrar')) {
-    const paso = { recoger:['Ve por el pasajero', `<b id="etaC">…</b>`, ''], llego:['Llegaste por el pasajero', '', `<button class="btn pri lg" onclick="A.cIniciar()">Iniciar viaje</button>`], enviaje:['En viaje a ' + ZI[t.d].n, `<b id="etaC">…</b>`, ''], cobrar:['Llegaste al destino', '', `<button class="btn pri lg" onclick="A.cCobrar()">${t.pago === 'tarjeta' ? `Terminar · ${money(t.precio)} cobrado a tarjeta` : `Cobrar ${money(t.precio)} en efectivo`}</button>`] }[t.paso];
-    cuerpo = `<div class="bloque" style="display:grid;gap:10px"><div class="eta"><span><b>${paso[0]}</b></span>${paso[1]}</div><div class="lin"><span class="muted">Pasajero</span><b>${esc(t.cliente)}</b></div><div class="lin"><span class="muted">Recoger</span><b>${ZI[t.o].n} · ${esc(t.ref)}</b></div><div class="lin"><span class="muted">Destino</span><b>${ZI[t.d].n}</b></div>${paso[2]}
+  else if (t && ['recoger', 'llego', 'enviaje', 'cobrar'].includes(t.paso)) {
+    const paso = { recoger:['Ve por el pasajero', `<b id="etaC">…</b>`, ''], llego:['Llegaste por el pasajero', '', `<button class="btn pri lg" onclick="A.cIniciar()">Iniciar viaje</button>`], enviaje:['En viaje a ' + esc(ZI[t.d].n), `<b id="etaC">…</b>`, ''], cobrar:['Llegaste al destino', '', `<button class="btn pri lg" onclick="A.cCobrar()">${t.pago === 'tarjeta' ? `Terminar · ${money(t.precio)} cobrado a tarjeta` : `Cobrar ${money(t.precio)} en efectivo`}</button>`] }[t.paso];
+    cuerpo = `<div class="bloque" style="display:grid;gap:10px"><div class="eta"><span><b>${paso[0]}</b></span>${paso[1]}</div><div class="lin"><span class="muted">Pasajero</span><b>${esc(t.cliente)}</b></div><div class="lin"><span class="muted">Recoger</span><b>${esc(ZI[t.o].n)} · ${esc(t.ref)}</b></div><div class="lin"><span class="muted">Destino</span><b>${esc(ZI[t.d].n)}</b></div>${paso[2]}
       <div class="g2"><button class="btn" onclick="toast('Llamando a ${esc(t.cliente)}…')">${ic('phone', 16)}Llamar</button><button class="btn sos" onclick="A.sos()">${ic('shield', 16)}SOS</button></div></div>`;
   } else if (t && t.paso === 'fin') cuerpo = `<div class="bloque centro"><div style="width:54px;height:54px;border-radius:50%;background:#e6fcf5;color:#2f9e5b;display:grid;place-items:center">${ic('check', 28)}</div><b>Viaje terminado · ${money(t.precio)}</b><span class="muted">Regresaste al final del rol (lugar ${pos + 1}).</span><button class="btn pri" onclick="A.cListo()">Listo</button></div>`;
-  else if (c.estado === 'disponible') cuerpo = `<div class="bloque centro"><span class="muted">Tu lugar en el rol</span><b style="font-family:var(--fd);font-size:40px;line-height:1">${pos + 1}<small style="font-size:16px;color:var(--suave)"> de ${S.rol[c.sitio].length}</small></b><span class="muted">${pos === 0 ? 'Te toca el siguiente viaje' : `Faltan ${pos} antes que tú`}</span><button class="btn sm" onclick="A.cSimular()">Simular solicitud nueva</button></div>`;
-  else if (c.estado === 'enviaje') cuerpo = `<div class="bloque centro"><b>En viaje</b><span class="muted">Al terminar vuelves al final del rol.</span></div>`;
-  else cuerpo = `<div class="bloque centro"><b>Fuera de servicio</b><span class="muted">Actívate para entrar al rol de turnos.</span></div>`;
+  else if (enPausa(c)) {
+    const p = c.pausa, com = p.tipo === 'comida';
+    cuerpo = `<div class="pausa-box ${p.tipo}">${ic(com ? 'food' : 'pause', 28)}<b style="font-size:17px">${com ? 'Hora de comida' : 'Permiso: ' + esc(p.motivo)}</b><span class="muted">Saliste del rol a las ${hhmm(new Date(p.inicio))}. ${com ? 'Tienes 1 hora.' : 'Autorizado por la base.'}</span>
+      <span class="grande">${relojFin(p.fin)}</span><span class="muted">Regreso esperado: ${hhmm(new Date(p.fin))}</span>
+      <button class="btn pri lg" onclick="A.reactivar('${c.id}')">${ic('play', 18)}Reactivar mi servicio</button><small class="muted">Al reactivar entras al final del rol.</small></div>`;
+  } else if (c.estado === 'disponible') {
+    cuerpo = `<div class="bloque centro"><span class="muted">Tu lugar en el rol</span><b style="font-family:var(--fd);font-size:40px;line-height:1">${pos + 1}<small style="font-size:16px;color:var(--suave)"> de ${S.rol[c.sitio].length}</small></b><span class="muted">${pos === 0 ? 'Te toca el siguiente viaje' : `Faltan ${pos} antes que tú`}</span><button class="btn sm" onclick="A.cSimular()" ${pend ? 'disabled' : ''}>Simular solicitud nueva</button></div>
+    ${pend ? `<div class="aviso"><b>Permiso solicitado</b> · ${esc(pend.motivo)} (${pend.min >= 600 ? 'resto del día' : pend.min + ' min'})<br><span class="muted">Esperando que la base lo autorice. Mientras, sigues en el rol.</span><div style="margin-top:6px"><button class="btn sm" onclick="A.cancelarPermiso('${c.id}')">Cancelar solicitud</button></div></div>`
+      : `<div class="g2"><button class="btn" onclick="A.comida('${c.id}')" ${c.comio ? 'disabled' : ''}>${ic('food', 16)}${c.comio ? 'Ya comiste hoy' : 'Hora de comida'}</button><button class="btn" onclick="A.modalPermiso()">${ic('pause', 16)}Pedir permiso</button></div>`}`;
+  } else if (c.estado === 'enviaje') cuerpo = `<div class="bloque centro"><b>En viaje</b><span class="muted">Al terminar vuelves al final del rol.</span></div>`;
+  else cuerpo = `<div class="bloque centro"><b>${c.estado === 'suspendido' ? 'Suspendido por el sitio' : 'Fuera de servicio'}</b><span class="muted">${c.estado === 'suspendido' ? 'Habla con la base.' : 'Actívate para entrar al rol. La base te registra en el pase de lista.'}</span></div>`;
   const misRes = S.resenas.filter(r => r.chofer === c.id).slice(0, 3);
-  return `<div class="scr"><div class="banda-ch" style="background:${s.color}"><span class="av" style="background:rgba(255,255,255,.22)">${iniciales(c.nombre)}</span><div style="flex:1"><b>Unidad ${c.unidad}</b><small>${esc(c.nombre)} · ${esc(s.nombre)}</small></div><span style="font-weight:700">★ ${c.cal}</span></div>
+  const activo = !['fuera', 'suspendido'].includes(c.estado);
+  return `<div class="scr"><div class="banda-ch" style="background:${s.color}"><span class="av" style="background:rgba(255,255,255,.22)">${iniciales(c.nombre)}</span><div style="flex:1;min-width:0"><b>Unidad ${c.unidad}</b><small>${esc(c.nombre)} · ${esc(s.nombre)}</small></div><span style="font-weight:700">★ ${c.cal}</span></div>
   <div class="scr-bd">
-    <div class="bloque toggle"><div><b>${c.estado === 'fuera' ? 'Fuera de servicio' : c.estado === 'suspendido' ? 'Suspendido por el sitio' : 'Disponible'}</b><br><small class="muted">${c.estado === 'enviaje' ? 'En viaje' : 'Recibes viajes según el rol'}</small></div><button class="sw-t ${c.estado !== 'fuera' && c.estado !== 'suspendido' ? 'on' : ''}" onclick="A.cToggle()" ${c.estado === 'enviaje' || c.estado === 'suspendido' ? 'disabled' : ''} aria-label="Disponible"></button></div>
+    <div class="bloque toggle"><div><b>${activo ? 'En servicio' : c.estado === 'suspendido' ? 'Suspendido' : 'Fuera de servicio'}</b><br><small class="muted">${activo ? 'Fin de turno: apaga para salir' : 'Enciende para empezar tu turno'}</small></div><button class="sw-t ${activo ? 'on' : ''}" onclick="A.cToggle()" ${c.estado === 'enviaje' || c.estado === 'suspendido' || c.demo ? 'disabled' : ''} aria-label="En servicio"></button></div>
     ${cuerpo}
-    <div class="bloque"><h4>Hoy</h4><div class="lin"><span class="muted">Viajes</span><b>${c.hoy.viajes}</b></div><div class="lin"><span class="muted">Efectivo</span><b>${money(c.hoy.efectivo)}</b></div><div class="lin"><span class="muted">Tarjeta (se liquida el lunes)</span><b>${money(c.hoy.tarjeta)}</b></div></div>
+    <div class="bloque"><h4>Hoy</h4><div class="lin"><span class="muted">Viajes</span><b>${c.hoy.viajes}</b></div><div class="lin"><span class="muted">Efectivo</span><b>${money(c.hoy.efectivo)}</b></div><div class="lin"><span class="muted">Tarjeta (se liquida el lunes)</span><b>${money(c.hoy.tarjeta)}</b></div><div class="lin"><span class="muted">Comida</span><b>${c.comio ? 'Tomada' : 'Pendiente'}</b></div></div>
     <div class="bloque"><h4>Últimas reseñas</h4>${misRes.length ? misRes.map(r => `<div class="lin" style="flex-direction:column;gap:2px"><span class="est">${estrellas(r.e)}</span><small>${esc(r.txt || r.chips.join(', ') || 'Sin comentario')}</small></div>`).join('') : '<p class="muted" style="margin:0">Sin reseñas todavía.</p>'}</div>
   </div></div>`;
 }
 
+/* =================== Vista: base (encargado) =================== */
+const EST = { disponible:['En base', 't-disp'], enviaje:['En viaje', 't-viaje'], comida:['Comida', 't-comida'], permiso:['Permiso', 't-permiso'], fuera:['Sin reportarse', 't-fuera'], suspendido:['Suspendido', 't-susp'] };
+function kpisBase() {
+  const ch = S.ch.filter(c => c.sitio === S.sitio), n = e => ch.filter(c => c.estado === e).length;
+  const ps = S.pase[S.sitio]; const marc = Object.values(ps.marcas);
+  return `<div class="kpi"><div class="l">En base (en el rol)</div><div class="v">${n('disponible')}</div></div>
+  <div class="kpi"><div class="l">En viaje</div><div class="v">${n('enviaje')}</div></div>
+  <div class="kpi"><div class="l">Comida</div><div class="v" style="color:#d9480f">${n('comida')}</div><div class="d">${ch.filter(c => c.estado === 'comida' && c.pausa.fin < Date.now()).length} excedidos</div></div>
+  <div class="kpi"><div class="l">Permiso</div><div class="v" style="color:#5f3dc4">${n('permiso')}</div><div class="d">${permisosPend()} por autorizar</div></div>
+  <div class="kpi"><div class="l">Sin reportarse</div><div class="v">${n('fuera')}</div></div>
+  <div class="kpi"><div class="l">Pase de lista ${ps.hora}</div><div class="v">${marc.filter(m => m === 'presente').length}/${ch.length}</div><div class="d">${marc.filter(m => m === 'falta').length} faltas</div></div>`;
+}
+function tablaBase() {
+  const ch = S.ch.filter(c => c.sitio === S.sitio && (S.bFiltro === 'todos' || c.estado === S.bFiltro));
+  const ps = S.pase[S.sitio];
+  return ch.length ? ch.map(c => {
+    const e = EST[c.estado], m = ps.marcas[c.id];
+    const extra = enPausa(c) ? ` ${relojFin(c.pausa.fin)}` : c.permisoPend ? ' <span class="tag t-permiso">Pidió permiso</span>' : '';
+    let acc = '';
+    if (c.estado === 'disponible') acc = `<button class="btn sm" onclick="A.comida('${c.id}',true)" ${c.comio ? 'disabled title="Ya comió"' : ''}>${ic('food', 14)}Comida</button> <button class="btn sm" onclick="A.darPermiso('${c.id}')">${ic('pause', 14)}Permiso</button>`;
+    else if (enPausa(c)) acc = `<button class="btn sm pri" onclick="A.reactivar('${c.id}',true)">${ic('play', 14)}Reactivar</button>`;
+    else if (c.estado === 'fuera') acc = `<button class="btn sm" onclick="A.llego('${c.id}')">${ic('check', 14)}Llegó a la base</button>`;
+    else if (c.estado === 'enviaje') acc = '<span class="muted">—</span>';
+    return `<tr><td><span class="av" style="background:${SI(c.sitio).color};width:30px;height:30px;font-size:11px">${c.unidad.replace('C-', '')}</span></td><td><b>${esc(c.nombre)}</b><br><small class="muted">${c.placa}</small></td><td><span class="tag ${e[1]}">${e[0]}</span>${extra}</td>
+      <td style="white-space:nowrap"><button class="btn sm si ${m === 'presente' ? 'on' : ''}" onclick="A.marcar('${c.id}','presente')" aria-label="Presente">${ic('check', 14)}</button> <button class="btn sm no ${m === 'falta' ? 'on' : ''}" onclick="A.marcar('${c.id}','falta')" aria-label="Falta">${ic('x', 14)}</button></td><td style="white-space:nowrap">${acc}</td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="vacio">Nadie en este estado.</td></tr>';
+}
+function vBase() {
+  const s = SI(S.sitio);
+  const pend = S.permisos.filter(p => p.sitio === S.sitio && p.estado === 'pendiente');
+  const comiendo = S.ch.filter(c => c.sitio === S.sitio && enPausa(c)).sort((a, b) => a.pausa.fin - b.pausa.fin);
+  const f = (id, t) => `<span class="chip ${S.bFiltro === id ? 'on' : ''}" onclick="S.bFiltro='${id}';render()">${t}</span>`;
+  return `<div class="cab"><div><h1><span class="sw" style="background:${s.color};width:16px;height:16px;border-radius:5px"></span> Base · ${esc(s.nombre)}</h1><p>Lo que usa el encargado de la base: pasa lista, ve quién está en el rol, quién salió a comer o con permiso, y autoriza los permisos que piden los choferes. Solo ve las unidades de su sitio.</p></div>
+    <div class="fila" style="flex-wrap:wrap"><span class="tag t-fuera" style="font-size:13px;padding:5px 11px">${ic('user', 14)} Encargado: ${esc(s.encargado)} · turno 6:00–14:00</span><button class="btn" onclick="A.presentesEnServicio()">${ic('check', 16)}Presentes los que están en servicio</button><button class="btn pri" onclick="A.nuevoPase()">${ic('clip', 16)}Nuevo pase de lista</button></div></div>
+  <div class="kpis" id="kpiBase">${kpisBase()}</div>
+  <div class="g2c">
+    <div class="card"><div class="hd"><h3>Pase de lista · ${S.ch.filter(c => c.sitio === S.sitio).length} unidades</h3><div class="chips-x">${f('todos', 'Todos')}${f('disponible', 'En base')}${f('enviaje', 'En viaje')}${f('comida', 'Comida')}${f('permiso', 'Permiso')}${f('fuera', 'Sin reportarse')}</div></div>
+      <div class="scroll-x scroll-y"><table class="t"><thead><tr><th>Unidad</th><th>Chofer</th><th>Estado</th><th>Asistencia</th><th>Acción</th></tr></thead><tbody id="tablaBase">${tablaBase()}</tbody></table></div></div>
+    <div class="pila">
+      <div class="card"><div class="hd"><h3>Permisos por autorizar</h3><span class="muted">${pend.length}</span></div><div class="bd">${pend.length ? pend.map(p => { const c = CH[p.ch]; return `<div class="sol"><div class="fila"><span class="av" style="background:${s.color};width:30px;height:30px;font-size:11px">${c.unidad}</span><b>${esc(c.nombre)}</b><span class="muted" style="margin-left:auto">${p.hora}</span></div><div>${esc(p.motivo)} · <b>${p.min >= 600 ? 'resto del día' : p.min + ' min'}</b></div><div class="fila"><button class="btn sm pri" onclick="A.autorizar('${p.id}',true)">${ic('check', 14)}Autorizar</button><button class="btn sm peligro" onclick="A.autorizar('${p.id}',false)">No autorizar</button></div></div>`; }).join('') : '<p class="vacio">Sin solicitudes.</p>'}</div></div>
+      <div class="card"><div class="hd"><h3>Fuera del rol ahora</h3><span class="muted">Comida 1 h · permisos</span></div><div class="bd">${comiendo.length ? comiendo.map(c => `<div class="rol-item"><span class="av" style="background:${s.color};width:30px;height:30px;font-size:11px">${c.unidad}</span><div class="info"><b>${esc(c.nombre)}</b><small>${c.pausa.tipo === 'comida' ? 'Comida' : 'Permiso · ' + esc(c.pausa.motivo)} · regresa ${hhmm(new Date(c.pausa.fin))}</small></div>${relojFin(c.pausa.fin)}</div>`).join('') : '<p class="vacio">Todos en servicio.</p>'}</div></div>
+      <div class="card"><div class="hd"><h3>Bitácora</h3></div><div class="bd log" id="log">${logHTML()}</div></div>
+    </div>
+  </div>`;
+}
+
 /* =================== Vista: despacho =================== */
 function kpisDespacho() {
-  const ch = S.ch.filter(c => c.sitio === S.sitio);
-  const disp = ch.filter(c => c.estado === 'disponible').length, via = ch.filter(c => c.estado === 'enviaje').length;
-  return `<div class="kpi"><div class="l">Disponibles</div><div class="v">${disp}</div><div class="d">en el rol</div></div>
-  <div class="kpi"><div class="l">En viaje</div><div class="v">${via}</div><div class="d">de ${ch.length} unidades</div></div>
+  const ch = S.ch.filter(c => c.sitio === S.sitio), n = e => ch.filter(c => c.estado === e).length;
+  return `<div class="kpi"><div class="l">Disponibles</div><div class="v">${n('disponible')}</div><div class="d">en el rol</div></div>
+  <div class="kpi"><div class="l">En viaje</div><div class="v">${n('enviaje')}</div><div class="d">de ${ch.length} unidades</div></div>
+  <div class="kpi"><div class="l">Comida / permiso</div><div class="v">${n('comida') + n('permiso')}</div><div class="d">fuera del rol</div></div>
   <div class="kpi"><div class="l">Solicitudes en espera</div><div class="v" style="color:${esperando() ? 'var(--rosa)' : 'inherit'}">${esperando()}</div><div class="d">App, WhatsApp y teléfono</div></div>
-  <div class="kpi"><div class="l">Programados</div><div class="v">${S.prog.filter(p => p.sitio === S.sitio).length}</div><div class="d">próximas 24 h</div></div>
-  <div class="kpi"><div class="l">Espera promedio</div><div class="v">${4 + (S.sitio.length % 3)} min</div><div class="d">hoy</div></div>`;
+  <div class="kpi"><div class="l">Programados</div><div class="v">${S.prog.filter(p => p.sitio === S.sitio).length}</div><div class="d">próximas 24 h</div></div>`;
 }
 function rolHTML() {
-  const r = S.rol[S.sitio].map(id => CH[id]);
-  const otros = S.ch.filter(c => c.sitio === S.sitio && c.estado !== 'disponible');
-  return (r.length ? r.map((c, i) => `<div class="rol-item"><span class="pos">${i + 1}</span><span class="av" style="background:${SI(c.sitio).color}">${c.unidad.replace('C-', '')}</span><div class="info"><b>${esc(c.nombre)}</b><small>${c.placa} · ★ ${c.cal}</small></div>
-    <button class="btn ico" title="Subir" onclick="A.rolMover('${c.id}',-1)" ${i === 0 ? 'disabled' : ''}>${ic('up', 15)}</button><button class="btn ico" title="Bajar" onclick="A.rolMover('${c.id}',1)" ${i === r.length - 1 ? 'disabled' : ''}>${ic('down', 15)}</button></div>`).join('') : '<p class="vacio">No hay unidades disponibles.</p>')
-    + (otros.length ? `<p class="muted" style="margin:10px 0 0;font-size:12.5px">${otros.map(c => `U-${c.unidad.replace('C-', '')} ${c.estado === 'enviaje' ? 'en viaje' : c.estado === 'fuera' ? 'fuera' : 'suspendida'}`).join(' · ')}</p>` : '');
+  const r = S.rol[S.sitio].map(id => CH[id]); const ver = r.slice(0, 10);
+  return (ver.length ? ver.map((c, i) => `<div class="rol-item ${i === 0 ? 'primero' : ''}"><span class="pos">${i + 1}</span><span class="av" style="background:${SI(c.sitio).color};width:30px;height:30px;font-size:11px">${c.unidad.replace('C-', '')}</span><div class="info"><b>${esc(c.nombre)}</b><small>${c.placa} · ★ ${c.cal}</small></div>
+    <button class="btn ico" title="Subir" onclick="A.rolMover('${c.id}',-1)" ${i === 0 ? 'disabled' : ''}>${ic('up', 15)}</button><button class="btn ico" title="Bajar" onclick="A.rolMover('${c.id}',1)">${ic('down', 15)}</button></div>`).join('') : '<p class="vacio">No hay unidades disponibles.</p>')
+    + (r.length > 10 ? `<p class="muted" style="margin:10px 0 0;font-size:12.5px">+${r.length - 10} unidades más en el rol</p>` : '');
 }
 function vDespacho() {
   const s = SI(S.sitio);
@@ -806,21 +916,21 @@ function vDespacho() {
   const sig = S.rol[S.sitio].map(id => CH[id]).find(c => !protegido(c));
   const canal = c => c === 'App' ? 't-app' : c === 'WhatsApp' ? 't-wa' : 't-tel';
   const progs = S.prog.filter(p => p.sitio === S.sitio);
-  return `<div class="cab"><div><h1><span class="sw" style="background:${s.color};width:16px;height:16px;border-radius:5px"></span> Despacho · ${esc(s.nombre)}</h1><p>Lo que ve el despachador o el encargado de la base: unidades en vivo, el rol de turnos y todos los pedidos, lleguen por la app, WhatsApp o teléfono.</p></div>
-    <div class="fila"><button class="btn wa" onclick="A.simWA()">${ic('msg', 16)}Simular pedido por WhatsApp</button><button class="btn pri" onclick="A.modalTel()">${ic('phone', 16)}Registrar pedido por teléfono</button></div></div>
+  return `<div class="cab"><div><h1><span class="sw" style="background:${s.color};width:16px;height:16px;border-radius:5px"></span> Despacho · ${esc(s.nombre)}</h1><p>Unidades en vivo, el rol de turnos y todos los pedidos, lleguen por la app, WhatsApp o teléfono. Cada sitio solo ve sus propios taxis.</p></div>
+    <div class="fila" style="flex-wrap:wrap"><button class="btn wa" onclick="A.simWA()">${ic('msg', 16)}Simular pedido por WhatsApp</button><button class="btn pri" onclick="A.modalTel()">${ic('phone', 16)}Registrar pedido por teléfono</button></div></div>
   <div class="kpis" id="kpiDesp">${kpisDespacho()}</div>
   <div class="g2c">
     <div class="pila">
-      <div class="card"><div class="hd"><h3>Mapa en vivo</h3><span class="muted">Se resaltan las unidades de ${esc(s.nombre)}</span></div><div class="mapa-box">${mapa({ solo:S.sitio, filtro:c => SI(c.sitio).tipo === s.tipo })}</div>${leyendaSitios(s.tipo)}</div>
+      <div class="card"><div class="hd"><h3>Mapa en vivo</h3><span class="muted">Solo unidades de ${esc(s.nombre)}</span></div><div class="mapa-box">${mapa({ filtro:c => c.sitio === S.sitio })}</div>${leyendaSitios([s])}</div>
       <div class="card"><div class="hd"><h3>Viajes programados</h3><span class="muted">La unidad se asigna 15 min antes</span></div><div class="scroll-x"><table class="t"><thead><tr><th>Cuándo</th><th>Cliente</th><th>Viaje</th><th>Canal</th><th>Unidad</th></tr></thead><tbody>
-        ${progs.length ? progs.map(p => `<tr><td><b>${p.dia} ${p.hora}</b></td><td>${esc(p.cliente)}</td><td>${ZI[p.o].n} → ${ZI[p.d].n}<br><small class="muted">${money(p.precio)}</small></td><td><span class="tag ${canal(p.canal)}">${p.canal}</span></td><td>${p.chofer ? `<b>U-${CH[p.chofer].unidad}</b>` : `<button class="btn sm" onclick="A.asignarProg('${p.id}')">Asignar</button>`}</td></tr>`).join('') : '<tr><td colspan="5" class="vacio">Sin viajes programados.</td></tr>'}
+        ${progs.length ? progs.map(p => `<tr><td><b>${p.dia} ${p.hora}</b></td><td>${esc(p.cliente)}</td><td>${esc(ZI[p.o].n)} → ${esc(ZI[p.d].n)}<br><small class="muted">${money(p.precio)}</small></td><td><span class="tag ${canal(p.canal)}">${p.canal}</span></td><td>${p.chofer ? `<b>U-${CH[p.chofer].unidad}</b>` : `<button class="btn sm" onclick="A.asignarProg('${p.id}')">Asignar</button>`}</td></tr>`).join('') : '<tr><td colspan="5" class="vacio">Sin viajes programados.</td></tr>'}
       </tbody></table></div></div>
     </div>
     <div class="pila">
       <div class="card"><div class="hd"><h3>Solicitudes</h3><span class="muted">${sig ? `Siguiente en rol: U-${sig.unidad}` : 'Sin unidades libres'}</span></div><div class="bd">
         ${sols.length ? sols.map(x => `<div class="sol ${x.estado === 'asignada' ? 'asig' : ''}"><div class="fila"><span class="tag ${canal(x.canal)}">${x.canal}</span><b>${esc(x.cliente)}</b><span class="muted" style="margin-left:auto">${x.hora}</span></div>
-          <div>${ZI[x.o].n} → ${ZI[x.d].n} · <b>${money(x.precio)}</b>${x.nota ? `<br><small class="muted">${esc(x.nota)}</small>` : ''}</div>
-          ${x.estado === 'espera' ? `<div class="fila"><button class="btn pri sm" onclick="A.asignar('${x.id}')" ${sig ? '' : 'disabled'}>Asignar a U-${sig ? sig.unidad : '—'} (rol)</button><select class="btn sm" onchange="if(this.value)A.asignar('${x.id}',this.value)"><option value="">Otra unidad…</option>${S.rol[S.sitio].map(id => `<option value="${id}">U-${CH[id].unidad} · ${esc(CH[id].nombre)}</option>`).join('')}</select></div>` : `<small class="muted">${ic('check', 14)} Asignada a U-${CH[x.chofer].unidad} · se avisó al cliente</small>`}</div>`).join('') : '<p class="vacio">Sin solicitudes pendientes.</p>'}
+          <div>${esc(ZI[x.o].n)} → ${esc(ZI[x.d].n)} · <b>${money(x.precio)}</b>${x.nota ? `<br><small class="muted">${esc(x.nota)}</small>` : ''}</div>
+          ${x.estado === 'espera' ? `<div class="fila"><button class="btn pri sm" onclick="A.asignar('${x.id}')" ${sig ? '' : 'disabled'}>Asignar a U-${sig ? sig.unidad : '—'} (rol)</button><select class="btn sm" style="max-width:150px" onchange="if(this.value)A.asignar('${x.id}',this.value)"><option value="">Otra unidad…</option>${S.rol[S.sitio].map(id => `<option value="${id}">U-${CH[id].unidad} · ${esc(CH[id].nombre)}</option>`).join('')}</select></div>` : `<small class="muted">${ic('check', 14)} Asignada a U-${CH[x.chofer].unidad} · se avisó al cliente</small>`}</div>`).join('') : '<p class="vacio">Sin solicitudes pendientes.</p>'}
       </div></div>
       <div class="card"><div class="hd"><h3>Rol de turnos</h3><span class="muted">El primero toma el siguiente viaje</span></div><div class="bd" id="rolBox">${rolHTML()}</div></div>
     </div>
@@ -830,25 +940,33 @@ function vDespacho() {
 /* =================== Vista: choferes =================== */
 function vChoferes() {
   const s = SI(S.sitio), lista = S.ch.filter(c => c.sitio === S.sitio);
-  const est = c => ({ disponible:['Disponible', 't-disp'], enviaje:['En viaje', 't-viaje'], fuera:['Fuera', 't-fuera'], suspendido:['Suspendido', 't-susp'] })[c.estado];
   const prom = (lista.reduce((a, c) => a + c.cal, 0) / lista.length).toFixed(1);
-  return `<div class="cab"><div><h1>Choferes y unidades</h1><p>Cada sitio da de alta a sus propios choferes y unidades. El sistema avisa cuando una licencia está por vencer.</p></div><button class="btn pri" onclick="A.modalChofer()">${ic('plus', 16)}Agregar chofer</button></div>
-  <div class="kpis"><div class="kpi"><div class="l">Choferes</div><div class="v">${lista.length}</div></div><div class="kpi"><div class="l">Calificación promedio</div><div class="v">★ ${prom}</div></div><div class="kpi"><div class="l">Viajes hoy</div><div class="v">${lista.reduce((a, c) => a + c.hoy.viajes, 0)}</div></div><div class="kpi"><div class="l">Licencias por vencer</div><div class="v">${lista.filter(c => c.lic < 30).length}</div></div></div>
-  <div class="card scroll-x"><table class="t"><thead><tr><th>Unidad</th><th>Chofer</th><th>Placas</th><th>Teléfono</th><th>Calificación</th><th>Viajes</th><th>Licencia</th><th>Estado</th><th></th></tr></thead><tbody>
-  ${lista.map(c => { const e = est(c); return `<tr><td><span class="av" style="background:${s.color}">${c.unidad.replace('C-', '')}</span></td><td><b>${esc(c.nombre)}</b></td><td><span class="placa">${c.placa}</span></td><td class="num">${c.tel}</td><td><span class="est">★</span> ${c.cal}</td><td class="num">${c.viajes.toLocaleString('es-MX')}</td><td>${c.lic < 0 ? '<span class="tag t-nueva">Vencida</span>' : c.lic < 30 ? `<span class="tag t-rev">Vence en ${c.lic} días</span>` : '<span class="muted">Vigente</span>'}</td><td><span class="tag ${e[1]}">${e[0]}</span></td><td><button class="btn sm" onclick="A.suspender('${c.id}')" ${c.estado === 'enviaje' ? 'disabled' : ''}>${c.estado === 'suspendido' ? 'Reactivar' : 'Suspender'}</button></td></tr>`; }).join('')}
+  return `<div class="cab"><div><h1>Choferes y unidades</h1><p>Cada sitio da de alta a sus propios choferes y unidades, y solo ve los suyos. El sistema avisa cuando una licencia está por vencer.</p></div><button class="btn pri" onclick="A.modalChofer()">${ic('plus', 16)}Agregar chofer</button></div>
+  <div class="kpis"><div class="kpi"><div class="l">Unidades</div><div class="v">${lista.length}</div></div><div class="kpi"><div class="l">Calificación promedio</div><div class="v">★ ${prom}</div></div><div class="kpi"><div class="l">Viajes hoy</div><div class="v">${lista.reduce((a, c) => a + c.hoy.viajes, 0)}</div></div><div class="kpi"><div class="l">Licencias por vencer</div><div class="v">${lista.filter(c => c.lic < 30).length}</div></div></div>
+  <div class="card scroll-x scroll-y"><table class="t"><thead><tr><th>Unidad</th><th>Chofer</th><th>Placas</th><th>Teléfono</th><th>Calificación</th><th>Viajes</th><th>Licencia</th><th>Estado</th><th></th></tr></thead><tbody>
+  ${lista.map(c => { const e = EST[c.estado]; return `<tr><td><span class="av" style="background:${s.color};width:30px;height:30px;font-size:11px">${c.unidad.replace('C-', '')}</span></td><td><b>${esc(c.nombre)}</b></td><td><span class="placa">${c.placa}</span></td><td class="num">${c.tel}</td><td><span class="est">★</span> ${c.cal}</td><td class="num">${c.viajes.toLocaleString('es-MX')}</td><td>${c.lic < 0 ? '<span class="tag t-nueva">Vencida</span>' : c.lic < 30 ? `<span class="tag t-rev">Vence en ${c.lic} días</span>` : '<span class="muted">Vigente</span>'}</td><td><span class="tag ${e[1]}">${e[0]}</span></td><td><button class="btn sm" onclick="A.suspender('${c.id}')" ${c.estado === 'enviaje' ? 'disabled' : ''}>${c.estado === 'suspendido' ? 'Reactivar' : 'Suspender'}</button></td></tr>`; }).join('')}
   </tbody></table></div>`;
 }
 
 /* =================== Vista: tarifas =================== */
 function vTarifas() {
-  const s = SI(S.sitio), T = S.tarifas[S.sitio];
-  return `<div class="cab"><div><h1>Tarifas por zona · ${esc(s.nombre)}</h1><p>Aquí no hay taxímetro: cada sitio define su precio de zona a zona y el pasajero lo ve antes de pedir. Cambia un precio y revisa la app del pasajero.</p></div></div>
-  <div class="kpis"><div class="kpi"><div class="l">Tarifa mínima</div><div class="v">${money(Math.min(...ZONAS.map(a => T[a.id][a.id])))}</div></div>
-  <div class="kpi"><div class="l">Recargo nocturno (22:00–6:00)</div><div class="v"><input class="tf" style="font-size:20px;width:80px" type="number" value="${S.recargo[S.sitio]}" onchange="A.recargo(this.value)"></div><div class="d">${nocturno() ? 'Activo ahora' : 'Inactivo ahora'}</div></div>
-  <div class="kpi"><div class="l">Viaje foráneo</div><div class="v" style="font-size:18px">Se cotiza</div><div class="d">por WhatsApp con el sitio</div></div></div>
-  <div class="card scroll-x"><table class="t matriz"><thead><tr><th>De \\ A</th>${ZONAS.map(z => `<th>${z.n}</th>`).join('')}</tr></thead><tbody>
-  ${ZONAS.map(a => `<tr><th>${a.n}</th>${ZONAS.map(b => `<td><input class="tf ${a.id === b.id ? 'diag' : ''}" type="number" step="5" value="${T[a.id][b.id]}" onchange="A.tarifa('${a.id}','${b.id}',this.value)" aria-label="${a.n} a ${b.n}"></td>`).join('')}</tr>`).join('')}
-  </tbody></table></div>`;
+  const s = SI(S.sitio), T = S.tarifas[S.sitio], zs = ['Centro', 'Colonia', 'Comunidad'];
+  const cuenta = z => ZONAS.filter(x => x.zona === z).length;
+  return `<div class="cab"><div><h1>Tarifas por zona · ${esc(s.nombre)}</h1><p>Se usa el catálogo de colonias de Encarguitos (${ZONAS.length} colonias, barrios y comunidades) con sus mismas zonas: Centro, Colonias y Agencias y comunidades. El precio va de zona a zona y el pasajero lo ve antes de pedir.</p></div></div>
+  <div class="g2c">
+    <div class="pila">
+      <div class="card scroll-x"><div class="hd"><h3>Precio de zona a zona</h3><span class="muted">Cámbialo y revisa la app del pasajero</span></div><table class="t"><thead><tr><th>De \\ A</th>${zs.map(z => `<th>${ZONA_NOM[z]}</th>`).join('')}</tr></thead><tbody>
+        ${zs.map(a => `<tr><th>${ZONA_NOM[a]}</th>${zs.map(b => `<td><input class="tf" type="number" step="5" value="${T[a][b]}" onchange="A.tarifa('${a}','${b}',this.value)" aria-label="${ZONA_NOM[a]} a ${ZONA_NOM[b]}"></td>`).join('')}</tr>`).join('')}
+      </tbody></table></div>
+      <div class="card scroll-x scroll-y"><div class="hd"><h3>Colonias y su zona</h3><span class="muted">Mismo catálogo que Encarguitos</span></div><table class="t"><thead><tr><th>Colonia</th><th>Tipo</th><th>C.P.</th><th>Zona</th></tr></thead><tbody>
+        ${[...ZONAS].sort((a, b) => a.n.localeCompare(b.n, 'es', { numeric:true })).map(z => `<tr><td><b>${esc(z.n)}</b></td><td class="muted">${z.tipo}</td><td class="num">${z.cp}</td><td><select class="sel" onchange="A.zona('${z.id}',this.value)">${zs.map(x => `<option value="${x}" ${x === z.zona ? 'selected' : ''}>${ZONA_NOM[x]}</option>`).join('')}</select></td></tr>`).join('')}
+      </tbody></table></div>
+    </div>
+    <div class="pila">
+      <div class="kpis" style="margin:0"><div class="kpi"><div class="l">Centro</div><div class="v">${cuenta('Centro')}</div><div class="d">barrios y centro</div></div><div class="kpi"><div class="l">Colonias</div><div class="v">${cuenta('Colonia')}</div></div><div class="kpi"><div class="l">Agencias y comunidades</div><div class="v">${cuenta('Comunidad')}</div></div></div>
+      <div class="card"><div class="bd"><div class="lin"><span>Recargo nocturno (22:00–6:00)</span><input class="tf" type="number" value="${S.recargo[S.sitio]}" onchange="A.recargo(this.value)"></div><div class="lin"><span class="muted">Ahora</span><b>${nocturno() ? 'Activo' : 'Inactivo'}</b></div><p class="nota" style="margin:10px 0 0">Los precios y la zona de cada colonia son de ejemplo. Al pasarlo al sitio, la zona se toma de la misma tabla de colonias que ya usa Encarguitos.</p></div></div>
+    </div>
+  </div>`;
 }
 
 /* =================== Vista: quejas =================== */
@@ -879,20 +997,19 @@ function vResenas() {
     <div class="pila">
       <div class="card"><div class="hd"><h3>${esc(s.nombre)}</h3></div><div class="bd"><div class="fila"><b style="font-family:var(--fd);font-size:44px;line-height:1">${prom.toFixed(1)}</b><div><span class="est" style="font-size:18px">${estrellas(prom)}</span><br><small class="muted">${rs.length} calificaciones</small></div></div>
         <div class="hist" style="margin-top:12px">${dist5.map((n, i) => `<div><span>${5 - i}★</span><span class="b"><i style="width:${n / max * 100}%"></i></span><span class="muted">${n}</span></div>`).join('')}</div></div></div>
-      <div class="card"><div class="hd"><h3>Por chofer</h3></div><div class="bd">${porCh.map(({ c, n, p }) => `<div class="rol-item"><span class="av" style="background:${s.color}">${c.unidad.replace('C-', '')}</span><div class="info"><b>${esc(c.nombre)}</b><small>${n} reseñas</small></div><span class="est">★</span><b>${p.toFixed(1)}</b>${p < 4 ? '<span class="tag t-rev">Dar seguimiento</span>' : ''}</div>`).join('')}</div></div>
+      <div class="card"><div class="hd"><h3>Por chofer</h3><span class="muted">Mejor y peor calificados</span></div><div class="bd">${[...porCh.slice(0, 5), ...porCh.slice(-4)].map(({ c, n, p }) => `<div class="rol-item"><span class="av" style="background:${s.color};width:30px;height:30px;font-size:11px">${c.unidad.replace('C-', '')}</span><div class="info"><b>${esc(c.nombre)}</b><small>${n} reseñas</small></div><span class="est">★</span><b>${p.toFixed(1)}</b>${p < 4 ? '<span class="tag t-rev">Dar seguimiento</span>' : ''}</div>`).join('')}</div></div>
     </div>
   </div>`;
 }
 
 /* =================== Vista: colectivos =================== */
 function vColectivos() {
-  const s = SI('colect');
-  return `<div class="cab"><div><h1>Colectivos</h1><p>Rutas fijas con horario de salida. El pasajero ve cuántos lugares quedan y aparta el suyo; la unidad sale a la hora o cuando se llena.</p></div></div>
+  return `<div class="cab"><div><h1>Colectivos</h1><p>Rutas fijas con horario de salida. El pasajero ve cuántos lugares quedan y aparta el suyo; la unidad sale a la hora o cuando se llena. Rutas de ejemplo con colonias del catálogo.</p></div></div>
   <div class="g2c">
     <div class="pila">${S.colect.map(r => `<div class="card ruta-card"><div class="hd"><h3><span class="sw" style="background:${r.color}"></span> ${esc(r.nombre)}</h3><span class="muted">${money(r.precio)} por persona</span></div><div class="bd">
       ${r.salidas.map((x, k) => { const libres = x.occ.filter((o, i) => !o && !x.mio[i]).length; return `<div class="salida"><span class="hora">${x.hora}</span><div><b>Unidad ${x.unidad}</b><br><small class="muted">${libres === 1 ? 'Queda 1 lugar' : libres ? `Quedan ${libres} lugares` : 'Llena · sale ya'}</small></div><div class="asientos" style="margin-left:auto">${x.occ.map((o, i) => `<button class="asiento ${o ? 'ocup' : ''} ${x.mio[i] ? 'mio' : ''}" ${o ? 'disabled' : ''} onclick="A.asiento('${r.id}',${k},${i})" title="Lugar ${i + 1}">${x.mio[i] ? ic('check', 14) : i + 1}</button>`).join('')}</div></div>`; }).join('')}
     </div></div>`).join('')}</div>
-    <div class="card"><div class="hd"><h3>Rutas de ${esc(s.nombre)}</h3></div><div class="mapa-box" style="height:400px">${mapa({ lineas:S.colect.map(r => ({ pts:r.pts, color:r.color })), filtro:c => c.sitio === 'colect' })}</div>
+    <div class="card"><div class="hd"><h3>Rutas</h3></div><div class="mapa-box" style="height:420px">${mapa({ lineas:S.colect.map(r => ({ pts:r.pts, color:r.color })), filtro:c => c.sitio === 'colect' })}</div>
       <div class="leyenda">${S.colect.map(r => `<span><i class="sw" style="background:${r.color}"></i>${esc(r.nombre)}</span>`).join('')}</div></div>
   </div>`;
 }
@@ -902,33 +1019,32 @@ function vTablero() {
   const taxis = SITIOS.filter(s => s.tipo === 'taxi');
   const h = new Date().getHours();
   const horas = []; const rr = rng(9);
-  for (let x = 6; x <= 23; x++) { const base = [4, 9, 16, 14, 10, 9, 12, 15, 13, 11, 10, 12, 17, 15, 11, 8, 5, 3][x - 6]; horas.push({ x, v:x > h ? 0 : Math.round(base * (0.85 + rr() * .3)) + (x === h ? S.extraHoy : 0) }); }
+  for (let x = 6; x <= 23; x++) { const base = [24, 54, 96, 84, 60, 54, 72, 90, 78, 66, 60, 72, 102, 90, 66, 48, 30, 18][x - 6]; horas.push({ x, v:x > h ? 0 : Math.round(base * (0.85 + rr() * .3)) + (x === h ? S.extraHoy : 0) }); }
   const maxH = Math.max(...horas.map(o => o.v), 1);
-  const filas = taxis.map(s => { const ch = S.ch.filter(c => c.sitio === s.id); const v = ch.reduce((a, c) => a + c.hoy.viajes, 0); return { s, v, ing:ch.reduce((a, c) => a + c.hoy.efectivo + c.hoy.tarjeta, 0), cal:(ch.reduce((a, c) => a + c.cal, 0) / ch.length), q:S.quejas.filter(q => q.sitio === s.id && q.estado !== 'resuelta').length, esp:4 + (s.id.length % 3) }; });
+  const filas = taxis.map(s => { const ch = S.ch.filter(c => c.sitio === s.id); const v = ch.reduce((a, c) => a + c.hoy.viajes, 0); return { s, n:ch.length, v, ing:ch.reduce((a, c) => a + c.hoy.efectivo + c.hoy.tarjeta, 0), cal:(ch.reduce((a, c) => a + c.cal, 0) / ch.length), q:S.quejas.filter(q => q.sitio === s.id && q.estado !== 'resuelta').length, esp:4 + (s.id.length % 3), act:ch.filter(c => !['fuera', 'suspendido'].includes(c.estado)).length }; });
   const tot = filas.reduce((a, f) => a + f.v, 0), ing = filas.reduce((a, f) => a + f.ing, 0);
-  const tj = S.movs.reduce((a, m) => a + m.monto, 0);
-  return `<div class="cab"><div><h1>Tablero</h1><p>Cómo va la plataforma hoy, con todos los sitios juntos.</p></div></div>
-  <div class="kpis"><div class="kpi"><div class="l">Viajes hoy</div><div class="v">${tot}</div><div class="d">${S.extraHoy ? `+${S.extraHoy} durante la demo` : 'todos los sitios'}</div></div><div class="kpi"><div class="l">Monto movido</div><div class="v">${money(ing)}</div></div><div class="kpi"><div class="l">Espera promedio</div><div class="v">5 min</div></div><div class="kpi"><div class="l">Calificación</div><div class="v">★ ${(filas.reduce((a, f) => a + f.cal, 0) / filas.length).toFixed(1)}</div></div><div class="kpi"><div class="l">Quejas abiertas</div><div class="v">${S.quejas.filter(q => q.estado !== 'resuelta').length}</div></div><div class="kpi"><div class="l">Pagado con tarjeta</div><div class="v">${money(tj)}</div></div></div>
+  return `<div class="cab"><div><h1>Tablero</h1><p>Cómo va la plataforma hoy, con los ${taxis.length} sitios juntos. Solo lo ve el administrador de la plataforma.</p></div></div>
+  <div class="kpis"><div class="kpi"><div class="l">Taxis en servicio</div><div class="v">${filas.reduce((a, f) => a + f.act, 0)}</div><div class="d">de ${filas.reduce((a, f) => a + f.n, 0)}</div></div><div class="kpi"><div class="l">Viajes hoy</div><div class="v">${tot}</div><div class="d">${S.extraHoy ? `+${S.extraHoy} durante la demo` : 'todos los sitios'}</div></div><div class="kpi"><div class="l">Monto movido</div><div class="v">${money(ing)}</div></div><div class="kpi"><div class="l">Espera promedio</div><div class="v">5 min</div></div><div class="kpi"><div class="l">Calificación</div><div class="v">★ ${(filas.reduce((a, f) => a + f.cal, 0) / filas.length).toFixed(1)}</div></div><div class="kpi"><div class="l">Quejas abiertas</div><div class="v">${S.quejas.filter(q => q.estado !== 'resuelta').length}</div></div></div>
   <div class="g2c">
     <div class="pila">
       <div class="card"><div class="hd"><h3>Viajes por hora</h3><span class="muted">Hoy</span></div><div class="bd"><div class="barras">${horas.map(o => `<div class="${o.x === h ? 'ahora' : ''}"><span>${o.v || ''}</span><i style="height:${o.v / maxH * 100}%"></i><span>${o.x}</span></div>`).join('')}</div></div></div>
-      <div class="card scroll-x"><table class="t"><thead><tr><th>Sitio</th><th>Viajes</th><th>Monto</th><th>Espera</th><th>Calificación</th><th>Quejas abiertas</th></tr></thead><tbody>${filas.map(f => `<tr><td><span class="fila"><i class="sw" style="background:${f.s.color}"></i><b>${esc(f.s.nombre)}</b></span></td><td class="num">${f.v}</td><td class="num">${money(f.ing)}</td><td>${f.esp} min</td><td><span class="est">★</span> ${f.cal.toFixed(1)}</td><td>${f.q}</td></tr>`).join('')}</tbody></table></div>
+      <div class="card scroll-x"><table class="t"><thead><tr><th>Sitio</th><th>En servicio</th><th>Viajes</th><th>Monto</th><th>Espera</th><th>Calificación</th><th>Quejas</th></tr></thead><tbody>${filas.map(f => `<tr><td><span class="fila"><i class="sw" style="background:${f.s.color}"></i><b>${esc(f.s.nombre)}</b></span></td><td class="num">${f.act}/${f.n}</td><td class="num">${f.v}</td><td class="num">${money(f.ing)}</td><td>${f.esp} min</td><td><span class="est">★</span> ${f.cal.toFixed(1)}</td><td>${f.q}</td></tr>`).join('')}</tbody></table></div>
     </div>
     <div class="pila">
       <div class="card"><div class="hd"><h3>¿Por dónde piden?</h3></div><div class="bd"><div class="reparto"><i style="width:56%;background:#1c7ed6"></i><i style="width:28%;background:#128c4a"></i><i style="width:16%;background:#f59f00"></i></div><div class="leyenda" style="padding:0;border:0"><span><i class="sw" style="background:#1c7ed6"></i>App 56%</span><span><i class="sw" style="background:#128c4a"></i>WhatsApp 28%</span><span><i class="sw" style="background:#f59f00"></i>Teléfono 16%</span></div></div></div>
       <div class="card"><div class="hd"><h3>¿Cómo pagan?</h3></div><div class="bd"><div class="reparto"><i style="width:79%;background:#2f9e44"></i><i style="width:21%;background:#7048e8"></i></div><div class="leyenda" style="padding:0;border:0"><span><i class="sw" style="background:#2f9e44"></i>Efectivo 79%</span><span><i class="sw" style="background:#7048e8"></i>Tarjeta 21%</span></div></div></div>
-      <div class="card"><div class="hd"><h3>Zonas con más pedidos</h3></div><div class="bd hist">${[['Centro', 34], ['Mercado', 27], ['Hospital', 18], ['Terminal', 15], ['Barrio San José', 9]].map(([n, v]) => `<div style="grid-template-columns:120px 1fr 30px"><span>${n}</span><span class="b"><i style="width:${v / 34 * 100}%;background:var(--acento)"></i></span><span class="muted">${v}</span></div>`).join('')}</div></div>
+      <div class="card"><div class="hd"><h3>Colonias con más pedidos</h3></div><div class="bd hist">${[['Centro', 34], ['Santa Cruz', 22], ['Universitaria', 19], ['Benito Juárez', 15], ['Barrio Chico', 11]].map(([n, v]) => `<div style="grid-template-columns:120px 1fr 30px"><span>${n}</span><span class="b"><i style="width:${v / 34 * 100}%;background:var(--acento)"></i></span><span class="muted">${v}</span></div>`).join('')}</div></div>
     </div>
   </div>`;
 }
 
 /* =================== Vista: sitios =================== */
 function vSitios() {
-  return `<div class="cab"><div><h1>Sitios</h1><p>Cada sitio es independiente: su color, su base, sus choferes, su rol y sus tarifas. La plataforma los junta en una sola app para el pasajero.</p></div><button class="btn pri" onclick="A.modalSitio()">${ic('plus', 16)}Agregar sitio</button></div>
+  return `<div class="cab"><div><h1>Sitios</h1><p>Cada sitio es independiente: su color, su base, su encargado, sus choferes, su rol y sus tarifas. La plataforma los junta en una sola app para el pasajero.</p></div><button class="btn pri" onclick="A.modalSitio()">${ic('plus', 16)}Agregar sitio</button></div>
   <div class="sitios">${SITIOS.map(s => { const ch = S.ch.filter(c => c.sitio === s.id); return `<div class="card sitio-card"><div class="banda" style="background:${s.color}"></div><div class="bd" style="display:grid;gap:8px">
-    <div class="fila"><span class="av" style="background:${s.color}">${ic(s.tipo === 'taxi' ? 'car' : 'bus', 16)}</span><div><b style="font-size:16px">${esc(s.nombre)}</b><br><small class="muted">${s.tipo === 'taxi' ? 'Taxis' : 'Colectivos'} · color ${s.colorNom.toLowerCase()} · base ${ZI[s.base].n}</small></div></div>
-    <div class="lin"><span class="muted">Unidades</span><b>${ch.length}</b></div><div class="lin"><span class="muted">Activas ahora</span><b>${ch.filter(c => c.estado === 'disponible' || c.estado === 'enviaje').length}</b></div><div class="lin"><span class="muted">Teléfono de la base</span><b>${s.tel}</b></div><div class="lin"><span class="muted">Plan</span><b>Suscripción por unidad</b></div>
-    <button class="btn" onclick="A.setSitio('${s.id}');A.ir('despacho')">Abrir panel ${ic('arrow', 15)}</button></div></div>`; }).join('')}</div>`;
+    <div class="fila"><span class="av" style="background:${s.color}">${ic(s.tipo === 'taxi' ? 'car' : 'bus', 16)}</span><div><b style="font-size:16px">${esc(s.nombre)}</b><br><small class="muted">${s.tipo === 'taxi' ? 'Taxis' : 'Colectivos'} · color ${s.colorNom.toLowerCase()} · base ${esc(ZI[s.base].n)}</small></div></div>
+    <div class="lin"><span class="muted">Unidades</span><b>${ch.length}</b></div><div class="lin"><span class="muted">En servicio ahora</span><b>${ch.filter(c => !['fuera', 'suspendido'].includes(c.estado)).length}</b></div><div class="lin"><span class="muted">Encargado de base</span><b>${esc(s.encargado)}</b></div><div class="lin"><span class="muted">Teléfono de la base</span><b>${s.tel}</b></div>
+    <button class="btn" onclick="A.setSitio('${s.id}');A.ir('base')">Abrir panel ${ic('arrow', 15)}</button></div></div>`; }).join('')}</div>`;
 }
 
 /* =================== Vista: pagos =================== */
@@ -963,7 +1079,8 @@ const A = {
   setSitio(id) { S.sitio = id; S.chofSel = null; render(); },
   cerrar() { $('#capa').innerHTML = ''; },
   tab(t) { S.tab = t; renderTel(); },
-  f(k, v) { S.form[k] = v; if (k === 'origen' || k === 'destino') {} renderTel(); },
+  f(k, v) { S.form[k] = v; renderTel(); },
+  filtro(v) { S.filtroMapa = v; if (S.vista === 'pasajero') render(); else renderTel(); },
   qf(k, v) { S.qf[k] = v; if (k === 'tipo') S.qf.cat = v === 'Queja' ? 'Cobro' : 'Servicio'; renderTel(); },
   nuevo() { S.viaje = null; S.cal = { e:0, chips:[], txt:'' }; S.tab = 'pedir'; renderTel(); },
 
@@ -972,9 +1089,9 @@ const A = {
     if (f.origen === f.destino) return toast('Elige un destino distinto al origen');
     if (f.pago === 'tarjeta' && !S.tarjetas.length) return A.modalTarjeta(true);
     const cerc = masCercano(f.origen);
-    const sid = f.sitio === 'auto' ? (cerc ? cerc.sitio : 'centro') : f.sitio;
+    const sid = f.sitio === 'auto' ? (cerc ? cerc.sitio : 'miahuatlan') : f.sitio;
     if (f.cuando === 'programar') {
-      const p = { id:'p' + (NF++), sitio:sid, hora:f.hora, dia:f.dia, o:f.origen, d:f.destino, cliente:'Pasajero demo', canal:'App', chofer:null, precio:S.tarifas[sid][f.origen][f.destino] };
+      const p = { id:'p' + (NF++), sitio:sid, hora:f.hora, dia:f.dia, o:f.origen, d:f.destino, cliente:'Pasajero demo', canal:'App', chofer:null, precio:tarifa(sid, f.origen, f.destino) };
       S.prog.unshift(p);
       S.misViajes.unshift({ prog:true, folio:'V-' + (NF++), o:p.o, d:p.d, sitio:sid, dia:p.dia, hora:p.hora, precio:p.precio });
       addLog('App', `Viaje programado ${p.dia} ${p.hora} · ${ZI[p.o].n} → ${ZI[p.d].n}`);
@@ -991,14 +1108,14 @@ const A = {
     const v = S.viaje; if (!v || v.estado !== 'buscando') return;
     let c;
     if (v.sitioPedido === 'auto') { c = masCercano(v.o); if (c) addLog('Plataforma', `Sin preferencia de sitio: va la unidad libre más cercana (${SI(c.sitio).nombre})`); }
-    else { c = S.rol[v.sitioPedido].map(id => CH[id]).find(x => x.estado === 'disponible' && !(S.ctrip && S.ctrip.ch === x.id)); if (c) addLog(SI(v.sitioPedido).nombre, `Rol de turnos: le toca a la Unidad ${c.unidad} · ${c.nombre}`); }
+    else { c = S.rol[v.sitioPedido].map(id => CH[id]).find(x => x.estado === 'disponible' && !protegido(x)); if (c) addLog(SI(v.sitioPedido).nombre, `Rol de turnos: le toca a la Unidad ${c.unidad} · ${c.nombre}`); }
     if (!c) { v.estado = 'sinunidad'; renderTel(); return; }
     quitarDeRol(c); c.estado = 'enviaje'; c.demo = true;
     Object.assign(v, { chofer:c.id, sitio:c.sitio, precio:precio(c.sitio, v.o, v.d), estado:'asignado', folio:'V-' + (NF++), hora:hhmm() });
     addLog('Chofer', `Unidad ${c.unidad} aceptó el viaje en 4 s`);
     addLog('Aviso', 'Push al pasajero: nombre, unidad, placas y tiempo de espera');
     const z = ZI[v.o];
-    irA(c, z.x + 5, z.y + 5, 2.4, () => {
+    irA(c, z.x + 4, z.y + 4, 2.6, () => {
       v.estado = 'llego'; addLog('Chofer', `Unidad ${c.unidad} llegó por el pasajero`);
       toast(`${ic('car', 16)} Tu taxi llegó · Unidad ${c.unidad}`); renderTel();
       v.auto = setTimeout(() => A.subir(), 6000);
@@ -1009,7 +1126,7 @@ const A = {
     const v = S.viaje; if (!v || v.estado !== 'llego') return; clearTimeout(v.auto);
     v.estado = 'enviaje'; const c = CH[v.chofer], z = ZI[v.d];
     addLog('Viaje', `Inicia el viaje a ${z.n}. Se puede compartir en vivo`);
-    irA(c, z.x + 5, z.y + 5, 2.4, () => A._fin());
+    irA(c, z.x + 4, z.y + 4, 2.6, () => A._fin());
     renderTel();
   },
   _fin() {
@@ -1019,7 +1136,7 @@ const A = {
     else { c.hoy.efectivo += v.precio; addLog('Pago', `Pago en efectivo al chofer: ${money(v.precio)}`); }
     addLog(SI(c.sitio).nombre, `Unidad ${c.unidad} vuelve al final del rol`);
     S.misViajes.unshift({ folio:v.folio, o:v.o, d:v.d, sitio:c.sitio, hora:'Hoy ' + hhmm(), precio:v.precio, unidad:c.unidad, chofer:c.id });
-    const b = cerca(ZI[SI(c.sitio).base]); setTimeout(() => irA(c, b.x, b.y, 1.2, null), 1500);
+    const b = cerca(ZI[SI(c.sitio).base], 56); setTimeout(() => irA(c, b.x, b.y, 1.3, null), 1500);
     renderTel(); refrescar();
   },
   cancelar() {
@@ -1031,7 +1148,7 @@ const A = {
   llamar() { toast(`${ic('phone', 16)} Llamando a ${esc(CH[S.viaje.chofer].nombre)}… (llamada enmascarada)`); },
   compartir() { addLog('Seguridad', 'Viaje compartido en vivo con "Mamá" por WhatsApp'); toast(`${ic('share', 16)} Enlace del viaje enviado a Mamá por WhatsApp`); },
   sos() {
-    modal(`<div class="hd"><h2 style="color:#e03131">${ic('shield', 22)} Alerta SOS enviada</h2><button class="btn ico" onclick="A.cerrar()">${ic('x')}</button></div><div class="bd"><p style="margin:0">Se mandó tu ubicación en vivo, la unidad y las placas a:</p><div class="lin"><span>Contactos de confianza</span><b>Mamá, Hermano</b></div><div class="lin"><span>Base del sitio</span><b>Avisada</b></div><div class="lin"><span>Botón para llamar</span><b>911</b></div><p class="nota">En la demo no se envía nada real.</p></div><div class="pie"><button class="btn pri" onclick="A.cerrar()">Entendido</button></div>`);
+    modal(`<div class="hd"><h2 style="color:#e03131">${ic('shield', 22)} Alerta SOS enviada</h2><button class="btn ico" onclick="A.cerrar()">${ic('x')}</button></div><div class="bd"><p style="margin:0">Se mandó la ubicación en vivo, la unidad y las placas a:</p><div class="lin"><span>Contactos de confianza</span><b>Mamá, Hermano</b></div><div class="lin"><span>Encargado de la base</span><b>Avisado</b></div><div class="lin"><span>Botón para llamar</span><b>911</b></div><p class="nota">En la demo no se envía nada real.</p></div><div class="pie"><button class="btn pri" onclick="A.cerrar()">Entendido</button></div>`);
     addLog('Seguridad', 'SOS: ubicación enviada a contactos y a la base');
   },
   estrella(n) { S.cal.e = n; S.cal.chips = []; renderTel(); },
@@ -1040,7 +1157,7 @@ const A = {
     const v = S.viaje, c = CH[v.chofer], k = S.cal;
     S.resenas.unshift({ chofer:c.id, e:k.e, txt:k.txt.trim(), chips:[...k.chips], fecha:'Hoy ' + hhmm(), autor:'Pasajero demo', nueva:true });
     c.cal = +((c.cal * 20 + k.e) / 21).toFixed(1);
-    addLog('Reseña', `${k.e}★ para Unidad ${c.unidad}${k.txt ? ': "' + k.txt.trim() + '"' : ''}`);
+    addLog('Reseña', `${k.e}★ para Unidad ${c.unidad} de ${SI(c.sitio).nombre}${k.txt ? ': "' + k.txt.trim() + '"' : ''}`);
     v.estado = 'gracias'; S.cal = { e:0, chips:[], txt:'' }; renderTel();
   },
   irQueja() { const v = S.viaje; S.qf = { tipo:'Queja', cat:'Cobro', viaje:v ? v.folio : '', txt:'' }; if (v) v.estado = 'gracias'; S.tab = 'quejas'; renderTel(); },
@@ -1063,11 +1180,62 @@ const A = {
   guardarTarjeta(pagar) { if (!S.tarjetas.length) S.tarjetas.push({ marca:'VISA', ult:'4242', vence:'12/29' }); if (pagar) S.form.pago = 'tarjeta'; A.cerrar(); addLog('Pago', 'Tarjeta •••• 4242 guardada como token en la pasarela'); toast(`${ic('card', 16)} Tarjeta •••• 4242 guardada`); renderTel(); },
 
   // Chofer
-  verChofer(id) { S.chofSel = id; if (S.ctrip && S.ctrip.paso === 'oferta') A.cRechazar(true); render(); },
-  cToggle() { const c = CH[S.chofSel]; if (c.estado === 'disponible') { c.estado = 'fuera'; quitarDeRol(c); addLog('Chofer', `Unidad ${c.unidad} se puso fuera de servicio`); } else if (c.estado === 'fuera') { c.estado = 'disponible'; ponerEnRol(c); addLog('Chofer', `Unidad ${c.unidad} disponible: entra al final del rol`); } renderTel(); },
+  verChofer(id) { if (S.ctrip && S.ctrip.paso === 'oferta') A.cRechazar(true); S.chofSel = id; render(); },
+  cToggle() {
+    const c = CH[S.chofSel];
+    if (c.estado === 'fuera') { c.estado = 'disponible'; ponerEnRol(c); S.pase[c.sitio].marcas[c.id] = 'presente'; addLog('Chofer', `Unidad ${c.unidad} inició turno: entra al final del rol`); }
+    else if (c.estado === 'disponible' || enPausa(c)) { c.estado = 'fuera'; c.pausa = null; quitarDeRol(c); addLog('Chofer', `Unidad ${c.unidad} terminó su turno`); }
+    renderTel(); renderSide();
+  },
+  comida(id, porBase) {
+    const c = CH[id]; if (c.estado !== 'disponible') return; if (c.comio) return toast('Ya tomó su hora de comida hoy');
+    quitarDeRol(c); c.estado = 'comida'; c.comio = true; c.pausa = { tipo:'comida', inicio:Date.now(), fin:Date.now() + 60 * MIN };
+    addLog(porBase ? 'Base' : 'Chofer', `Unidad ${c.unidad} salió a comer (1 h, regresa ${hhmm(new Date(c.pausa.fin))}). Sale del rol`);
+    toast(`${ic('food', 16)} Unidad ${c.unidad} en comida hasta las ${hhmm(new Date(c.pausa.fin))}`);
+    S.vista === 'chofer' ? renderTel() : render();
+  },
+  modalPermiso() {
+    modal(`<div class="hd"><div><h2>Pedir permiso</h2><p class="muted" style="margin:4px 0 0">Lo autoriza el encargado de la base</p></div><button class="btn ico" onclick="A.cerrar()">${ic('x')}</button></div>
+    <div class="bd"><label class="f">Motivo<select id="pMot"><option>Asunto familiar</option><option>Trámite</option><option>Salud</option><option>Revisión de la unidad</option><option>Otro</option></select></label>
+      <label class="f">Tiempo<select id="pMin"><option value="30">30 minutos</option><option value="60" selected>1 hora</option><option value="120">2 horas</option><option value="600">Resto del día</option></select></label>
+      <label class="f">Nota (opcional)<input id="pNota" placeholder="Ej. llevar a mi mamá al doctor"></label></div>
+    <div class="pie"><button class="btn" onclick="A.cerrar()">Cancelar</button><button class="btn pri" onclick="A.pedirPermiso()">Enviar a la base</button></div>`);
+  },
+  pedirPermiso() {
+    const c = CH[S.chofSel]; const nota = $('#pNota').value.trim();
+    const p = { id:'pm' + (NF++), ch:c.id, sitio:c.sitio, motivo:$('#pMot').value + (nota ? ': ' + nota : ''), min:+$('#pMin').value, hora:hhmm(), estado:'pendiente' };
+    S.permisos.unshift(p); c.permisoPend = p.id;
+    addLog('Chofer', `Unidad ${c.unidad} pidió permiso (${p.min >= 600 ? 'resto del día' : p.min + ' min'}) · ${p.motivo}`);
+    A.cerrar(); toast(`${ic('pause', 16)} Solicitud enviada a ${esc(SI(c.sitio).encargado)}`); renderTel(); renderSide();
+  },
+  cancelarPermiso(id) { const c = CH[id]; const p = S.permisos.find(x => x.id === c.permisoPend); if (p) p.estado = 'cancelado'; c.permisoPend = null; addLog('Chofer', `Unidad ${c.unidad} canceló su solicitud de permiso`); renderTel(); renderSide(); },
+  autorizar(pid, ok) {
+    const p = S.permisos.find(x => x.id === pid), c = CH[p.ch]; p.estado = ok ? 'autorizado' : 'rechazado'; c.permisoPend = null;
+    if (ok && c.estado === 'disponible') { quitarDeRol(c); c.estado = 'permiso'; c.pausa = { tipo:'permiso', inicio:Date.now(), fin:Date.now() + p.min * MIN, motivo:p.motivo.split(':')[0] }; }
+    addLog('Base', `${SI(c.sitio).encargado} ${ok ? 'autorizó' : 'no autorizó'} el permiso de la Unidad ${c.unidad}${ok ? ': sale del rol' : ''}`);
+    toast(ok ? `${ic('check', 16)} Permiso autorizado · se avisó al chofer` : 'Permiso no autorizado · se avisó al chofer'); render();
+  },
+  darPermiso(id) {
+    const c = CH[id]; if (c.estado !== 'disponible') return;
+    quitarDeRol(c); c.estado = 'permiso'; c.pausa = { tipo:'permiso', inicio:Date.now(), fin:Date.now() + 60 * MIN, motivo:'Otorgado por la base' };
+    addLog('Base', `Permiso de 1 h a la Unidad ${c.unidad}: sale del rol`); render();
+  },
+  reactivar(id, porBase) {
+    const c = CH[id]; if (!enPausa(c)) return;
+    const tipo = c.pausa.tipo, tarde = Date.now() > c.pausa.fin ? Math.ceil((Date.now() - c.pausa.fin) / MIN) : 0;
+    c.estado = 'disponible'; c.pausa = null; ponerEnRol(c);
+    addLog(porBase ? 'Base' : 'Chofer', `Unidad ${c.unidad} regresó de ${tipo === 'comida' ? 'comer' : 'su permiso'}${tarde ? ` (${tarde} min tarde)` : ''}: entra al final del rol (lugar ${S.rol[c.sitio].length})`);
+    toast(`${ic('play', 16)} Unidad ${c.unidad} de vuelta en servicio`);
+    S.vista === 'chofer' ? renderTel() : render();
+  },
+  llego(id) { const c = CH[id]; c.estado = 'disponible'; ponerEnRol(c); S.pase[c.sitio].marcas[c.id] = 'presente'; addLog('Base', `Unidad ${c.unidad} se reportó en la base: entra al rol`); render(); },
+  marcar(id, v) { const ps = S.pase[CH[id].sitio]; ps.marcas[id] = ps.marcas[id] === v ? null : v; const t = $('#tablaBase'); if (t) t.innerHTML = tablaBase(); const k = $('#kpiBase'); if (k) k.innerHTML = kpisBase(); },
+  nuevoPase() { S.pase[S.sitio] = { hora:hhmm(), marcas:{} }; addLog('Base', `${SI(S.sitio).encargado} inició el pase de lista de las ${hhmm()}`); toast(`${ic('clip', 16)} Pase de lista nuevo: marca a cada chofer`); render(); },
+  presentesEnServicio() { const ps = S.pase[S.sitio]; S.ch.filter(c => c.sitio === S.sitio && !['fuera', 'suspendido'].includes(c.estado)).forEach(c => ps.marcas[c.id] = 'presente'); addLog('Base', 'Se marcaron presentes todas las unidades en servicio'); render(); },
+
   cSimular() {
     const c = CH[S.chofSel]; if (c.estado !== 'disponible') return toast('El chofer debe estar disponible');
-    const o = zonaAzar(), d = zonaAzar(o.id);
+    const o = zonaAzar(null, true), d = zonaAzar(o.id);
     S.ctrip = { ch:c.id, o:o.id, d:d.id, precio:precio(c.sitio, o.id, d.id), paso:'oferta', seg:15, cliente:pick(CLIENTES), ref:pick(['Esquina con la farmacia', 'Casa de portón verde', 'Frente a la tienda', 'A un lado de la iglesia']), pago:R() < .3 && S.tarjetas.length ? 'tarjeta' : 'efectivo' };
     addLog(SI(c.sitio).nombre, `Viaje ofrecido a la Unidad ${c.unidad} (turno en el rol) · 15 s para aceptar`);
     clearInterval(A._int); A._int = setInterval(() => { const t = S.ctrip; if (!t || t.paso !== 'oferta') return clearInterval(A._int); t.seg--; const el = $('#cuenta'); if (el) el.textContent = t.seg + 's'; if (t.seg <= 0) A.cRechazar(false, true); }, 1000);
@@ -1077,7 +1245,7 @@ const A = {
     const t = S.ctrip, c = CH[t.ch]; clearInterval(A._int);
     quitarDeRol(c); c.estado = 'enviaje'; t.paso = 'recoger';
     addLog('Chofer', `Unidad ${c.unidad} aceptó · el pasajero ya ve su llegada`);
-    const z = ZI[t.o]; irA(c, z.x + 5, z.y + 5, 2.4, () => { t.paso = 'llego'; addLog('Chofer', `Unidad ${c.unidad} llegó por ${t.cliente}`); renderTel(); });
+    const z = ZI[t.o]; irA(c, z.x + 4, z.y + 4, 2.6, () => { t.paso = 'llego'; addLog('Chofer', `Unidad ${c.unidad} llegó por ${t.cliente}`); renderTel(); });
     renderTel();
   },
   cRechazar(silencio, tiempo) {
@@ -1086,17 +1254,17 @@ const A = {
     if (!silencio) { addLog(SI(c.sitio).nombre, `${tiempo ? 'No contestó a tiempo' : 'Rechazó'}: el viaje pasa al siguiente del rol y la Unidad ${c.unidad} se va al final`); toast('El viaje pasó al siguiente del rol'); }
     S.ctrip = null; if (!silencio) renderTel();
   },
-  cIniciar() { const t = S.ctrip, c = CH[t.ch]; t.paso = 'enviaje'; addLog('Viaje', `Unidad ${c.unidad} inicia viaje a ${ZI[t.d].n}`); const z = ZI[t.d]; irA(c, z.x + 5, z.y + 5, 2.4, () => { t.paso = 'cobrar'; renderTel(); }); renderTel(); },
+  cIniciar() { const t = S.ctrip, c = CH[t.ch]; t.paso = 'enviaje'; addLog('Viaje', `Unidad ${c.unidad} inicia viaje a ${ZI[t.d].n}`); const z = ZI[t.d]; irA(c, z.x + 4, z.y + 4, 2.6, () => { t.paso = 'cobrar'; renderTel(); }); renderTel(); },
   cCobrar() {
     const t = S.ctrip, c = CH[t.ch]; t.paso = 'fin'; c.estado = 'disponible'; ponerEnRol(c); c.hoy.viajes++; S.extraHoy++;
     if (t.pago === 'tarjeta') { c.hoy.tarjeta += t.precio; S.movs.unshift({ folio:'V-' + (NF++), hora:hhmm(), sitio:c.sitio, chofer:c.id, monto:t.precio, tarjeta:'•••• 4242', nuevo:true }); } else c.hoy.efectivo += t.precio;
     addLog('Pago', `${t.pago === 'tarjeta' ? 'Cobrado a tarjeta' : 'Cobro en efectivo'}: ${money(t.precio)} · Unidad ${c.unidad} vuelve al final del rol`);
     renderTel();
   },
-  cListo() { const c = CH[S.ctrip.ch]; S.ctrip = null; const b = cerca(ZI[SI(c.sitio).base]); irA(c, b.x, b.y, 1.2, null); renderTel(); },
+  cListo() { const c = CH[S.ctrip.ch]; S.ctrip = null; const b = cerca(ZI[SI(c.sitio).base], 56); irA(c, b.x, b.y, 1.3, null); renderTel(); },
 
   // Despacho
-  rolMover(id, d) { const r = S.rol[S.sitio]; const i = r.indexOf(id), j = i + d; if (j < 0 || j >= r.length) return; [r[i], r[j]] = [r[j], r[i]]; addLog(SI(S.sitio).nombre, `El despachador movió la Unidad ${CH[id].unidad} al lugar ${j + 1}`); $('#rolBox').innerHTML = rolHTML(); },
+  rolMover(id, d) { const r = S.rol[S.sitio]; const i = r.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= r.length) return; [r[i], r[j]] = [r[j], r[i]]; addLog(SI(S.sitio).nombre, `El despachador movió la Unidad ${CH[id].unidad} al lugar ${j + 1}`); $('#rolBox').innerHTML = rolHTML(); },
   asignar(sid, chId) {
     const s = S.solic.find(x => x.id === sid); if (!s || s.estado !== 'espera') return;
     const c = chId ? CH[chId] : S.rol[S.sitio].map(id => CH[id]).find(x => !protegido(x));
@@ -1109,16 +1277,15 @@ const A = {
   },
   asignarProg(pid) { const p = S.prog.find(x => x.id === pid); const c = S.rol[S.sitio].map(id => CH[id]).find(x => !protegido(x)); if (!c) return toast('No hay unidades libres'); p.chofer = c.id; addLog(SI(p.sitio).nombre, `Programado ${p.dia} ${p.hora}: queda apartada la Unidad ${c.unidad}`); toast(`Unidad ${c.unidad} apartada para ${p.cliente}`); render(); },
   simWA() {
-    const o = zonaAzar(), d = zonaAzar(o.id), cl = pick(CLIENTES);
+    const o = zonaAzar(null, true), d = zonaAzar(o.id), cl = pick(CLIENTES);
     nuevaSolic(S.sitio, 'WhatsApp', o.id, d.id, cl, `"Hola, ¿me manda un taxi a ${o.n}? Voy a ${d.n}"`);
-    addLog('WhatsApp', `${cl} pidió un taxi por WhatsApp (el bot ya le dio precio: ${money(S.tarifas[S.sitio][o.id][d.id])})`);
+    addLog('WhatsApp', `${cl} pidió un taxi por WhatsApp (el bot ya le dio precio: ${money(tarifa(S.sitio, o.id, d.id))})`);
     toast(`${ic('msg', 16)} Nuevo pedido por WhatsApp de ${cl}`); render();
   },
   modalTel() {
-    const optsZ = ZONAS.map(z => `<option value="${z.id}">${z.n}</option>`).join('');
     modal(`<div class="hd"><div><h2>Pedido por teléfono</h2><p class="muted" style="margin:4px 0 0">Para quien llama a la base. Queda registrado igual que los de la app.</p></div><button class="btn ico" onclick="A.cerrar()">${ic('x')}</button></div>
     <div class="bd"><div class="g2"><label class="f">Cliente<input id="tNom" value="Sra. Rosa Martínez"></label><label class="f">Teléfono<input id="tTel" value="951 123 4567"></label></div>
-      <div class="g2"><label class="f">Recoger en<select id="tO">${optsZ}</select></label><label class="f">Destino<select id="tD">${optsZ.replace('value="hospital"', 'value="hospital" selected')}</select></label></div>
+      <div class="g2"><label class="f">Recoger en<select id="tO">${optsColonias(Z('Santa Cecilia'))}</select></label><label class="f">Destino<select id="tD">${optsColonias(Z('Centro'))}</select></label></div>
       <label class="f">Referencia<input id="tRef" value="Casa amarilla junto a la tortillería"></label></div>
     <div class="pie"><button class="btn" onclick="A.cerrar()">Cancelar</button><button class="btn pri" onclick="A.guardarTel()">Registrar</button></div>`);
   },
@@ -1139,12 +1306,14 @@ const A = {
   guardarChofer() {
     const s = SI(S.sitio); const c = genChofer(s, 0);
     c.nombre = $('#nNom').value || c.nombre; c.tel = $('#nTel').value; c.unidad = (s.tipo === 'colectivo' ? 'C-' : '') + ($('#nUni').value || c.unidad).replace('C-', ''); c.placa = $('#nPla').value; c.cal = 5.0; c.viajes = 0; c.lic = 600; c.hoy = { viajes:0, efectivo:0, tarjeta:0 };
-    ponerEnRol(c); addLog(s.nombre, `Alta de chofer: ${c.nombre}, Unidad ${c.unidad}. Entra al final del rol`); A.cerrar(); toast(`${ic('check', 16)} ${esc(c.nombre)} dado de alta`); render();
+    ponerEnRol(c); S.pase[s.id].marcas[c.id] = 'presente';
+    addLog(s.nombre, `Alta de chofer: ${c.nombre}, Unidad ${c.unidad}. Entra al final del rol`); A.cerrar(); toast(`${ic('check', 16)} ${esc(c.nombre)} dado de alta`); render();
   },
-  suspender(id) { const c = CH[id]; if (c.estado === 'suspendido') { c.estado = 'disponible'; ponerEnRol(c); } else { c.estado = 'suspendido'; quitarDeRol(c); } addLog(SI(c.sitio).nombre, `Unidad ${c.unidad} ${c.estado === 'suspendido' ? 'suspendida: sale del rol' : 'reactivada'}`); render(); },
+  suspender(id) { const c = CH[id]; if (c.estado === 'suspendido') { c.estado = 'disponible'; ponerEnRol(c); } else { c.estado = 'suspendido'; c.pausa = null; quitarDeRol(c); } addLog(SI(c.sitio).nombre, `Unidad ${c.unidad} ${c.estado === 'suspendido' ? 'suspendida: sale del rol' : 'reactivada'}`); render(); },
 
   // Tarifas
-  tarifa(a, b, v) { const n = Math.max(0, Math.round(+v || 0)); S.tarifas[S.sitio][a][b] = n; addLog(SI(S.sitio).nombre, `Tarifa ${ZI[a].n} → ${ZI[b].n}: ${money(n)}`); },
+  tarifa(a, b, v) { const n = Math.max(0, Math.round(+v || 0)); S.tarifas[S.sitio][a][b] = n; addLog(SI(S.sitio).nombre, `Tarifa ${ZONA_NOM[a]} → ${ZONA_NOM[b]}: ${money(n)}`); },
+  zona(id, z) { ZI[id].zona = z; addLog('Plataforma', `${ZI[id].n} ahora es zona ${ZONA_NOM[z]}`); },
   recargo(v) { S.recargo[S.sitio] = Math.max(0, Math.round(+v || 0)); render(); },
 
   // Quejas
@@ -1164,19 +1333,20 @@ const A = {
 
   // Sitios
   modalSitio() {
-    const cols = ['#c92a2a', '#f08c00', '#0c8599', '#5c940d', '#862e9c', '#495057', '#e64980', '#1864ab'];
+    const cols = ['#c92a2a', '#0c8599', '#5c940d', '#862e9c', '#343a40', '#e64980', '#1864ab', '#f08c00'];
     A._col = cols[0];
     modal(`<div class="hd"><div><h2>Agregar sitio</h2><p class="muted" style="margin:4px 0 0">Un sitio nuevo se arma en minutos y usa todo lo mismo.</p></div><button class="btn ico" onclick="A.cerrar()">${ic('x')}</button></div>
-    <div class="bd"><label class="f">Nombre del sitio<input id="sNom" value="Sitio La Cruz"></label>
-      <div class="g2"><label class="f">Tipo<select id="sTipo"><option value="taxi">Taxis</option><option value="colectivo">Colectivos</option></select></label><label class="f">Base<select id="sBase">${ZONAS.map(z => `<option value="${z.id}" ${z.id === 'lacruz' ? 'selected' : ''}>${z.n}</option>`).join('')}</select></label></div>
-      <div class="g2"><label class="f">Nombre del color<input id="sColN" value="Rojo"></label><label class="f">Unidades<input id="sN" type="number" min="2" max="12" value="5"></label></div>
+    <div class="bd"><label class="f">Nombre del sitio<input id="sNom" value="Sitio nuevo"></label>
+      <div class="g2"><label class="f">Tipo<select id="sTipo"><option value="taxi">Taxis</option><option value="colectivo">Colectivos</option></select></label><label class="f">Base<select id="sBase">${optsColonias(Z('Santa Cruz'))}</select></label></div>
+      <div class="g2"><label class="f">Encargado de base<input id="sEnc" value="Nombre del encargado"></label><label class="f">Unidades<input id="sN" type="number" min="2" max="60" value="20"></label></div>
+      <label class="f">Nombre del color<input id="sColN" value="Rojo"></label>
       <div><span class="seg-lbl">Color de las unidades</span><div class="colores" style="margin-top:6px">${cols.map((c, i) => `<button style="background:${c}" class="${i === 0 ? 'on' : ''}" onclick="A._col='${c}';document.querySelectorAll('.colores button').forEach(b=>b.classList.remove('on'));this.classList.add('on')" aria-label="Color ${c}"></button>`).join('')}</div></div></div>
     <div class="pie"><button class="btn" onclick="A.cerrar()">Cancelar</button><button class="btn pri" onclick="A.guardarSitio()">Crear sitio</button></div>`);
   },
   guardarSitio() {
     const nombre = $('#sNom').value.trim() || 'Sitio nuevo';
-    const s = { id:'s' + Date.now().toString(36), nombre, color:A._col, colorNom:$('#sColN').value || 'Color', base:$('#sBase').value, tel:'951 572 0' + (600 + SITIOS.length * 11), tipo:$('#sTipo').value, n:Math.min(12, Math.max(2, +$('#sN').value || 5)) };
-    SITIOS.push(s); initSitio(s);
+    const s = { id:'s' + Date.now().toString(36), nombre, color:A._col, colorNom:$('#sColN').value || 'Color', base:$('#sBase').value, tel:'951 572 0' + (800 + SITIOS.length * 11), tipo:$('#sTipo').value, n:Math.min(60, Math.max(2, +$('#sN').value || 20)), encargado:$('#sEnc').value || 'Encargado' };
+    SITIOS.splice(SITIOS.length - 1, 0, s); initSitio(s);
     S.ch.filter(c => c.sitio === s.id && c.estado === 'enviaje').forEach(c => viajeFondo(c, null));
     addLog('Plataforma', `Sitio nuevo: ${nombre} con ${s.n} unidades. Ya aparece en la app del pasajero`);
     A.cerrar(); toast(`${ic('check', 16)} ${esc(nombre)} creado`); render();
