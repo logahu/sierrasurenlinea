@@ -84,8 +84,8 @@ public class AdminUsuarioResource {
         String correo = correoLibre(req.correo(), null);
         Contrasenas.validarNueva(req.contrasena());
         String rol = req.rol() == null || req.rol().isBlank() ? Rol.ENCARGADO : req.rol();
-        if (!Rol.DUENO.equals(rol) && !Rol.ENCARGADO.equals(rol) && !Rol.REPARTIDOR.equals(rol) && !Rol.EMPLEADO.equals(rol)) {
-            throw Errores.de(Status.BAD_REQUEST, "El rol debe ser administrador, encargado, repartidor o empleado.");
+        if (!java.util.Set.of(Rol.DUENO, Rol.ENCARGADO, Rol.REPARTIDOR, Rol.EMPLEADO, Rol.BASE, Rol.CHOFER).contains(rol)) {
+            throw Errores.de(Status.BAD_REQUEST, "El rol debe ser administrador, encargado, repartidor, empleado, base o chofer.");
         }
         Negocio negocio = null;
         if (Rol.DUENO.equals(rol)) {
@@ -99,6 +99,9 @@ public class AdminUsuarioResource {
             negocio = negocio(req.negocioSlug());
             if (Rol.ENCARGADO.equals(rol)) {
                 exigirSinEncargado(negocio, null);
+            }
+            if ((Rol.BASE.equals(rol) || Rol.CHOFER.equals(rol)) && !negocio.esTaxi()) {
+                throw Errores.de(Status.BAD_REQUEST, "Base y chofer son solo para los sitios de taxis.");
             }
         }
 
@@ -188,6 +191,8 @@ public class AdminUsuarioResource {
             case Rol.DUENO -> "administrador";
             case Rol.REPARTIDOR -> u.negocio == null ? "repartidor de todos los negocios" : "repartidor de " + u.negocio.nombre;
             case Rol.EMPLEADO -> "empleado de " + (u.negocio == null ? "?" : u.negocio.nombre);
+            case Rol.BASE -> "base de " + (u.negocio == null ? "?" : u.negocio.nombre);
+            case Rol.CHOFER -> "chofer de " + (u.negocio == null ? "?" : u.negocio.nombre);
             default -> "encargado de " + (u.negocio == null ? "?" : u.negocio.nombre);
         };
     }

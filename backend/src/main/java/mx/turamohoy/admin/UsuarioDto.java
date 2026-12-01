@@ -27,7 +27,9 @@ public record UsuarioDto(
         /** Su negocio se pide por citas: la agenda es su página de inicio en el panel. */
         boolean negocioConAgenda,
         /** «avatar:flor», URL de su foto o null (iniciales). */
-        String avatar) {
+        String avatar,
+        /** Su negocio es un sitio de taxis (giro Transporte). */
+        boolean negocioTaxi) {
 
     public static UsuarioDto de(Usuario u) {
         return de(u, 0);
@@ -45,6 +47,7 @@ public record UsuarioDto(
                 u.especialidades,
                 u.atiendeEnAgenda(),
                 u.negocio != null && ModoPedido.CITA.equals(u.negocio.modoPedido()),
-                u.avatar);
+                u.avatar,
+                u.negocio != null && u.negocio.esTaxi());
     }
 }

@@ -99,12 +99,12 @@ public class PruebasResource {
         filas.add(taxi ? renombrar(enc, "Presidente") : enc);
         for (int i = 1; i <= POR_ROL; i++) {
             String tel = base + "2" + i;
-            filas.add(equipo(Usuario.porTelefono(tel), Rol.REPARTIDOR, taxi ? "Chofer" : "Repartidor",
+            filas.add(equipo(Usuario.porTelefono(tel), taxi ? Rol.CHOFER : Rol.REPARTIDOR, taxi ? "Chofer" : "Repartidor",
                     recortar(PREFIJO + (taxi ? "Chofer " : "Repartidor ") + i + " · " + n.nombre), tel, n));
         }
         for (int i = 1; i <= POR_ROL; i++) {
             String tel = base + "3" + i;
-            filas.add(equipo(Usuario.porTelefono(tel), Rol.EMPLEADO, taxi ? "Base" : "Empleado",
+            filas.add(equipo(Usuario.porTelefono(tel), taxi ? Rol.BASE : Rol.EMPLEADO, taxi ? "Base" : "Empleado",
                     recortar(PREFIJO + (taxi ? "Base " : "Empleado ") + i + " · " + n.nombre), tel, n));
         }
         for (int i = 1; i <= POR_ROL; i++) {
