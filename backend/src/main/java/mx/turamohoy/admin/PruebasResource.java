@@ -5,6 +5,8 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.core.Response.Status;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import mx.turamohoy.catalogo.model.Negocio;
@@ -76,6 +78,49 @@ public class PruebasResource {
         return filas;
     }
 
+    /** Por cada rol del equipo de un negocio (el encargado es uno solo: lo pide la regla del panel). */
+    static final int POR_ROL = 2;
+
+    /**
+     * Equipo de prueba de un negocio: su encargado, 2 repartidores, 2 empleados y 2 clientes probadores.
+     * En los sitios de taxis se llaman presidente, choferes, base y pasajeros. Teléfonos 55530 + id del
+     * negocio (3 dígitos) + rol + número, que no son de nadie.
+     */
+    @POST
+    @Path("/negocios/{slug}/usuarios")
+    @Transactional
+    public List<CuentaDePrueba> equipoDe(@PathParam("slug") String slug) {
+        Negocio n = Negocio.porSlug(slug)
+                .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe ese negocio."));
+        boolean taxi = n.giro != null && "transporte".equals(n.giro.slug);
+        String base = "55530" + String.format("%03d", n.id % 1000);
+        List<CuentaDePrueba> filas = new ArrayList<>();
+        CuentaDePrueba enc = encargado(n, "5550002" + String.format("%03d", n.id % 1000));
+        filas.add(taxi ? renombrar(enc, "Presidente") : enc);
+        for (int i = 1; i <= POR_ROL; i++) {
+            String tel = base + "2" + i;
+            filas.add(equipo(Usuario.porTelefono(tel), Rol.REPARTIDOR, taxi ? "Chofer" : "Repartidor",
+                    recortar(PREFIJO + (taxi ? "Chofer " : "Repartidor ") + i + " · " + n.nombre), tel, n));
+        }
+        for (int i = 1; i <= POR_ROL; i++) {
+            String tel = base + "3" + i;
+            filas.add(equipo(Usuario.porTelefono(tel), Rol.EMPLEADO, taxi ? "Base" : "Empleado",
+                    recortar(PREFIJO + (taxi ? "Base " : "Empleado ") + i + " · " + n.nombre), tel, n));
+        }
+        for (int i = 1; i <= POR_ROL; i++) {
+            CuentaDePrueba c = cliente((taxi ? "Pasajero " : "Cliente ") + i + " · " + n.nombre, base + "4" + i, true);
+            filas.add(taxi ? renombrar(c, "Pasajero") : c);
+        }
+        long tocadas = filas.stream().filter(f -> f.contrasena() != null).count();
+        Bitacora.anotar(sesion.usuario(), n, Bitacora.USUARIO, null,
+                "Creó o renovó " + tocadas + " usuarios de prueba de " + n.nombre, null);
+        return filas;
+    }
+
+    private static CuentaDePrueba renombrar(CuentaDePrueba c, String tipo) {
+        return new CuentaDePrueba(tipo, c.nombre(), c.telefono(), c.contrasena(), c.negocio(), c.estado());
+    }
+
     /** Quita el acceso a todas las cuentas de prueba (baja lógica: sus pedidos se conservan). */
     @POST
     @Path("/baja")
@@ -89,7 +134,11 @@ public class PruebasResource {
     }
 
     private CuentaDePrueba cliente(String numero, String telefono) {
-        String nombre = PREFIJO + "Cliente " + numero;
+        return cliente("Cliente " + numero, telefono, false);
+    }
+
+    private CuentaDePrueba cliente(String etiqueta, String telefono, boolean conRecorte) {
+        String nombre = conRecorte ? recortar(PREFIJO + etiqueta) : PREFIJO + etiqueta;
         Optional<Cliente> existente = Cliente.porTelefono(telefono);
         if (existente.isPresent() && !existente.get().dePrueba) {
             return new CuentaDePrueba("Cliente", existente.get().nombre, telefono, null, null,

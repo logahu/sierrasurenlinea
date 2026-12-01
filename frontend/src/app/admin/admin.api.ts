@@ -84,6 +84,11 @@ export class AdminApi {
     return this.http.post<CuentaDePrueba[]>(`${this.base}/pruebas/usuarios`, {});
   }
 
+  /** Equipo de prueba de un negocio: encargado, 2 repartidores, 2 empleados y 2 clientes probadores. */
+  crearEquipoDePrueba(slug: string): Observable<CuentaDePrueba[]> {
+    return this.http.post<CuentaDePrueba[]>(`${this.base}/pruebas/negocios/${encodeURIComponent(slug)}/usuarios`, {});
+  }
+
   bajaUsuariosDePrueba(): Observable<{ usuarios: number; clientes: number }> {
     return this.http.post<{ usuarios: number; clientes: number }>(`${this.base}/pruebas/baja`, {});
   }
