@@ -1,3 +1,4 @@
+import { esTaxi } from '../catalogo/taxi';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -23,10 +24,12 @@ interface Enlace {
 
 /** Las secciones de un negocio, agrupadas como en el menú lateral del negocio. */
 export function seccionesDe(
-  n: Pick<NegocioAdmin, 'tipo' | 'modoPedido'> | undefined,
+  n: (Pick<NegocioAdmin, 'tipo' | 'modoPedido'> & { giro?: string | null }) | undefined,
 ): { titulo: string | null; enlaces: Enlace[] }[] {
-  const textos = textosCatalogo(n?.tipo);
-  const servicio = n?.tipo === 'SERVICIO';
+  const taxi = esTaxi(n);
+  const textos = textosCatalogo(n?.tipo, taxi);
+  // Mandados (Encarguitos); los sitios de taxis también son servicio, pero sin lista del mandado ni comida.
+  const servicio = n?.tipo === 'SERVICIO' && !taxi;
   const grupos: { titulo: string | null; enlaces: Enlace[] }[] = [
     { titulo: null, enlaces: [{ texto: 'Resumen', ruta: [], seccion: 'resumen' }] },
     {
@@ -68,7 +71,7 @@ export function seccionesDe(
       titulo: 'Datos del negocio',
       enlaces: [
         { texto: 'Identidad y apariencia', ruta: ['datos', 'identidad'], seccion: 'identidad' },
-        { texto: servicio ? 'Contacto y mandados' : 'Contacto y ubicación', ruta: ['datos', 'contacto'], seccion: 'contacto' },
+        { texto: servicio ? 'Contacto y mandados' : taxi ? 'Contacto y base' : 'Contacto y ubicación', ruta: ['datos', 'contacto'], seccion: 'contacto' },
         { texto: 'Google', ruta: ['datos', 'google'], seccion: 'google' },
       ],
     },

@@ -125,7 +125,7 @@ export function whatsappValido(texto: string): boolean {
             </p>
           }
         </fieldset>
-        @if (n.tipo === 'SERVICIO') {
+        @if (n.tipo === 'SERVICIO' && n.giro !== 'transporte') {
           <fieldset>
             <legend>Mandados</legend>
             <label>

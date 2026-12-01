@@ -9,7 +9,15 @@ export interface TextosCatalogo {
   ayudaUnidad: string;
 }
 
-export function textosCatalogo(tipo: TipoNegocio | undefined): TextosCatalogo {
+export function textosCatalogo(tipo: TipoNegocio | undefined, taxi = false): TextosCatalogo {
+  if (taxi) {
+    return {
+      plural: 'Tarifas',
+      singular: 'tarifa',
+      unidades: ['por viaje', 'extra'],
+      ayudaUnidad: '"por viaje" para cada zona; "extra" para cargos adicionales (espera, equipaje).',
+    };
+  }
   switch (tipo) {
     case 'SERVICIO':
       return {

@@ -25,6 +25,9 @@ import { Component, input } from '@angular/core';
         @case ('auto') {
           <path d="M5 16V12l2-5h10l2 5v4M3 16h18v2H3z" /><circle cx="7.5" cy="18.5" r="1.5" /><circle cx="16.5" cy="18.5" r="1.5" /><path d="M5.5 12h13" />
         }
+        @case ('taxi') {
+          <path d="M5 16v-4l2-5h10l2 5v4M3 16h18v2H3z" /><circle cx="7.5" cy="18.5" r="1.5" /><circle cx="16.5" cy="18.5" r="1.5" /><path d="M5.5 12h13M10 4h4v3h-4z" />
+        }
         @case ('moto') {
           <circle cx="5.5" cy="17" r="3" /><circle cx="18.5" cy="17" r="3" /><path d="M5.5 17h5l3-6h3l2 6M13.5 11 12 7h3M9 11h4" />
         }

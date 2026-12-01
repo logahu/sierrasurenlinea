@@ -144,7 +144,7 @@ const CONSEJOS: Record<string, string[]> = {
 
 /** Arma la guía de un negocio según cómo se pide en él. */
 export function guiaDe(
-  n: Pick<Negocio, 'slug' | 'nombre' | 'tipo' | 'modoPedido' | 'colorPrimario' | 'soloMayoresEdad' | 'agendaActiva'>,
+  n: Pick<Negocio, 'slug' | 'nombre' | 'tipo' | 'modoPedido' | 'colorPrimario' | 'soloMayoresEdad' | 'agendaActiva'> & { giro?: Negocio['giro'] },
 ): Guia {
   const base = { slug: n.slug, nombre: n.nombre, color: n.colorPrimario, consejos: CONSEJOS[n.slug] ?? [] };
   if (n.slug === 'tianguis') {
@@ -160,6 +160,18 @@ export function guiaDe(
       consejos: [
         'Revisa el artículo en persona, reúnete en un lugar público y no des anticipos a desconocidos.',
         'Si un anuncio te parece sospechoso, usa "Reportar este anuncio" en su ficha.',
+      ],
+    };
+  }
+  if (n.giro?.slug === 'transporte') {
+    return {
+      ...base,
+      resumen: 'Pide tu taxi por WhatsApp o por teléfono; la base te confirma la unidad y el tiempo de llegada.',
+      pasos: [
+        { titulo: 'Escribe dónde te recogemos', detalle: 'Tu colonia o dirección y, si quieres, una referencia (portón, tienda, esquina).' },
+        { titulo: 'Escribe a dónde vas', detalle: 'Si eliges tu destino de la lista de colonias, verás el precio aproximado según la zona.' },
+        { titulo: 'Ahora o a una hora', detalle: 'Pide para este momento o escribe el día y la hora para programarlo.' },
+        { titulo: 'Envía por WhatsApp o llama', detalle: 'Se abre WhatsApp con tu pedido ya escrito; la base te contesta con la unidad que va por ti.' },
       ],
     };
   }

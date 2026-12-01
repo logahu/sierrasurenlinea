@@ -1,3 +1,4 @@
+import { esTaxi } from '../catalogo/taxi';
 import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -87,7 +88,7 @@ export class ResumenNegocio {
     return n ? pasosDe(n) : [];
   });
   protected readonly listos = computed(() => this.pasos().filter((p) => p.listo).length);
-  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo));
+  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value())));
 
   protected puede(p: PasoConfiguracion): boolean {
     return !p.soloDueno || this.sesion.esDueno();
