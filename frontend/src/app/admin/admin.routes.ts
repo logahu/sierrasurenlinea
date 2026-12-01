@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { aSuInicio, conAgenda, conSesion, sinEmpleado, sinRepartidor, soloDueno, conTianguis } from './autorizacion';
+import { aSuInicio, conAgenda, conSesion, sinEmpleado, sinRepartidor, soloDueno, conTianguis, conSitioTaxi, conChofer } from './autorizacion';
 
 /** Panel de administración: /admin. Se carga aparte, solo cuando alguien entra. */
 export const ADMIN_ROUTES: Routes = [
@@ -28,6 +28,18 @@ export const ADMIN_ROUTES: Routes = [
             title: 'Pedidos · Panel',
             canActivate: [sinEmpleado],
             loadComponent: () => import('./pedidos-page').then((m) => m.PedidosPage),
+          },
+          {
+            path: 'negocios/:slug/taxis',
+            title: 'Sitio de taxis · Panel',
+            canActivate: [conSitioTaxi],
+            loadComponent: () => import('./taxis-page').then((m) => m.TaxisPage),
+          },
+          {
+            path: 'mi-turno',
+            title: 'Mi turno · Panel',
+            canActivate: [conChofer],
+            loadComponent: () => import('./mi-turno-page').then((m) => m.MiTurnoPage),
           },
           {
             path: 'cuenta',

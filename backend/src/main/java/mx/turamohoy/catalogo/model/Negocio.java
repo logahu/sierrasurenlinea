@@ -177,6 +177,11 @@ public class Negocio extends PanacheEntityBase {
         };
     }
 
+    /** Sitio de taxis (giro Transporte). */
+    public boolean esTaxi() {
+        return giro != null && "transporte".equals(giro.slug);
+    }
+
     public static Optional<Negocio> porSlug(String slug) {
         return find("slug", slug).firstResultOptional();
     }

@@ -19,7 +19,8 @@ const MAX_ADMINISTRADORES = 2;
 
 /** Texto del rol para mostrar (el valor interno del administrador sigue siendo DUENO). */
 export function nombreDelRol(rol: Rol): string {
-  return rol === 'DUENO' ? 'Administrador' : rol === 'REPARTIDOR' ? 'Repartidor' : rol === 'EMPLEADO' ? 'Empleado' : 'Encargado';
+  return rol === 'DUENO' ? 'Administrador' : rol === 'REPARTIDOR' ? 'Repartidor' : rol === 'EMPLEADO' ? 'Empleado'
+    : rol === 'BASE' ? 'Base' : rol === 'CHOFER' ? 'Chofer' : 'Encargado';
 }
 
 /** El valor de la dirección si es uno de los permitidos; si no, el de por omisión. */
@@ -170,6 +171,8 @@ function elegir<T extends string>(valor: string | undefined, permitidos: readonl
               <option value="ENCARGADO">Encargado (administra su negocio y atiende sus pedidos)</option>
               <option value="REPARTIDOR">Repartidor (recibe y entrega pedidos)</option>
               <option value="EMPLEADO">Empleado (atiende citas; solo ve su agenda)</option>
+              <option value="BASE">Base de un sitio de taxis (pasa lista, unidades y choferes)</option>
+              <option value="CHOFER">Chofer de un sitio de taxis (ve su turno y su unidad)</option>
               <option value="DUENO" [disabled]="!hayCupoAdmin()">
                 Administrador (todo el sitio){{ hayCupoAdmin() ? '' : ' — ya hay ' + maxAdmin }}
               </option>
@@ -187,7 +190,7 @@ function elegir<T extends string>(valor: string | undefined, permitidos: readonl
                   } @else {
                     <option value="" disabled>Elige…</option>
                   }
-                  @for (n of (rolNuevo() === 'ENCARGADO' ? libres() : listaNegocios()); track n.slug) {
+                  @for (n of (rolNuevo() === 'ENCARGADO' ? libres() : rolNuevo() === 'BASE' || rolNuevo() === 'CHOFER' ? sitiosTaxi() : listaNegocios()); track n.slug) {
                     <option [value]="n.slug">{{ n.nombre }}</option>
                   }
                 </select>
@@ -426,6 +429,8 @@ export class UsuariosPage {
     { valor: 'ENCARGADO', texto: 'Encargados' },
     { valor: 'REPARTIDOR', texto: 'Repartidores' },
     { valor: 'EMPLEADO', texto: 'Empleados' },
+    { valor: 'BASE', texto: 'Base (taxis)' },
+    { valor: 'CHOFER', texto: 'Choferes (taxis)' },
   ];
   protected readonly grupos: { valor: FiltrosClientes['grupo']; texto: string }[] = [
     { valor: '', texto: 'Todos' },
@@ -440,7 +445,7 @@ export class UsuariosPage {
 
   protected readonly fe = computed<FiltrosEquipo>(() => ({
     q: this.texto(),
-    rol: elegir(this.rolFiltro(), ['DUENO', 'ENCARGADO', 'REPARTIDOR', 'EMPLEADO'] as const, EQUIPO_POR_OMISION.rol),
+    rol: elegir(this.rolFiltro(), ['DUENO', 'ENCARGADO', 'REPARTIDOR', 'EMPLEADO', 'BASE', 'CHOFER'] as const, EQUIPO_POR_OMISION.rol),
     negocio: this.negocio() ?? '',
     estado: elegir(this.estado(), ['sin-acceso', 'bloqueados', 'todos'] as const, EQUIPO_POR_OMISION.estado),
     prueba: elegir(this.prueba(), ['mostrar', 'solo'] as const, EQUIPO_POR_OMISION.prueba),
@@ -458,6 +463,7 @@ export class UsuariosPage {
   /** value() lanza un error si la carga falló. */
   protected readonly listaUsuarios = computed(() => (this.usuarios.hasValue() ? this.usuarios.value() : []));
   protected readonly listaNegocios = computed(() => (this.negocios.hasValue() ? this.negocios.value() : []));
+  protected readonly sitiosTaxi = computed(() => this.listaNegocios().filter((n) => n.giro === 'transporte'));
   protected readonly equipo = computed(() => filtrarEquipo(this.listaUsuarios(), this.fe()));
   protected readonly hayFiltrosEquipo = computed(() => {
     const f = this.fe();

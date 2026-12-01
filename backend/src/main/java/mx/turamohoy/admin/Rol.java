@@ -10,6 +10,10 @@ public final class Rol {
     public static final String REPARTIDOR = "REPARTIDOR";
     /** Atiende citas de su negocio (estilista, barbero…). Solo ve su agenda. Lo da de alta el encargado. */
     public static final String EMPLEADO = "EMPLEADO";
+    /** Sitio de taxis: pasa lista y despacha; edita unidades y choferes de su sitio. Puede haber varios. */
+    public static final String BASE = "BASE";
+    /** Sitio de taxis: maneja una unidad; solo ve su turno. */
+    public static final String CHOFER = "CHOFER";
 
     private Rol() {
     }

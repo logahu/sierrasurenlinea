@@ -12,6 +12,7 @@ export function esPeticionDelPanel(metodo: string, url: string): boolean {
   const ruta = url.slice(api.length).split('?')[0];
   return (
     ruta.startsWith('/admin/') ||
+    ruta.startsWith('/chofer/') ||
     ruta === '/auth/yo' ||
     ruta === '/auth/contrasena' ||
     (metodo === 'GET' && ruta === '/visitas')
@@ -53,13 +54,31 @@ export const conSesion: CanActivateFn = (_route, state) => {
 export const sinRepartidor: CanActivateFn = () => {
   const sesion = inject(SesionService);
   if (sesion.esRepartidor()) return inject(Router).createUrlTree(['/admin/pedidos']);
+  if (sesion.esBase() || sesion.esChofer()) return inject(Router).parseUrl(sesion.inicio());
   if (sesion.esEmpleado()) return inject(Router).createUrlTree(['/admin/agenda']);
   return true;
 };
 
 /** Pedidos: no para empleados (sus citas están en Mi agenda). */
-export const sinEmpleado: CanActivateFn = () =>
-  inject(SesionService).esEmpleado() ? inject(Router).createUrlTree(['/admin/agenda']) : true;
+export const sinEmpleado: CanActivateFn = () => {
+  const sesion = inject(SesionService);
+  if (sesion.esEmpleado()) return inject(Router).createUrlTree(['/admin/agenda']);
+  if (sesion.esBase() || sesion.esChofer()) return inject(Router).parseUrl(sesion.inicio());
+  return true;
+};
+
+/** Panel del sitio de taxis: administrador, presidente (encargado) y base; el chofer, a su turno. */
+export const conSitioTaxi: CanActivateFn = () => {
+  const sesion = inject(SesionService);
+  if (sesion.esDueno() || sesion.veSitioTaxi()) return true;
+  return inject(Router).parseUrl(sesion.inicio());
+};
+
+/** Mi turno: solo choferes. */
+export const conChofer: CanActivateFn = () => {
+  const sesion = inject(SesionService);
+  return sesion.esChofer() ? true : inject(Router).parseUrl(sesion.inicio());
+};
 
 /** Agenda: no para repartidores ni para encargados de negocios sin citas. */
 export const conAgenda: CanActivateFn = () => {

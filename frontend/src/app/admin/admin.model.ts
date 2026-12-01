@@ -1,6 +1,7 @@
 import { TipoNegocio } from '../catalogo/catalogo.model';
 
-export type Rol = 'DUENO' | 'ENCARGADO' | 'REPARTIDOR' | 'EMPLEADO';
+/** BASE y CHOFER: solo en los sitios de taxis (el presidente del sitio es su ENCARGADO). */
+export type Rol = 'DUENO' | 'ENCARGADO' | 'REPARTIDOR' | 'EMPLEADO' | 'BASE' | 'CHOFER';
 
 export interface Usuario {
   id: number;
@@ -26,6 +27,8 @@ export interface Usuario {
   negocioConAgenda?: boolean;
   /** «avatar:flor», URL de su foto o null (iniciales). */
   avatar?: string | null;
+  /** Su negocio es un sitio de taxis. */
+  negocioTaxi?: boolean;
 }
 
 /** «Mi equipo» de un negocio: sus empleados y su encargado. */

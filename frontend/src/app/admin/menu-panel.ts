@@ -25,6 +25,8 @@ export interface QuienEntra {
   negocioSlug?: string | null;
   veAgenda: boolean;
   veTianguis: boolean;
+  /** Base o presidente de un sitio de taxis. */
+  veSitioTaxi?: boolean;
 }
 
 /**
@@ -35,12 +37,15 @@ export function menuDe(q: QuienEntra): GrupoMenu[] {
   const dueno = q.rol === 'DUENO';
   const encargado = q.rol === 'ENCARGADO';
   const empleado = q.rol === 'EMPLEADO';
+  const taxis = q.rol === 'BASE' || q.rol === 'CHOFER';
   const grupos: GrupoMenu[] = [
     {
       titulo: 'Día a día',
       opciones: [
         ...(dueno || encargado ? [{ texto: 'Inicio', ruta: '/admin', exacta: true, icono: 'casa', principal: true }] : []),
-        ...(!empleado ? [{ texto: 'Pedidos', ruta: '/admin/pedidos', contador: 'pedidos' as const, icono: 'pedidos', principal: true }] : []),
+        ...(q.rol === 'CHOFER' ? [{ texto: 'Mi turno', ruta: '/admin/mi-turno', icono: 'casa', principal: true }] : []),
+        ...(q.veSitioTaxi && q.negocioSlug ? [{ texto: 'Mi sitio', ruta: `/admin/negocios/${q.negocioSlug}/taxis`, icono: 'personas', principal: true }] : []),
+        ...(!empleado && !taxis ? [{ texto: 'Pedidos', ruta: '/admin/pedidos', contador: 'pedidos' as const, icono: 'pedidos', principal: true }] : []),
         ...(q.veAgenda ? [{ texto: empleado ? 'Mi agenda' : 'Agenda', ruta: '/admin/agenda', icono: 'agenda', principal: true }] : []),
         ...(q.veTianguis ? [{ texto: 'Tianguis', ruta: '/admin/tianguis', contador: 'tianguis' as const, icono: 'tianguis' }] : []),
       ],

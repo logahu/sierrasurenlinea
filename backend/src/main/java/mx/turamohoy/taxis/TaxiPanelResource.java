@@ -1,0 +1,487 @@
+package mx.turamohoy.taxis;
+
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response.Status;
+import mx.turamohoy.admin.Contrasenas;
+import mx.turamohoy.admin.Errores;
+import mx.turamohoy.admin.Rol;
+import mx.turamohoy.admin.SesionActual;
+import mx.turamohoy.admin.Usuario;
+import mx.turamohoy.agenda.Agenda;
+import mx.turamohoy.catalogo.model.Negocio;
+import mx.turamohoy.clientes.Cliente;
+import mx.turamohoy.historial.Bitacora;
+
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Panel de un sitio de taxis: turno, unidades, choferes y «chofer del día» (quién maneja cada unidad hoy).
+ * Lo usan el administrador, el presidente del sitio (su encargado) y la base. Todo cambio queda en la
+ * bitácora con el antes y el después.
+ */
+@Path("/api/admin/negocios/{slug}/taxis")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+@RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.BASE})
+public class TaxiPanelResource {
+
+    static final String UNIDAD = "UNIDAD";
+    static final String CHOFER = "CHOFER";
+    static final String CHOFER_DIA = "CHOFER_DIA";
+    static final String TURNO = "TURNO";
+
+    private static final SecureRandom AZAR = new SecureRandom();
+    private static final String LETRAS = "abcdefghjkmnpqrstuvwxyz23456789";
+
+    @Inject
+    SesionActual sesion;
+
+    // ------------------------------------------------------------------ DTO
+
+    public record Resumen(String slug, String nombre, String color, String turnoInicio, String turnoFin,
+                          LocalDate hoy, boolean enTurno, boolean esPresidente, long unidades, long choferes,
+                          long conChoferHoy, List<UnidadHoy> unidadesHoy) {
+    }
+
+    public record ChoferBreve(Long id, String nombre, String telefono) {
+        static ChoferBreve de(Usuario u) {
+            return u == null ? null : new ChoferBreve(u.id, u.nombre, u.telefono);
+        }
+    }
+
+    public record UnidadDto(Long id, String numero, String placas, String modelo, String color, boolean activa,
+                            ChoferBreve titular) {
+        static UnidadDto de(TaxiUnidad u) {
+            return new UnidadDto(u.id, u.numero, u.placas, u.modelo, u.color, u.activa, ChoferBreve.de(u.titular));
+        }
+    }
+
+    /** Una unidad hoy: el chofer asignado o, si nadie lo ha confirmado, el titular sugerido. */
+    public record UnidadHoy(UnidadDto unidad, ChoferBreve chofer, boolean confirmado, String asignadoPor,
+                            Instant actualizado) {
+    }
+
+    public record ChoferDto(Long id, String nombre, String telefono, boolean activo, String licencia,
+                            LocalDate licenciaVence, boolean licenciaVencida, String notas, String unidadTitular,
+                            String unidadHoy, boolean dePrueba) {
+    }
+
+    public record EdicionTurno(
+            @NotBlank @Pattern(regexp = "\\d{2}:\\d{2}", message = "Hora como 06:00.") String inicio,
+            @NotBlank @Pattern(regexp = "\\d{2}:\\d{2}", message = "Hora como 22:00.") String fin) {
+    }
+
+    public record EdicionUnidad(
+            @NotBlank(message = "Escribe el número económico.") @Size(max = 10, message = "Máximo 10 caracteres.") String numero,
+            @Size(max = 12, message = "Máximo 12 caracteres.") String placas,
+            @Size(max = 60) String modelo,
+            @Size(max = 30) String color,
+            Long titularId,
+            boolean activa) {
+    }
+
+    public record EdicionChofer(
+            @NotBlank(message = "Escribe el nombre.") @Size(max = 80) String nombre,
+            @NotBlank(message = "Escribe el teléfono.") String telefono,
+            @Size(max = 30) String licencia,
+            LocalDate licenciaVence,
+            @Size(max = 300) String notas,
+            Boolean activo) {
+    }
+
+    /** Alta de chofer: la contraseña solo se ve en esta respuesta. */
+    public record ChoferNuevo(ChoferDto chofer, String contrasena) {
+    }
+
+    public record AsignacionHoy(Long choferId) {
+    }
+
+    // ------------------------------------------------------------------ Acceso
+
+    /** El sitio, si existe, es de taxis y quien entra es el administrador, su presidente o su base. */
+    Negocio sitio(String slug) {
+        Negocio n = Negocio.porSlug(slug).orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe el sitio " + slug + "."));
+        if (!n.esTaxi()) {
+            throw Errores.de(Status.NOT_FOUND, n.nombre + " no es un sitio de taxis.");
+        }
+        Usuario u = sesion.usuario();
+        boolean suyo = u.negocio != null && u.negocio.id.equals(n.id);
+        if (!u.esDueno() && !(suyo && (Rol.ENCARGADO.equals(u.rol) || Rol.BASE.equals(u.rol)))) {
+            throw Errores.de(Status.FORBIDDEN, "Solo puedes ver tu sitio.");
+        }
+        return n;
+    }
+
+    static LocalDate hoy() {
+        return LocalDate.now(Agenda.ZONA);
+    }
+
+    // ------------------------------------------------------------------ Resumen y turno
+
+    @GET
+    @Transactional
+    public Resumen resumen(@PathParam("slug") String slug) {
+        Negocio n = sitio(slug);
+        TaxiSitio t = TaxiSitio.de(n);
+        List<UnidadHoy> hoy = unidadesHoy(n);
+        LocalTime ahora = LocalTime.now(Agenda.ZONA);
+        boolean enTurno = !ahora.isBefore(t.turnoInicio) && ahora.isBefore(t.turnoFin);
+        Usuario u = sesion.usuario();
+        return new Resumen(n.slug, n.nombre, n.colorPrimario, t.turnoInicio.toString(), t.turnoFin.toString(), hoy(),
+                enTurno, u.esDueno() || Rol.ENCARGADO.equals(u.rol),
+                TaxiUnidad.count("negocio = ?1 and activa = true", n),
+                Usuario.count("negocio = ?1 and rol = ?2 and activo = true", n, Rol.CHOFER),
+                hoy.stream().filter(UnidadHoy::confirmado).count(), hoy);
+    }
+
+    /** El turno lo cambian el administrador y el presidente; la base no. */
+    @PUT
+    @Path("/turno")
+    @Transactional
+    public Resumen turno(@PathParam("slug") String slug, @Valid @NotNull EdicionTurno e) {
+        Negocio n = sitio(slug);
+        Usuario u = sesion.usuario();
+        if (Rol.BASE.equals(u.rol)) {
+            throw Errores.de(Status.FORBIDDEN, "El turno lo cambia el presidente del sitio.");
+        }
+        LocalTime inicio, fin;
+        try {
+            inicio = LocalTime.parse(e.inicio());
+            fin = LocalTime.parse(e.fin());
+        } catch (Exception ex) {
+            throw Errores.de(Status.BAD_REQUEST, "Escribe las horas como 06:00 y 22:00.");
+        }
+        if (!fin.isAfter(inicio)) {
+            throw Errores.de(Status.BAD_REQUEST, "El turno debe terminar después de empezar.");
+        }
+        TaxiSitio t = TaxiSitio.de(n);
+        String antes = t.turnoInicio + "–" + t.turnoFin;
+        t.turnoInicio = inicio;
+        t.turnoFin = fin;
+        t.actualizado = Instant.now();
+        Bitacora.anotar(u, n, TURNO, n.id, "Cambió el turno del sitio", antes + " → " + inicio + "–" + fin);
+        return resumen(slug);
+    }
+
+    // ------------------------------------------------------------------ Unidades
+
+    @GET
+    @Path("/unidades")
+    @Transactional
+    public List<UnidadDto> unidades(@PathParam("slug") String slug) {
+        Negocio n = sitio(slug);
+        return TaxiUnidad.<TaxiUnidad>list("negocio = ?1", n).stream()
+                .sorted(TaxiPanelResource::porNumero).map(UnidadDto::de).toList();
+    }
+
+    @POST
+    @Path("/unidades")
+    @Transactional
+    public Response crearUnidad(@PathParam("slug") String slug, @Valid @NotNull EdicionUnidad e) {
+        Negocio n = sitio(slug);
+        TaxiUnidad u = new TaxiUnidad();
+        u.negocio = n;
+        aplicar(n, u, e);
+        u.persist();
+        Bitacora.anotar(sesion.usuario(), n, UNIDAD, u.id, "Dio de alta la " + u.etiqueta(), describir(u));
+        return Response.status(Status.CREATED).entity(UnidadDto.de(u)).build();
+    }
+
+    @PUT
+    @Path("/unidades/{id}")
+    @Transactional
+    public UnidadDto editarUnidad(@PathParam("slug") String slug, @PathParam("id") Long id,
+                                  @Valid @NotNull EdicionUnidad e) {
+        Negocio n = sitio(slug);
+        TaxiUnidad u = unidad(n, id);
+        String antes = describir(u);
+        aplicar(n, u, e);
+        String despues = describir(u);
+        if (!antes.equals(despues)) {
+            Bitacora.anotar(sesion.usuario(), n, UNIDAD, u.id, "Editó la " + u.etiqueta(), antes + " → " + despues);
+        }
+        return UnidadDto.de(u);
+    }
+
+    private void aplicar(Negocio n, TaxiUnidad u, EdicionUnidad e) {
+        String numero = e.numero().trim().toUpperCase();
+        TaxiUnidad.<TaxiUnidad>find("negocio = ?1 and numero = ?2", n, numero).firstResultOptional()
+                .filter(otra -> !otra.id.equals(u.id))
+                .ifPresent(otra -> {
+                    throw Errores.de(Status.CONFLICT, "Ya existe la unidad " + numero + ".");
+                });
+        u.numero = numero;
+        u.placas = limpio(e.placas() == null ? null : e.placas().toUpperCase());
+        u.modelo = limpio(e.modelo());
+        u.color = limpio(e.color());
+        u.titular = e.titularId() == null ? null : chofer(n, e.titularId());
+        u.activa = e.activa();
+    }
+
+    private static String describir(TaxiUnidad u) {
+        List<String> p = new ArrayList<>();
+        p.add("número " + u.numero);
+        if (u.placas != null) p.add("placas " + u.placas);
+        if (u.modelo != null) p.add(u.modelo);
+        if (u.color != null) p.add(u.color);
+        p.add("titular " + (u.titular == null ? "sin asignar" : u.titular.nombre));
+        if (!u.activa) p.add("fuera de servicio");
+        return String.join(", ", p);
+    }
+
+    private static TaxiUnidad unidad(Negocio n, Long id) {
+        TaxiUnidad u = TaxiUnidad.findById(id);
+        if (u == null || !u.negocio.id.equals(n.id)) {
+            throw Errores.de(Status.NOT_FOUND, "No existe esa unidad.");
+        }
+        return u;
+    }
+
+    private static int porNumero(TaxiUnidad a, TaxiUnidad b) {
+        try {
+            return Integer.compare(Integer.parseInt(a.numero), Integer.parseInt(b.numero));
+        } catch (NumberFormatException e) {
+            return a.numero.compareTo(b.numero);
+        }
+    }
+
+    // ------------------------------------------------------------------ Choferes
+
+    @GET
+    @Path("/choferes")
+    @Transactional
+    public List<ChoferDto> choferes(@PathParam("slug") String slug) {
+        Negocio n = sitio(slug);
+        return Usuario.<Usuario>list("negocio = ?1 and rol = ?2 order by activo desc, nombre", n, Rol.CHOFER)
+                .stream().map(u -> choferDto(n, u)).toList();
+    }
+
+    /** Alta de chofer: crea su cuenta (entra con su teléfono) y su ficha. */
+    @POST
+    @Path("/choferes")
+    @Transactional
+    public Response crearChofer(@PathParam("slug") String slug, @Valid @NotNull EdicionChofer e) {
+        Negocio n = sitio(slug);
+        Usuario u = new Usuario();
+        u.telefono = telefonoLibre(e.telefono(), null);
+        u.nombre = e.nombre().trim();
+        u.rol = Rol.CHOFER;
+        u.negocio = n;
+        String contrasena = contrasenaNueva();
+        u.contrasenaHash = Contrasenas.cifrar(contrasena);
+        u.persist();
+        TaxiChofer f = TaxiChofer.de(u);
+        aplicar(f, e);
+        Bitacora.anotar(sesion.usuario(), n, CHOFER, u.id, "Dio de alta al chofer " + u.nombre, describir(u, f));
+        return Response.status(Status.CREATED).entity(new ChoferNuevo(choferDto(n, u), contrasena)).build();
+    }
+
+    @PUT
+    @Path("/choferes/{id}")
+    @Transactional
+    public ChoferDto editarChofer(@PathParam("slug") String slug, @PathParam("id") Long id,
+                                  @Valid @NotNull EdicionChofer e) {
+        Negocio n = sitio(slug);
+        Usuario u = chofer(n, id);
+        TaxiChofer f = TaxiChofer.de(u);
+        String antes = describir(u, f);
+        u.nombre = e.nombre().trim();
+        u.telefono = telefonoLibre(e.telefono(), u);
+        if (e.activo() != null) {
+            u.activo = e.activo();
+        }
+        aplicar(f, e);
+        String despues = describir(u, f);
+        if (!antes.equals(despues)) {
+            Bitacora.anotar(sesion.usuario(), n, CHOFER, u.id, "Editó al chofer " + u.nombre, antes + " → " + despues);
+        }
+        return choferDto(n, u);
+    }
+
+    /** Contraseña nueva para el chofer (la olvidó): solo se ve en esta respuesta. */
+    @POST
+    @Path("/choferes/{id}/contrasena")
+    @Transactional
+    public ChoferNuevo contrasena(@PathParam("slug") String slug, @PathParam("id") Long id) {
+        Negocio n = sitio(slug);
+        Usuario u = chofer(n, id);
+        String contrasena = contrasenaNueva();
+        u.contrasenaHash = Contrasenas.cifrar(contrasena);
+        u.intentosFallidos = 0;
+        u.bloqueadoHasta = null;
+        Bitacora.anotar(sesion.usuario(), n, CHOFER, u.id, "Le dio contraseña nueva al chofer " + u.nombre, null);
+        return new ChoferNuevo(choferDto(n, u), contrasena);
+    }
+
+    private static void aplicar(TaxiChofer f, EdicionChofer e) {
+        f.licencia = limpio(e.licencia() == null ? null : e.licencia().toUpperCase());
+        f.licenciaVence = e.licenciaVence();
+        f.notas = limpio(e.notas());
+        f.actualizado = Instant.now();
+    }
+
+    private static String describir(Usuario u, TaxiChofer f) {
+        List<String> p = new ArrayList<>();
+        p.add(u.nombre);
+        p.add("tel. " + u.telefono);
+        p.add("licencia " + (f.licencia == null ? "sin capturar" : f.licencia)
+                + (f.licenciaVence == null ? "" : " vence " + f.licenciaVence));
+        if (f.notas != null) p.add("notas: " + f.notas);
+        if (!u.activo) p.add("sin acceso");
+        return String.join(", ", p);
+    }
+
+    private ChoferDto choferDto(Negocio n, Usuario u) {
+        TaxiChofer f = TaxiChofer.<TaxiChofer>findByIdOptional(u.id).orElse(null);
+        String titular = TaxiUnidad.<TaxiUnidad>find("negocio = ?1 and titular = ?2", n, u).firstResultOptional()
+                .map(x -> x.numero).orElse(null);
+        String delDia = ChoferDia.<ChoferDia>find("chofer = ?1 and llave.fecha = ?2", u, hoy()).firstResultOptional()
+                .map(x -> x.unidad.numero).orElse(null);
+        LocalDate vence = f == null ? null : f.licenciaVence;
+        return new ChoferDto(u.id, u.nombre, u.telefono, u.activo, f == null ? null : f.licencia, vence,
+                vence != null && vence.isBefore(hoy()), f == null ? null : f.notas, titular, delDia, u.dePrueba);
+    }
+
+    private static Usuario chofer(Negocio n, Long id) {
+        Usuario u = Usuario.findById(id);
+        if (u == null || !Rol.CHOFER.equals(u.rol) || u.negocio == null || !u.negocio.id.equals(n.id)) {
+            throw Errores.de(Status.NOT_FOUND, "No existe ese chofer en el sitio.");
+        }
+        return u;
+    }
+
+    // ------------------------------------------------------------------ Chofer del día
+
+    @GET
+    @Path("/hoy")
+    @Transactional
+    public List<UnidadHoy> hoy(@PathParam("slug") String slug) {
+        return unidadesHoy(sitio(slug));
+    }
+
+    /** Asigna (o quita, con choferId vacío) quién maneja la unidad hoy. */
+    @PUT
+    @Path("/hoy/{unidadId}")
+    @Transactional
+    public List<UnidadHoy> asignar(@PathParam("slug") String slug, @PathParam("unidadId") Long unidadId,
+                                   @NotNull AsignacionHoy a) {
+        Negocio n = sitio(slug);
+        TaxiUnidad unidad = unidad(n, unidadId);
+        LocalDate hoy = hoy();
+        Usuario quien = sesion.usuario();
+        ChoferDia actual = ChoferDia.findById(new ChoferDia.Llave(unidad.id, hoy));
+        String antes = actual == null ? "nadie" : actual.chofer.nombre;
+        if (a.choferId() == null) {
+            if (actual != null) {
+                actual.delete();
+                Bitacora.anotar(quien, n, CHOFER_DIA, unidad.id, "Dejó sin chofer la " + unidad.etiqueta() + " hoy",
+                        antes + " → nadie");
+            }
+            return unidadesHoy(n);
+        }
+        if (!unidad.activa) {
+            throw Errores.de(Status.CONFLICT, "La " + unidad.etiqueta() + " está fuera de servicio.");
+        }
+        Usuario chofer = chofer(n, a.choferId());
+        if (!chofer.activo) {
+            throw Errores.de(Status.CONFLICT, chofer.nombre + " no tiene acceso; actívalo primero.");
+        }
+        ChoferDia otra = ChoferDia.<ChoferDia>find("chofer = ?1 and llave.fecha = ?2", chofer, hoy).firstResultOptional()
+                .orElse(null);
+        if (otra != null && !otra.unidad.id.equals(unidad.id)) {
+            throw Errores.de(Status.CONFLICT, chofer.nombre + " ya maneja hoy la unidad " + otra.unidad.numero
+                    + ". Quítalo de esa unidad primero.");
+        }
+        if (actual == null) {
+            actual = new ChoferDia();
+            actual.llave = new ChoferDia.Llave(unidad.id, hoy);
+            actual.unidad = unidad;
+        } else if (actual.chofer.id.equals(chofer.id)) {
+            return unidadesHoy(n);
+        }
+        actual.chofer = chofer;
+        actual.asignadoPor = quien;
+        actual.actualizado = Instant.now();
+        actual.persist();
+        boolean titular = unidad.titular != null && unidad.titular.id.equals(chofer.id);
+        Bitacora.anotar(quien, n, CHOFER_DIA, unidad.id,
+                "Hoy la " + unidad.etiqueta() + " la maneja " + chofer.nombre,
+                antes + " → " + chofer.nombre + (titular ? " (titular)"
+                        : unidad.titular == null ? "" : " (suplente de " + unidad.titular.nombre + ")"));
+        return unidadesHoy(n);
+    }
+
+    static List<UnidadHoy> unidadesHoy(Negocio n) {
+        LocalDate hoy = hoy();
+        Map<Long, ChoferDia> asignadas = ChoferDia.<ChoferDia>list("unidad.negocio = ?1 and llave.fecha = ?2", n, hoy)
+                .stream().collect(Collectors.toMap(c -> c.unidad.id, Function.identity()));
+        return TaxiUnidad.<TaxiUnidad>list("negocio = ?1 and activa = true", n).stream()
+                .sorted(TaxiPanelResource::porNumero)
+                .map(u -> {
+                    ChoferDia c = asignadas.get(u.id);
+                    if (c != null) {
+                        return new UnidadHoy(UnidadDto.de(u), ChoferBreve.de(c.chofer), true,
+                                c.asignadoPor == null ? null : c.asignadoPor.nombre, c.actualizado);
+                    }
+                    Usuario sugerido = u.titular != null && u.titular.activo ? u.titular : null;
+                    return new UnidadHoy(UnidadDto.de(u), ChoferBreve.de(sugerido), false, null, null);
+                })
+                .toList();
+    }
+
+    // ------------------------------------------------------------------ Utilidades
+
+    private static String limpio(String s) {
+        if (s == null) return null;
+        String t = s.trim();
+        return t.isEmpty() ? null : t;
+    }
+
+    static String telefonoLibre(String telefono, Usuario excepto) {
+        String t = Cliente.normalizarTelefono(telefono);
+        if (t == null) {
+            throw Errores.de(Status.BAD_REQUEST, "El teléfono debe tener 10 dígitos.");
+        }
+        Usuario.<Usuario>find("telefono", t).firstResultOptional()
+                .filter(otro -> excepto == null || !Objects.equals(otro.id, excepto.id))
+                .ifPresent(otro -> {
+                    throw Errores.de(Status.CONFLICT, "El teléfono " + t + " ya es de " + otro.nombre + ".");
+                });
+        return t;
+    }
+
+    /** 12 letras en tres grupos («abcd-efgh-jkmn»): fácil de dictar por teléfono. */
+    static String contrasenaNueva() {
+        StringBuilder sb = new StringBuilder(14);
+        for (int i = 0; i < 12; i++) {
+            if (i > 0 && i % 4 == 0) sb.append('-');
+            sb.append(LETRAS.charAt(AZAR.nextInt(LETRAS.length())));
+        }
+        return sb.toString();
+    }
+}

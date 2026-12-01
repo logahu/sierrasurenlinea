@@ -12,7 +12,7 @@ import { acentoLegible } from '../color';
 /** Sección del negocio que está abierta. */
 export type SeccionNegocio =
   | 'resumen' | 'catalogo' | 'lista' | 'comida' | 'categorias' | 'fotos' | 'equipo'
-  | 'identidad' | 'contacto' | 'google' | 'datos' | 'cobros' | 'cobros-config' | 'lealtad';
+  | 'identidad' | 'contacto' | 'google' | 'datos' | 'cobros' | 'cobros-config' | 'lealtad' | 'taxis';
 
 interface Enlace {
   texto: string;
@@ -62,6 +62,12 @@ export function seccionesDe(
           ]
         : [],
     },
+    ...(taxi
+      ? [{
+          titulo: 'Sitio de taxis',
+          enlaces: [{ texto: 'Unidades, choferes y chofer del día', ruta: ['taxis'], seccion: 'taxis' as const }],
+        }]
+      : []),
     {
       // Programa de lealtad: cualquier negocio lo puede activar o apagar.
       titulo: 'Clientes',

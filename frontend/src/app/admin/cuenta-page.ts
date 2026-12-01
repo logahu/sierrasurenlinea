@@ -18,6 +18,8 @@ export function puestoDe(u: Pick<Usuario, 'rol' | 'negocioNombre'>): string {
     case 'ENCARGADO': return 'Encargado' + de;
     case 'EMPLEADO': return 'Equipo' + de;
     case 'REPARTIDOR': return u.negocioNombre ? 'Repartidor' + de : 'Repartidor general';
+    case 'BASE': return 'Base' + de;
+    case 'CHOFER': return 'Chofer' + de;
   }
 }
 
