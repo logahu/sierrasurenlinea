@@ -19,6 +19,11 @@ export const routes: Routes = [
     loadComponent: () => import('./conocenos/conocenos-page').then((m) => m.ConocenosPage),
   },
   {
+    path: 'consultoria',
+    title: 'SSL Tech · Consultoría digital · Sierra Sur en Línea',
+    loadComponent: () => import('./consultoria/consultoria-page').then((m) => m.ConsultoriaPage),
+  },
+  {
     path: 'ayuda',
     title: 'Ayuda y preguntas frecuentes · Sierra Sur en Línea',
     loadComponent: () => import('./ayuda/ayuda-page').then((m) => m.AyudaPage),
