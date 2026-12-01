@@ -86,6 +86,16 @@ class TaxisPanelTest {
         otra.put("titularId", null);
         int u8 = como(base).body(otra).when().post(BASE + "/unidades").then().statusCode(201).extract().path("id");
 
+        // Un chofer solo es titular de una unidad: Juan ya lo es de la 7.
+        Map<String, Object> conJuan = new HashMap<>(otra);
+        conJuan.put("numero", "9");
+        conJuan.put("titularId", juan);
+        como(base).body(conJuan).when().post(BASE + "/unidades").then().statusCode(409);
+        conJuan.put("numero", "8");
+        como(base).body(conJuan).when().put(BASE + "/unidades/" + u8).then().statusCode(409);
+        // Guardar de nuevo la 7 con el mismo titular sí se puede.
+        como(base).body(unidad).when().put(BASE + "/unidades/" + u7).then().statusCode(200);
+
         // Sin confirmar, hoy se sugiere al titular.
         como(base).when().get(BASE + "/hoy").then().statusCode(200)
                 .body("find { it.unidad.id == " + u7 + " }.confirmado", equalTo(false))

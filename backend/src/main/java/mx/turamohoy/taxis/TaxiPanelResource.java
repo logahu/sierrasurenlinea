@@ -240,6 +240,15 @@ public class TaxiPanelResource {
         u.modelo = limpio(e.modelo());
         u.color = limpio(e.color());
         u.titular = e.titularId() == null ? null : chofer(n, e.titularId());
+        if (u.titular != null) {
+            TaxiUnidad.<TaxiUnidad>find("negocio = ?1 and titular = ?2", n, u.titular).list().stream()
+                    .filter(otra -> !otra.id.equals(u.id))
+                    .findFirst()
+                    .ifPresent(otra -> {
+                        throw Errores.de(Status.CONFLICT, u.titular.nombre + " ya es titular de la unidad "
+                                + otra.numero + ". Un chofer solo puede ser titular de una unidad.");
+                    });
+        }
         u.activa = e.activa();
     }
 

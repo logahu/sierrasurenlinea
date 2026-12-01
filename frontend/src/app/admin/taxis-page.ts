@@ -116,7 +116,10 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
               <label class="ancho">Chofer titular
                 <select (change)="campoU('titularId', $any($event.target).value ? +$any($event.target).value : null)">
                   <option value="" [selected]="!unidad().titularId">Sin asignar</option>
-                  @for (c of choferesActivos(); track c.id) { <option [value]="c.id" [selected]="c.id === unidad().titularId">{{ c.nombre }}</option> }
+                  @for (c of choferesActivos(); track c.id) {
+                    @let otra = titularDeOtra(c.id);
+                    <option [value]="c.id" [selected]="c.id === unidad().titularId" [disabled]="!!otra">{{ c.nombre }}{{ otra ? ' · ya es titular de la ' + otra : '' }}</option>
+                  }
                 </select>
               </label>
               <label class="en-linea"><input type="checkbox" [checked]="unidad().activa" (change)="campoU('activa', $any($event.target).checked)" /> En servicio</label>
@@ -281,6 +284,12 @@ export class TaxisPage {
         this.resumen.reload();
       },
     });
+  }
+
+  /** Número de la otra unidad de la que el chofer ya es titular (un chofer, una unidad). */
+  protected titularDeOtra(choferId: number): string | null {
+    const otra = (this.unidades.value() ?? []).find((u) => u.titular?.id === choferId && u.id !== this.unidadId());
+    return otra ? otra.numero : null;
   }
 
   protected campoU<K extends keyof EdicionUnidad>(k: K, v: EdicionUnidad[K]): void {
