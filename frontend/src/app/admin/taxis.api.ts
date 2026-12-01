@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { subirFotoPerfil } from '../compartido/foto-perfil';
+import type { EstadoViaje, ViajeTaxi } from '../catalogo/viaje';
 
 /** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o null. */
 export interface ChoferBreve { id: number; nombre: string; telefono: string; avatar: string | null }
@@ -37,7 +38,12 @@ export interface FilaLista {
   confirmado: boolean;
   dia: EstadoDia | null;
   acciones: TipoMovimiento[];
+  /** Folio del viaje que trae en curso. */
+  enViaje: string | null;
 }
+
+export interface ViajesSitio { activos: ViajeTaxi[]; deHoy: ViajeTaxi[] }
+export interface MisViajes { enCurso: ViajeTaxi | null; disponibles: ViajeTaxi[]; puedeTomar: boolean }
 
 export interface UnidadTaxi {
   id: number;
@@ -181,6 +187,38 @@ export class TaxisApi {
   }
   guardarFoto(slug: string, choferId: number, avatar: string | null): Observable<ChoferTaxi> {
     return this.http.put<ChoferTaxi>(this.url(slug, `/choferes/${choferId}/foto`), { avatar });
+  }
+  viajes(slug: string): Observable<ViajesSitio> {
+    return this.http.get<ViajesSitio>(this.url(slug, '/viajes'));
+  }
+  asignarViaje(slug: string, id: number, choferId: number): Observable<ViajesSitio> {
+    return this.http.put<ViajesSitio>(this.url(slug, `/viajes/${id}/chofer`), { choferId });
+  }
+  cancelarViaje(slug: string, id: number, motivo: string): Observable<ViajesSitio> {
+    return this.http.post<ViajesSitio>(this.url(slug, `/viajes/${id}/cancelar`), { motivo });
+  }
+  escribirViaje(slug: string, id: number, texto: string): Observable<ViajesSitio> {
+    return this.http.post<ViajesSitio>(this.url(slug, `/viajes/${id}/mensajes`), { texto });
+  }
+
+  // Chofer
+  misViajes(): Observable<MisViajes> {
+    return this.http.get<MisViajes>(`${environment.apiUrl}/chofer/viajes`);
+  }
+  tomar(id: number): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/tomar`, {});
+  }
+  avanzar(id: number, estado: EstadoViaje, cobrado: number | null = null): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/estado`, { estado, cobrado });
+  }
+  soltar(id: number, motivo: string): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/soltar`, { motivo });
+  }
+  noSePresento(id: number, motivo: string): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/cancelar`, { motivo });
+  }
+  escribirComoChofer(id: number, texto: string): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/mensajes`, { texto });
   }
   miTurno(): Observable<MiTurno> {
     return this.http.get<MiTurno>(`${environment.apiUrl}/chofer/hoy`);

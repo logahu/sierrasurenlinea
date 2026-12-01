@@ -1,0 +1,183 @@
+import { CurrencyPipe } from '@angular/common';
+import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { mensajeDeError } from '../admin/autorizacion';
+import { Avatar } from '../compartido/avatar';
+import { BotonAvisos } from '../cuenta/boton-avisos';
+import { ChatViaje } from './chat-viaje';
+import { enlaceTelefono } from './contacto';
+import {
+  ESTADOS_VIAJE, PASOS_VIAJE, RAPIDOS_PASAJERO, ViajeTaxi, ViajesApi, activo, describirUnidad, minutosDesde, pasoDe,
+} from './viaje';
+
+const PASOS: Record<string, string> = {
+  SOLICITADO: 'Pedido', ASIGNADO: 'Chofer asignado', LLEGO: 'Llegó', A_BORDO: 'A bordo', TERMINADO: 'Terminado',
+};
+
+/**
+ * El viaje del pasajero: en qué va, quién lo recoge (foto, unidad y placas), mensajes con el chofer y
+ * la base, y cancelar antes de subir. Se actualiza solo cada pocos segundos.
+ */
+@Component({
+  selector: 'app-mi-viaje',
+  imports: [Avatar, ChatViaje, CurrencyPipe, BotonAvisos],
+  template: `
+    @let v = viaje();
+    <section class="viaje" [style.--sitio]="v.color" aria-live="polite">
+      <header>
+        <span class="chip" [class]="'chip ' + estados[v.estado].clase">{{ estados[v.estado].texto }}</span>
+        <small>Viaje {{ v.folio }}@if (v.prueba) { · prueba }</small>
+      </header>
+
+      @if (v.estado === 'SOLICITADO') {
+        <h2>Buscando un taxi para ti…</h2>
+        <p class="nota">{{ v.sitio }} ya recibió tu viaje. Hace {{ minutos(v.creado) }} min.</p>
+      } @else if (v.estado === 'CANCELADO') {
+        <h2>Tu viaje se canceló</h2>
+        @if (v.motivoCancelacion) { <p class="nota">Motivo: {{ v.motivoCancelacion }}</p> }
+      } @else if (v.estado === 'TERMINADO') {
+        <h2>¡Llegaste! Gracias por viajar con {{ v.sitio }}</h2>
+        @if (v.cobrado != null) { <p class="nota">Total: {{ v.cobrado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</p> }
+      }
+
+      @if (v.chofer; as c) {
+        <div class="chofer">
+          <app-avatar class="foto" [avatar]="c.avatar" [nombre]="c.nombre" />
+          <div>
+            <strong>{{ c.nombre }}</strong>
+            <span class="unidad">{{ unidad() }}</span>
+            @if (v.estado === 'ASIGNADO') { <span class="nota">Va por ti · asignado hace {{ minutos(v.asignado!) }} min</span> }
+            @if (v.estado === 'LLEGO') { <span class="llego">Ya está afuera. Busca la unidad {{ v.unidad?.numero }}.</span> }
+          </div>
+        </div>
+      }
+
+      @if (paso() >= 0) {
+        <ol class="pasos" aria-label="Avance del viaje">
+          @for (p of pasos; track p; let i = $index) {
+            <li [class.hecho]="i <= paso()" [class.actual]="i === paso()">{{ textos[p] }}</li>
+          }
+        </ol>
+      }
+
+      <dl class="ruta">
+        <div><dt>Recoger en</dt><dd>{{ v.origen }}@if (v.origenReferencia) { · {{ v.origenReferencia }} }</dd></div>
+        <div><dt>Destino</dt><dd>{{ v.destino }}@if (v.destinoReferencia) { · {{ v.destinoReferencia }} }</dd></div>
+        @if (v.estimado != null && v.cobrado == null) {
+          <div><dt>Aprox.</dt><dd>{{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</dd></div>
+        }
+      </dl>
+
+      @if (vivo()) {
+        <h3>Mensajes</h3>
+        <app-chat-viaje [mensajes]="v.mensajes" yo="PASAJERO" [rapidos]="rapidos" [ocupado]="ocupado()"
+                        [nombres]="{ PASAJERO: 'Tú', CHOFER: v.chofer?.nombre ?? 'Chofer', BASE: 'Base ' + v.sitio }"
+                        vacio="Escríbele al chofer o a la base si necesitas algo." (enviar)="escribir($event)" />
+        <app-boton-avisos titulo="Recibe un aviso cuando tu taxi vaya en camino y cuando llegue." />
+      }
+      @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
+
+      <div class="acciones">
+        @if (vivo()) {
+          @if (v.telefonoBase) { <a class="btn-sec" [href]="telefono(v.telefonoBase)">Llamar a la base</a> }
+          @if (v.estado !== 'A_BORDO') {
+            <button type="button" class="btn-cancelar" (click)="cancelar()" [disabled]="ocupado()">Cancelar viaje</button>
+          }
+        } @else {
+          <button type="button" class="btn-otro" (click)="otro.emit()">Pedir otro taxi</button>
+        }
+      </div>
+    </section>
+  `,
+  styles: `
+    .viaje { --sitio: #e8590c; background: var(--superficie, #fff); border: 1px solid var(--linea, #e5ddd2); border-top: 6px solid var(--sitio);
+      border-radius: 1rem; padding: 1rem; display: grid; gap: .8rem; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+    header small { color: var(--tinta-suave, #6b6259); }
+    h2 { margin: 0; font-size: 1.3rem; } h3 { margin: 0; font-size: 1rem; }
+    .nota { margin: 0; color: var(--tinta-suave, #6b6259); font-size: .9rem; }
+    .chip { font-size: .85rem; font-weight: 700; padding: .15rem .7rem; border-radius: 999px; }
+    .chip.verde { background: #d3f9d8; color: #2b8a3e; } .chip.ambar { background: #fff3bf; color: #a35f00; }
+    .chip.azul { background: #d0ebff; color: #1864ab; } .chip.rojo { background: #ffe3e3; color: #c92a2a; }
+    .chip.gris { background: #e9ecef; color: #495057; }
+    .chofer { display: flex; gap: .9rem; align-items: center; padding: .7rem; border-radius: .8rem;
+      background: color-mix(in srgb, var(--sitio) 10%, transparent); }
+    .chofer > div { display: grid; gap: .15rem; }
+    .chofer strong { font-size: 1.15rem; }
+    .foto { width: 4.5rem; height: 4.5rem; }
+    .unidad { font-weight: 600; }
+    .llego { font-weight: 700; color: #2b8a3e; }
+    .pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: .25rem; font-size: .72rem; text-align: center; }
+    .pasos li { padding-top: .45rem; border-top: 4px solid var(--linea, #e5ddd2); color: var(--tinta-suave, #6b6259); }
+    .pasos li.hecho { border-color: var(--sitio); color: inherit; }
+    .pasos li.actual { font-weight: 700; }
+    .ruta { margin: 0; display: grid; gap: .35rem; }
+    .ruta div { display: grid; grid-template-columns: 6.5rem 1fr; gap: .5rem; }
+    .ruta dt { color: var(--tinta-suave, #6b6259); } .ruta dd { margin: 0; font-weight: 600; }
+    .error { color: #c92a2a; margin: 0; }
+    .acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .acciones > * { flex: 1 1 10rem; text-align: center; font: inherit; font-weight: 700; padding: .7rem 1rem; border-radius: 999px; cursor: pointer; text-decoration: none; }
+    .btn-sec { border: 2px solid var(--sitio); color: var(--sitio); background: transparent; }
+    .btn-cancelar { border: 1px solid #e03131; color: #c92a2a; background: transparent; }
+    .btn-otro { border: 0; background: var(--sitio); color: #fff; }
+  `,
+})
+export class MiViaje {
+  readonly inicial = input.required<ViajeTaxi>();
+  /** El pasajero quiere pedir otro (el viaje ya terminó o se canceló). */
+  readonly otro = output<void>();
+
+  private readonly api = inject(ViajesApi);
+  private readonly actual = signal<ViajeTaxi | null>(null);
+  protected readonly viaje = computed(() => this.actual() ?? this.inicial());
+  protected readonly vivo = computed(() => activo(this.viaje().estado));
+  protected readonly paso = computed(() => pasoDe(this.viaje().estado));
+  protected readonly unidad = computed(() => describirUnidad(this.viaje().unidad));
+  protected readonly ahora = signal(Date.now());
+  protected readonly ocupado = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly estados = ESTADOS_VIAJE;
+  protected readonly pasos = PASOS_VIAJE;
+  protected readonly textos = PASOS;
+  protected readonly rapidos = RAPIDOS_PASAJERO;
+  protected readonly telefono = enlaceTelefono;
+
+  constructor() {
+    // Cada 6 s se pregunta en qué va (mientras el viaje siga vivo).
+    const reloj = setInterval(() => {
+      this.ahora.set(Date.now());
+      if (this.vivo() && !this.ocupado()) {
+        this.api.ver(this.viaje().id).subscribe({ next: (v) => this.actual.set(v), error: () => undefined });
+      }
+    }, 6_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(reloj));
+  }
+
+  protected minutos(iso: string): number {
+    return minutosDesde(iso, this.ahora());
+  }
+
+  protected escribir(texto: string): void {
+    this.hacer(this.api.escribir(this.viaje().id, texto));
+  }
+
+  protected cancelar(): void {
+    const motivo = prompt('¿Por qué cancelas? (opcional)');
+    if (motivo === null) return;
+    this.hacer(this.api.cancelar(this.viaje().id, motivo.trim() || null));
+  }
+
+  private hacer(peticion: ReturnType<ViajesApi['ver']>): void {
+    this.ocupado.set(true);
+    this.error.set(null);
+    peticion.subscribe({
+      next: (v) => {
+        this.ocupado.set(false);
+        this.actual.set(v);
+      },
+      error: (e) => {
+        this.ocupado.set(false);
+        this.error.set(mensajeDeError(e));
+      },
+    });
+  }
+}

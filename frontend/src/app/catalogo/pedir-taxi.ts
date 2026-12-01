@@ -1,22 +1,31 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { mensajeDeError } from '../admin/autorizacion';
+import { ClienteSesionService } from '../cuenta/cliente-sesion';
+import { MiViaje } from './mi-viaje';
+import { ViajeTaxi, ViajesApi } from './viaje';
 import { ColoniasService, clave } from '../colonias/colonias';
 import { Negocio, Producto } from './catalogo.model';
 import { enlaceTelefono, enlaceWhatsapp } from './contacto';
 import { mensajeTaxi } from './taxi';
 
 /**
- * Página de un sitio de taxis (giro Transporte), fase 1: el pasajero escribe dónde lo recogen y a
- * dónde va y manda el pedido por WhatsApp a la base, o llama. Ve las tarifas por zona y el precio
- * aproximado según la colonia de destino. La app con mapa en vivo llega en las siguientes fases.
+ * Página de un sitio de taxis (giro Transporte). Con cuenta, el pasajero pide el taxi desde la app y
+ * sigue su viaje (chofer, unidad, mensajes); sin cuenta, o para una hora programada, lo pide por
+ * WhatsApp o llama a la base. Ve las tarifas por zona y el precio aproximado según la colonia de destino.
  */
 @Component({
   selector: 'app-pedir-taxi',
-  imports: [CurrencyPipe],
+  imports: [CurrencyPipe, MiViaje],
   template: `
     <section class="taxi" [style.--sitio]="negocio().colorPrimario" aria-labelledby="t-pedir">
-      <h2 id="t-pedir">Pide tu taxi</h2>
-      <form (submit)="$event.preventDefault(); pedir()" novalidate>
+      <h2 id="t-pedir">{{ viaje() ? 'Tu viaje' : 'Pide tu taxi' }}</h2>
+      @if (viaje(); as v) {
+        @if (v.sitioSlug !== negocio().slug) { <p class="nota otro-sitio">Este viaje lo pediste a {{ v.sitio }}.</p> }
+        <app-mi-viaje [inicial]="v" (otro)="viaje.set(null)" />
+      } @else {
+      <form (submit)="$event.preventDefault(); pedirEnApp()" novalidate>
         <label>Recógeme en
           <input list="taxi-colonias" maxlength="100" [value]="origen()" (input)="origen.set($any($event.target).value)"
                  placeholder="Tu colonia o dirección" autocomplete="off" />
@@ -25,9 +34,26 @@ import { mensajeTaxi } from './taxi';
           <input maxlength="120" [value]="referencia()" (input)="referencia.set($any($event.target).value)"
                  placeholder="Casa de portón verde, frente a la tienda…" />
         </label>
+        <div class="ubicacion">
+          @if (punto()) {
+            <span>📍 Ubicación agregada: el chofer llega al punto exacto.</span>
+            <button type="button" class="link" (click)="punto.set(null)">Quitar</button>
+          } @else {
+            <button type="button" class="link" (click)="usarUbicacion()" [disabled]="buscando()">
+              {{ buscando() ? 'Buscando tu ubicación…' : '📍 Usar mi ubicación actual' }}</button>
+          }
+        </div>
         <label>Voy a
           <input list="taxi-colonias" maxlength="100" [value]="destino()" (input)="destino.set($any($event.target).value)"
                  placeholder="Colonia o lugar de destino" autocomplete="off" />
+        </label>
+        <label>Referencia del destino <small>(opcional)</small>
+          <input maxlength="120" [value]="refDestino()" (input)="refDestino.set($any($event.target).value)" placeholder="Hospital, mercado, terminal…" />
+        </label>
+        <label>Pasajeros
+          <select (change)="pasajeros.set(+$any($event.target).value)">
+            @for (n of [1, 2, 3, 4]; track n) { <option [value]="n" [selected]="n === pasajeros()">{{ n }}</option> }
+          </select>
         </label>
         <datalist id="taxi-colonias">
           @for (c of colonias(); track c.id) { <option [value]="c.nombre"></option> }
@@ -45,10 +71,22 @@ import { mensajeTaxi } from './taxi';
         }
         @if (falta(); as f) { <p class="falta" role="alert">{{ f }}</p> }
         <div class="acciones">
-          <button type="submit" class="btn-wa">Pedir por WhatsApp</button>
+          @if (programar()) {
+            <button type="button" class="btn-wa" (click)="pedir()">Programar por WhatsApp</button>
+          } @else if (conCuenta()) {
+            <button type="submit" class="btn-app" [disabled]="enviando()">{{ enviando() ? 'Pidiendo…' : 'Pedir taxi' }}</button>
+            <button type="button" class="btn-wa sec" (click)="pedir()">Por WhatsApp</button>
+          } @else {
+            <button type="button" class="btn-app" (click)="entrar()">Entrar y pedir desde la app</button>
+            <button type="button" class="btn-wa sec" (click)="pedir()">Por WhatsApp</button>
+          }
           @if (negocio().telefono; as tel) { <a class="btn-tel" [href]="telefono(tel)">Llamar a la base</a> }
         </div>
-        <p class="nota">La base te confirma la unidad y el tiempo de llegada. Muy pronto podrás pedir desde la app y ver tu taxi en el mapa.</p>
+        <p class="nota">
+          @if (programar()) { Los viajes a una hora se confirman con la base por WhatsApp. }
+          @else if (conCuenta()) { Verás quién te recoge, su unidad y placas, y podrás escribirle. }
+          @else { Con tu cuenta ves quién te recoge, su unidad y placas, y le escribes al chofer. }
+        </p>
       </form>
 
       @if (zonas().length) {
@@ -64,6 +102,7 @@ import { mensajeTaxi } from './taxi';
             <p class="nota">Extras: @for (e of extras(); track e.id) { {{ e.nombre }} {{ e.precio | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}@if (!$last) {, } }</p>
           }
         </div>
+      }
       }
     </section>
   `,
@@ -83,6 +122,14 @@ import { mensajeTaxi } from './taxi';
     .acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
     .btn-wa, .btn-tel { flex: 1 1 10rem; text-align: center; font: inherit; font-weight: 700; padding: .75rem 1rem; border-radius: 999px; cursor: pointer; text-decoration: none; }
     .btn-wa { border: 0; background: #25d366; color: #fff; }
+    .btn-wa.sec { background: transparent; color: #128c4a; border: 2px solid #25d366; }
+    .btn-app { flex: 2 1 12rem; border: 0; background: var(--sitio); color: #fff; font-size: 1.05rem; }
+    .btn-app:disabled { opacity: .6; }
+    select { font: inherit; padding: .55rem .75rem; border: 1px solid var(--linea, #d8cfc4); border-radius: .6rem; background: var(--superficie, #fff); color: inherit; }
+    .ubicacion { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: .9rem; margin-top: -.3rem; }
+    .link { font: inherit; background: none; border: 0; padding: 0; color: var(--sitio); font-weight: 700; cursor: pointer; text-decoration: underline; }
+    .otro-sitio { grid-column: 1 / -1; }
+    app-mi-viaje { grid-column: 1 / -1; max-width: 36rem; width: 100%; }
     .btn-tel { border: 2px solid var(--sitio); color: var(--sitio); background: transparent; }
     .nota { margin: 0; font-size: .85rem; color: var(--tinta-suave, #6b6259); }
     .tarifas h3 { margin: 0; font-size: 1.05rem; }
@@ -105,6 +152,76 @@ export class PedirTaxi {
   protected readonly programar = signal(false);
   protected readonly hora = signal('');
   protected readonly falta = signal<string | null>(null);
+  protected readonly refDestino = signal('');
+  protected readonly pasajeros = signal(1);
+  protected readonly punto = signal<{ lat: number; lng: number } | null>(null);
+  protected readonly buscando = signal(false);
+  protected readonly enviando = signal(false);
+  protected readonly viaje = signal<ViajeTaxi | null>(null);
+
+  private readonly sesion = inject(ClienteSesionService);
+  private readonly viajes = inject(ViajesApi);
+  private readonly router = inject(Router);
+  protected readonly conCuenta = computed(() => this.sesion.cliente() !== null);
+
+  constructor() {
+    // Si ya tiene un viaje en curso, se muestra en lugar del formulario.
+    if (this.sesion.activa()) {
+      this.viajes.activo().subscribe({ next: (v) => this.viaje.set(v), error: () => undefined });
+    }
+  }
+
+  protected usarUbicacion(): void {
+    if (!('geolocation' in navigator)) {
+      this.falta.set('Tu navegador no comparte la ubicación. Escribe una referencia.');
+      return;
+    }
+    this.buscando.set(true);
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        this.buscando.set(false);
+        this.punto.set({ lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6) });
+      },
+      () => {
+        this.buscando.set(false);
+        this.falta.set('No pudimos obtener tu ubicación. Revisa el permiso o escribe una referencia.');
+      },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+    );
+  }
+
+  protected entrar(): void {
+    void this.router.navigate(['/cuenta/entrar'], { queryParams: { volver: '/' + this.negocio().slug } });
+  }
+
+  /** Pide el taxi desde la app (con cuenta). */
+  protected pedirEnApp(): void {
+    if (this.programar() || !this.conCuenta()) return this.pedir();
+    if (!this.origen().trim()) return this.falta.set('Escribe dónde te recogemos.');
+    if (!this.destino().trim()) return this.falta.set('Escribe a dónde vas.');
+    this.falta.set(null);
+    this.enviando.set(true);
+    const p = this.punto();
+    this.viajes.pedir(this.negocio().slug, {
+      origen: this.origen().trim(),
+      origenReferencia: this.referencia().trim() || null,
+      lat: p?.lat ?? null,
+      lng: p?.lng ?? null,
+      destino: this.destino().trim(),
+      destinoReferencia: this.refDestino().trim() || null,
+      pasajeros: this.pasajeros(),
+      notas: null,
+    }).subscribe({
+      next: (v) => {
+        this.enviando.set(false);
+        this.viaje.set(v);
+      },
+      error: (e) => {
+        this.enviando.set(false);
+        this.falta.set(mensajeDeError(e));
+      },
+    });
+  }
 
   protected readonly zonas = computed(() => this.tarifas().filter((t) => t.unidadPrecio !== 'extra').sort((a, b) => a.precio - b.precio));
   protected readonly extras = computed(() => this.tarifas().filter((t) => t.unidadPrecio === 'extra'));

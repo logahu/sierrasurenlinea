@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
@@ -7,11 +7,16 @@ import { mensajeDeError } from './autorizacion';
 import { NegocioTabs } from './negocio-tabs';
 import { SesionService } from './sesion';
 import { Avatar } from '../compartido/avatar';
+import { ChatViaje } from '../catalogo/chat-viaje';
+import { enlaceTelefono } from '../catalogo/contacto';
+import { ESTADOS_VIAJE, ViajeTaxi, minutosDesde } from '../catalogo/viaje';
 import { esFoto } from '../compartido/avatares';
 import { ESTADOS, conteo, detalleDia, textoAccion } from './asistencia';
-import { ChoferTaxi, EdicionChofer, EdicionUnidad, FilaLista, TaxisApi, TipoMovimiento, UnidadTaxi } from './taxis.api';
+import { ChoferTaxi, EdicionChofer, EdicionUnidad, FilaLista, TaxisApi, TipoMovimiento, UnidadTaxi, ViajesSitio } from './taxis.api';
 
-type Vista = 'lista' | 'hoy' | 'unidades' | 'choferes' | 'turno';
+type Vista = 'viajes' | 'lista' | 'hoy' | 'unidades' | 'choferes' | 'turno';
+
+const RAPIDOS_BASE = ['Ya va la unidad', 'Llega en 5 minutos', 'Por ahora no hay unidades libres'];
 
 const UNIDAD_VACIA: EdicionUnidad = { numero: '', placas: null, modelo: null, color: null, titularId: null, activa: true };
 const CHOFER_VACIO: EdicionChofer = { nombre: '', telefono: '', licencia: null, licenciaVence: null, notas: null, activo: true };
@@ -34,7 +39,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
  */
 @Component({
   selector: 'app-taxis-page',
-  imports: [NegocioTabs, DatePipe, Avatar],
+  imports: [NegocioTabs, DatePipe, CurrencyPipe, Avatar, ChatViaje],
   template: `
     @if (!sesion.esBase()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="taxis" /> }
 
@@ -63,6 +68,70 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
       @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
 
       @switch (vista()) {
+        @case ('viajes') {
+          <section class="ficha">
+            <h2>Viajes</h2>
+            <p class="ayuda">Los pasajeros piden desde la app. Asigna cada viaje a un chofer en servicio y libre, o deja que
+              un chofer lo tome desde su celular. Esta pantalla se actualiza sola.</p>
+            @if (viajes.value(); as vs) {
+              <ul class="lista viajes">
+                @for (v of vs.activos; track v.id) {
+                  <li class="viaje" [class.espera]="v.estado === 'SOLICITADO'">
+                    <div class="cab">
+                      <span [class]="'chip ' + estadosViaje[v.estado].clase">{{ estadosViaje[v.estado].texto }}</span>
+                      <strong>{{ v.folio }} · {{ v.pasajero.nombre }}</strong>
+                      @if (v.prueba) { <span class="tag">prueba</span> }
+                      <small>hace {{ minutos(v.creado) }} min · <a [href]="telefono(v.pasajero.telefono)">{{ v.pasajero.telefono }}</a></small>
+                    </div>
+                    <p class="ruta-b"><b>{{ v.origen }}</b>@if (v.origenReferencia) { ({{ v.origenReferencia }}) } → <b>{{ v.destino }}</b>
+                      · {{ v.pasajeros }} pas.@if (v.estimado != null) { · aprox. {{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }</p>
+                    @if (v.chofer; as c) {
+                      <div class="quien"><app-avatar [avatar]="c.avatar" [nombre]="c.nombre" />
+                        <span>{{ c.nombre }} · Unidad {{ v.unidad?.numero }}@if (v.asignadoPor) { · asignó {{ v.asignadoPor }} } @else { · lo tomó él }</span></div>
+                    }
+                    <div class="fila">
+                      @if (v.estado !== 'A_BORDO') {
+                        <select #sel [attr.aria-label]="'Chofer para el viaje ' + v.folio" [disabled]="ocupado()">
+                          <option value="">{{ libres().length ? 'Elegir chofer libre…' : 'No hay choferes libres' }}</option>
+                          @for (f of libres(); track f.chofer!.id) {
+                            <option [value]="f.chofer!.id">Unidad {{ f.unidad?.numero }} · {{ f.chofer!.nombre }}</option>
+                          }
+                        </select>
+                        <button type="button" class="btn primario" (click)="asignarViaje(v, sel.value)" [disabled]="ocupado()">{{ v.chofer ? 'Reasignar' : 'Asignar' }}</button>
+                      }
+                      <button type="button" class="btn" (click)="chatDe.set(chatDe() === v.id ? null : v.id)">Mensajes ({{ v.mensajes.length }})</button>
+                      <button type="button" class="btn peligro" (click)="cancelarViaje(v)" [disabled]="ocupado()">Cancelar</button>
+                    </div>
+                    @if (chatDe() === v.id) {
+                      <app-chat-viaje class="chat" [mensajes]="v.mensajes" yo="BASE" [rapidos]="rapidosBase" [ocupado]="ocupado()"
+                                      [nombres]="{ PASAJERO: v.pasajero.nombre, CHOFER: v.chofer?.nombre ?? 'Chofer', BASE: 'Base' }"
+                                      (enviar)="escribirViaje(v, $event)" />
+                    }
+                  </li>
+                } @empty {
+                  <li class="ayuda">No hay viajes en curso.</li>
+                }
+              </ul>
+              @if (vs.deHoy.length) {
+                <h3>Terminados y cancelados hoy</h3>
+                <ul class="lista compacta">
+                  @for (v of vs.deHoy; track v.id) {
+                    <li><span [class]="'chip ' + estadosViaje[v.estado].clase">{{ estadosViaje[v.estado].texto }}</span>
+                      <span>{{ v.creado | date: 'HH:mm' }} · {{ v.folio }} · {{ v.origen }} → {{ v.destino }}
+                        @if (v.chofer) { · {{ v.chofer.nombre }} }
+                        @if (v.cobrado != null) { · {{ v.cobrado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }
+                        @if (v.motivoCancelacion) { · {{ v.motivoCancelacion }} }</span></li>
+                  }
+                </ul>
+              }
+            } @else if (viajes.error(); as e) {
+              <p class="error" role="alert">{{ mensaje(e) }}</p>
+            } @else {
+              <p class="ayuda" role="status">Cargando…</p>
+            }
+          </section>
+        }
+
         @case ('lista') {
           <section class="ficha">
             <h2>Pase de lista</h2>
@@ -83,6 +152,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                       <app-avatar [avatar]="f.chofer?.avatar" [nombre]="f.chofer?.nombre ?? '?'" />
                       <div>
                         <strong>{{ f.unidad ? 'Unidad ' + f.unidad.numero : 'Sin unidad hoy' }} · {{ f.chofer?.nombre ?? 'sin chofer' }}</strong>
+                        @if (f.enViaje) { <span class="tag viaje-tag">en viaje {{ f.enViaje }}</span> }
                         @if (f.dia; as d) {
                           <small><span [class]="'chip ' + estados[d.estado].clase">{{ estados[d.estado].texto }}</span>
                             {{ detalle(d, ahora()) }}@if (f.unidad && !f.confirmado && d.estado === 'SIN_LISTA') { · titular sugerido }</small>
@@ -307,6 +377,16 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
     .btn.peligro { color: #c92a2a; }
     .permiso { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
     .permiso label { flex: 1 1 16rem; }
+    .viajes .viaje { display: grid; gap: .45rem; justify-content: stretch; }
+    .viajes .viaje.espera { border-color: #f59f00; box-shadow: 0 0 0 2px #fff3bf inset; }
+    .cab { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+    .cab small { margin-left: auto; }
+    .ruta-b { margin: 0; }
+    .viaje .quien span { color: var(--tinta-suave); }
+    .viaje .chat { max-width: 34rem; }
+    .compacta li { justify-content: flex-start; padding: .4rem .7rem; font-size: .9rem; }
+    .viaje-tag { background: #d0ebff; color: #1864ab; }
+    h3 { font-size: 1rem; margin: .4rem 0; }
     .tag { font-size: .7rem; padding: .05rem .4rem; border-radius: 999px; background: #fff3bf; margin-left: .35rem; }
   `,
 })
@@ -319,7 +399,15 @@ export class TaxisPage {
   protected readonly etiqueta = etiquetaUnidad;
   protected readonly dias = diasParaVencer;
 
-  protected readonly vista = signal<Vista>('lista');
+  protected readonly vista = signal<Vista>('viajes');
+  protected readonly viajes = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.viajes(params) });
+  protected readonly estadosViaje = ESTADOS_VIAJE;
+  protected readonly rapidosBase = RAPIDOS_BASE;
+  protected readonly telefono = enlaceTelefono;
+  protected readonly chatDe = signal<number | null>(null);
+  /** Choferes en servicio y sin viaje: a quienes se les puede asignar. */
+  protected readonly libres = computed(() =>
+    (this.lista.value() ?? []).filter((f) => f.chofer && f.dia?.estado === 'EN_SERVICIO' && !f.enViaje));
   protected readonly lista = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.lista(params) });
   protected readonly cuenta = computed(() => conteo(this.lista.value() ?? []));
   protected readonly estados = ESTADOS;
@@ -340,6 +428,7 @@ export class TaxisPage {
   });
 
   protected readonly vistas = computed<[Vista, string][]>(() => [
+    ['viajes', 'Viajes' + (this.viajes.value()?.activos.length ? ` (${this.viajes.value()!.activos.length})` : '')],
     ['lista', 'Pase de lista'], ['hoy', 'Chofer del día'], ['unidades', 'Unidades'], ['choferes', 'Choferes'],
     ...(this.resumen.value()?.esPresidente ? [['turno', 'Turno'] as [Vista, string]] : []),
   ]);
@@ -367,7 +456,13 @@ export class TaxisPage {
     let vueltas = 0;
     const reloj = setInterval(() => {
       this.ahora.set(Date.now());
-      if (++vueltas % 4 === 0 && this.vista() === 'lista' && !this.ocupado()) this.lista.reload();
+      if (this.ocupado() || this.chatEscribiendo()) return;
+      vueltas++;
+      // Viajes: cada 15 s (la lista también, para saber quién está libre); el resto, cada minuto.
+      if (this.vista() === 'viajes' || vueltas % 4 === 0) {
+        this.viajes.reload();
+        this.lista.reload();
+      }
     }, 15_000);
     inject(DestroyRef).onDestroy(() => clearInterval(reloj));
   }
@@ -401,6 +496,56 @@ export class TaxisPage {
         this.resumen.reload();
       },
     });
+  }
+
+  /** Para no recargar mientras se escribe (el chat queda abierto). */
+  private chatEscribiendo(): boolean {
+    const a = document.activeElement;
+    return !!a && a.tagName === 'INPUT' && !!a.closest('app-chat-viaje');
+  }
+
+  protected minutos(iso: string): number {
+    return minutosDesde(iso, this.ahora());
+  }
+
+  private alViajes = (vs: ViajesSitio) => {
+    this.ocupado.set(false);
+    this.viajes.set(vs);
+    this.lista.reload();
+  };
+
+  protected asignarViaje(v: ViajeTaxi, choferId: string): void {
+    if (!choferId) {
+      this.error.set('Elige un chofer libre.');
+      return;
+    }
+    this.empezar();
+    this.api.asignarViaje(this.slug(), v.id, +choferId).subscribe({
+      next: (vs) => {
+        this.alViajes(vs);
+        this.aviso.set(`Viaje ${v.folio} asignado. Al chofer le llega el aviso.`);
+      },
+      error: (e) => {
+        this.fallo(e);
+        this.viajes.reload();
+      },
+    });
+  }
+  protected cancelarViaje(v: ViajeTaxi): void {
+    const motivo = prompt(`¿Por qué se cancela el viaje ${v.folio}? El pasajero lo verá.`);
+    if (!motivo?.trim()) return;
+    this.empezar();
+    this.api.cancelarViaje(this.slug(), v.id, motivo.trim()).subscribe({
+      next: (vs) => {
+        this.alViajes(vs);
+        this.aviso.set(`Viaje ${v.folio} cancelado.`);
+      },
+      error: this.fallo,
+    });
+  }
+  protected escribirViaje(v: ViajeTaxi, texto: string): void {
+    this.empezar();
+    this.api.escribirViaje(this.slug(), v.id, texto).subscribe({ next: this.alViajes, error: this.fallo });
   }
 
   protected accion(choferId: number, nombre: string, tipo: TipoMovimiento, motivo: string | null = null): void {
