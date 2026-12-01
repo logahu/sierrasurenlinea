@@ -9,6 +9,8 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import mx.turamohoy.admin.Errores;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import mx.turamohoy.admin.Rol;
@@ -59,6 +61,98 @@ public class ChoferResource {
         Asistencia.registrar(u.negocio, TaxiSitio.de(u.negocio), u, dia == null ? null : dia.unidad,
                 m.tipo().trim().toUpperCase(), m.motivo(), u, false);
         return miTurno(u);
+    }
+
+    // ------------------------------------------------------------------ Viajes
+
+    /** Mi viaje en curso y, si estoy en servicio y libre, los viajes que esperan chofer. */
+    public record MisViajes(Viajes.ViajeDto enCurso, List<Viajes.ViajeDto> disponibles, boolean puedeTomar) {
+    }
+
+    public record Avance(@NotNull String estado, java.math.BigDecimal cobrado) {
+    }
+
+    @Inject
+    Viajes viajes;
+
+    @GET
+    @Path("/viajes")
+    @Transactional
+    public MisViajes viajes() {
+        return misViajes(sesion.usuario());
+    }
+
+    @POST
+    @Path("/viajes/{id}/tomar")
+    @Transactional
+    public MisViajes tomar(@PathParam("id") Long id) {
+        Usuario u = sesion.usuario();
+        viajes.asignar(delSitio(u, id), u, u);
+        return misViajes(u);
+    }
+
+    @POST
+    @Path("/viajes/{id}/estado")
+    @Transactional
+    public MisViajes avanzar(@PathParam("id") Long id, @Valid @NotNull Avance a) {
+        Usuario u = sesion.usuario();
+        viajes.avanzar(delSitio(u, id), u, a.estado().trim().toUpperCase(), a.cobrado());
+        return misViajes(u);
+    }
+
+    @POST
+    @Path("/viajes/{id}/soltar")
+    @Transactional
+    public MisViajes soltar(@PathParam("id") Long id, Viajes.Motivo m) {
+        Usuario u = sesion.usuario();
+        viajes.soltar(delSitio(u, id), u, m == null ? null : m.motivo());
+        return misViajes(u);
+    }
+
+    @POST
+    @Path("/viajes/{id}/cancelar")
+    @Transactional
+    public MisViajes cancelar(@PathParam("id") Long id, Viajes.Motivo m) {
+        Usuario u = sesion.usuario();
+        Viaje v = delSitio(u, id);
+        if (v.chofer == null || !v.chofer.id.equals(u.id)) {
+            throw Errores.de(jakarta.ws.rs.core.Response.Status.NOT_FOUND, "Ese viaje no es tuyo.");
+        }
+        viajes.cancelar(v, MensajeViaje.CHOFER, m == null ? null : m.motivo(), u, null);
+        return misViajes(u);
+    }
+
+    @POST
+    @Path("/viajes/{id}/mensajes")
+    @Transactional
+    public MisViajes mensaje(@PathParam("id") Long id, @Valid @NotNull Viajes.Texto t) {
+        Usuario u = sesion.usuario();
+        Viaje v = delSitio(u, id);
+        if (v.chofer == null || !v.chofer.id.equals(u.id)) {
+            throw Errores.de(jakarta.ws.rs.core.Response.Status.NOT_FOUND, "Ese viaje no es tuyo.");
+        }
+        viajes.mensaje(v, MensajeViaje.CHOFER, t.texto());
+        return misViajes(u);
+    }
+
+    private static Viaje delSitio(Usuario u, Long id) {
+        Viaje v = Viajes.paraCambiar(id);
+        if (!v.negocio.id.equals(u.negocio.id)) {
+            throw Errores.de(jakarta.ws.rs.core.Response.Status.NOT_FOUND, "No existe ese viaje.");
+        }
+        return v;
+    }
+
+    private static MisViajes misViajes(Usuario u) {
+        Viaje enCurso = Viaje.enCursoDe(u).orElse(null);
+        Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(u, TaxiPanelResource.hoy()), Instant.now());
+        boolean puede = enCurso == null && Asistencia.EN_SERVICIO.equals(dia.estado())
+                && ChoferDia.count("chofer = ?1 and llave.fecha = ?2", u, TaxiPanelResource.hoy()) > 0;
+        List<Viajes.ViajeDto> disponibles = puede
+                ? Viaje.<Viaje>list("negocio = ?1 and estado = ?2 order by creado", u.negocio, Viaje.SOLICITADO)
+                        .stream().map(v -> Viajes.dto(v, false)).toList()
+                : List.of();
+        return new MisViajes(enCurso == null ? null : Viajes.dto(enCurso, false), disponibles, puede);
     }
 
     private static ChoferDia delDia(Usuario u) {

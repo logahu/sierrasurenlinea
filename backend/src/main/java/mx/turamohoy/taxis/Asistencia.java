@@ -133,6 +133,11 @@ public final class Asistencia {
         if (!permitidos(e, esBase).contains(tipo)) {
             throw Errores.de(Status.CONFLICT, porQueNo(chofer, e, tipo, esBase));
         }
+        if ((COMIDA.equals(tipo) || PERMISO.equals(tipo) || SALIDA.equals(tipo))) {
+            Viaje.enCursoDe(chofer).ifPresent(v -> {
+                throw Errores.de(Status.CONFLICT, chofer.nombre + " trae el viaje " + v.pedido.folio + ". Primero hay que terminarlo.");
+            });
+        }
         String m = motivo == null || motivo.isBlank() ? null : motivo.trim();
         if (PERMISO.equals(tipo) && m == null) {
             throw Errores.de(Status.BAD_REQUEST, "Escribe el motivo del permiso.");

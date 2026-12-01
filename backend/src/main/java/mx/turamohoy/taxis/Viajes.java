@@ -1,0 +1,457 @@
+package mx.turamohoy.taxis;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
+import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.event.TransactionPhase;
+import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import jakarta.ws.rs.core.Response.Status;
+import mx.turamohoy.admin.Errores;
+import mx.turamohoy.admin.Usuario;
+import mx.turamohoy.catalogo.model.Negocio;
+import mx.turamohoy.catalogo.model.Producto;
+import mx.turamohoy.clientes.Cliente;
+import mx.turamohoy.colonias.Colonia;
+import mx.turamohoy.historial.Bitacora;
+import mx.turamohoy.lealtad.Lealtad;
+import mx.turamohoy.pedidos.EstadoCambiado;
+import mx.turamohoy.pedidos.Notificador;
+import mx.turamohoy.pedidos.Pedido;
+import mx.turamohoy.pedidos.Ubicacion;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Reglas de los viajes en taxi.
+ *
+ * <pre>
+ *   SOLICITADO ──la base asigna / el chofer lo toma──▶ ASIGNADO ──llegué──▶ LLEGO ──subió──▶ A_BORDO ──▶ TERMINADO
+ *        ▲                                                │                      │
+ *        └────────────── el chofer lo suelta ─────────────┴──────────────────────┘
+ *   Cancelan: el pasajero (antes de subir), la base (cuando sea) o el chofer (llegó y no salió el pasajero).
+ * </pre>
+ *
+ * Cada viaje es también un {@link Pedido} (modo TAXI): su estado se mantiene al día para que el cliente
+ * lo vea en «Mis pedidos», reciba avisos push y sume al programa de lealtad al terminar.
+ */
+@ApplicationScoped
+public class Viajes {
+
+    public static final String MODO = "TAXI";
+    static final String ENTIDAD = "VIAJE";
+
+    @Inject
+    Lealtad lealtad;
+
+    @Inject
+    Notificador notificador;
+
+    @Inject
+    Event<EstadoCambiado> estadoCambiado;
+
+    @Inject
+    Event<Aviso> avisos;
+
+    // ------------------------------------------------------------------ DTO
+
+    public record Solicitud(
+            @NotBlank(message = "Escribe dónde te recogemos.") @Size(max = 100) String origen,
+            @Size(max = 160, message = "La referencia es muy larga.") String origenReferencia,
+            Double lat, Double lng,
+            @NotBlank(message = "Escribe a dónde vas.") @Size(max = 100) String destino,
+            @Size(max = 160, message = "La referencia es muy larga.") String destinoReferencia,
+            @Min(value = 1, message = "Al menos 1 pasajero.") @Max(value = 6, message = "Máximo 6 pasajeros.") Integer pasajeros,
+            @Size(max = 300, message = "La nota es muy larga.") String notas) {
+    }
+
+    public record Texto(@NotBlank(message = "Escribe el mensaje.") @Size(max = 300, message = "Máximo 300 letras.") String texto) {
+    }
+
+    public record Motivo(@Size(max = 200, message = "Máximo 200 letras.") String motivo) {
+    }
+
+    public record MensajeDto(Long id, String de, String texto, Instant creado) {
+    }
+
+    public record PasajeroDto(String nombre, String telefono) {
+    }
+
+    public record ViajeDto(Long id, String folio, String sitioSlug, String sitio, String color, String telefonoBase,
+                           String estado, String origen, String origenReferencia, BigDecimal origenLat,
+                           BigDecimal origenLng, String destino, String destinoReferencia, int pasajeros, String notas,
+                           BigDecimal estimado, BigDecimal cobrado, TaxiPanelResource.ChoferBreve chofer,
+                           TaxiPanelResource.UnidadDto unidad, PasajeroDto pasajero, String asignadoPor,
+                           Instant creado, Instant asignado, Instant llego, Instant aBordo, Instant terminado,
+                           Instant cancelado, String canceladoPor, String motivoCancelacion, boolean prueba,
+                           List<MensajeDto> mensajes) {
+    }
+
+    /** Aviso push a un usuario del panel (chofer) o a un cliente, después de guardar. */
+    public record Aviso(Long usuarioId, Long clienteId, String titulo, String cuerpo, String etiqueta, String url) {
+    }
+
+    /**
+     * El viaje como lo ve cada quien. El pasajero no ve el teléfono del chofer (le escribe por
+     * mensajes o llama a la base).
+     */
+    public static ViajeDto dto(Viaje v, boolean paraPasajero) {
+        Pedido p = v.pedido;
+        TaxiPanelResource.ChoferBreve chofer = TaxiPanelResource.ChoferBreve.de(v.chofer);
+        if (paraPasajero && chofer != null) {
+            chofer = new TaxiPanelResource.ChoferBreve(chofer.id(), chofer.nombre(), null, chofer.avatar());
+        }
+        List<MensajeDto> mensajes = MensajeViaje.<MensajeViaje>list("viaje = ?1 order by id", v).stream()
+                .map(m -> new MensajeDto(m.id, m.de, m.texto, m.creado)).toList();
+        return new ViajeDto(v.id, p.folio, v.negocio.slug, v.negocio.nombre, v.negocio.colorPrimario,
+                v.negocio.telefono, v.estado, v.origenColonia, v.origenReferencia, v.origenLat, v.origenLng,
+                v.destinoColonia, v.destinoReferencia, v.pasajeros, v.notas, v.estimado, v.cobrado, chofer,
+                v.unidad == null ? null : TaxiPanelResource.UnidadDto.de(v.unidad),
+                new PasajeroDto(p.clienteNombre, p.clienteTelefono),
+                v.asignadoPor == null ? null : v.asignadoPor.nombre, v.creado, v.asignado, v.llego, v.aBordo,
+                v.terminado, v.cancelado, v.canceladoPor, v.motivoCancelacion, p.prueba, mensajes);
+    }
+
+    // ------------------------------------------------------------------ Pedir
+
+    public Viaje pedir(Cliente c, Negocio n, Solicitud s) {
+        if (!n.esTaxi()) {
+            throw Errores.de(Status.NOT_FOUND, n.nombre + " no es un sitio de taxis.");
+        }
+        if (Viaje.count("pedido.cliente = ?1 and estado in ?2", c, Viaje.ACTIVOS) > 0) {
+            throw Errores.de(Status.CONFLICT, "Ya tienes un viaje en curso. Termínalo o cancélalo para pedir otro.");
+        }
+        Ubicacion punto = Ubicacion.de(s.lat(), s.lng());
+        String origen = limpio(s.origen());
+        String destino = limpio(s.destino());
+        Viaje v = new Viaje();
+        v.negocio = n;
+        v.origenColonia = origen;
+        v.origenReferencia = limpio(s.origenReferencia());
+        v.destinoColonia = destino;
+        v.destinoReferencia = limpio(s.destinoReferencia());
+        v.pasajeros = s.pasajeros() == null ? 1 : s.pasajeros();
+        v.notas = limpio(s.notas());
+        v.estimado = estimado(n, destino);
+        if (punto != null) {
+            v.origenLat = punto.lat();
+            v.origenLng = punto.lng();
+        }
+
+        Pedido p = new Pedido();
+        p.negocio = n;
+        p.tipo = "Viaje en taxi";
+        p.modo = MODO;
+        p.cliente = c;
+        p.clienteNombre = c.nombre;
+        p.clienteTelefono = c.telefono;
+        p.prueba = c.probador;
+        p.entregar = recortar(origen + (v.origenReferencia == null ? "" : " · " + v.origenReferencia), 300);
+        p.colonia = origen;
+        p.cuando = "Ahora";
+        p.notas = v.notas;
+        p.totalEstimado = v.estimado;
+        p.lat = v.origenLat;
+        p.lng = v.origenLng;
+        p.mensaje = recortar("Taxi de " + origen + (v.origenReferencia == null ? "" : " (" + v.origenReferencia + ")")
+                + " a " + destino + (v.destinoReferencia == null ? "" : " (" + v.destinoReferencia + ")")
+                + " · " + v.pasajeros + (v.pasajeros == 1 ? " pasajero" : " pasajeros")
+                + (v.notas == null ? "" : " · " + v.notas), 4000);
+        p.creado = Instant.now();
+        p.actualizado = p.creado;
+        p.persistAndFlush();
+        p.folio = Pedido.folioDe(n, p.id);
+        v.pedido = p;
+        v.creado = p.creado;
+        v.persist();
+        Bitacora.anotar(c, n, ENTIDAD, p.id, "Pidió el viaje " + p.folio, origen + " → " + destino);
+        nuevo.fire(new ViajeNuevo(p.id));
+        return v;
+    }
+
+    @Inject
+    Event<ViajeNuevo> nuevo;
+
+    public record ViajeNuevo(Long id) {
+    }
+
+    /** Ya guardado: avisa a la base y a los choferes del sitio que hay un viaje nuevo. */
+    void alPedir(@Observes(during = TransactionPhase.AFTER_SUCCESS) ViajeNuevo e) {
+        CompletableFuture.runAsync(() -> notificador.pedidoNuevo(e.id()));
+    }
+
+    void alAvisar(@Observes(during = TransactionPhase.AFTER_SUCCESS) Aviso a) {
+        CompletableFuture.runAsync(() -> notificador.aviso(a.usuarioId(), a.clienteId(), a.titulo(), a.cuerpo(),
+                a.etiqueta(), a.url()));
+    }
+
+    /** Precio aproximado: la tarifa de la zona de la colonia de destino (si está en el catálogo). */
+    static BigDecimal estimado(Negocio n, String destino) {
+        String zona = Colonia.porNombre(destino).map(c -> c.zona).orElse(null);
+        if (zona == null) {
+            return null;
+        }
+        return Producto.<Producto>list("categoria.negocio = ?1 and lower(nombre) = ?2", n, zona.toLowerCase()).stream()
+                .filter(t -> t.unidadPrecio == null || !t.unidadPrecio.startsWith("extra"))
+                .map(t -> t.precio).findFirst().orElse(null);
+    }
+
+    // ------------------------------------------------------------------ Asignar
+
+    /** El viaje bloqueado para cambiarlo (dos choferes no pueden tomar el mismo). */
+    static Viaje paraCambiar(Long id) {
+        Viaje v = Viaje.findById(id, LockModeType.PESSIMISTIC_WRITE);
+        if (v == null) {
+            throw Errores.de(Status.NOT_FOUND, "No existe ese viaje.");
+        }
+        return v;
+    }
+
+    /** La base asigna (o reasigna) el viaje, o el chofer lo toma ({@code quien} = el chofer). */
+    public void asignar(Viaje v, Usuario chofer, Usuario quien) {
+        boolean porBase = !quien.id.equals(chofer.id);
+        boolean reasignar = porBase && (Viaje.ASIGNADO.equals(v.estado) || Viaje.LLEGO.equals(v.estado));
+        if (!Viaje.SOLICITADO.equals(v.estado) && !reasignar) {
+            throw Errores.de(Status.CONFLICT, Viaje.SOLICITADO.equals(v.estado) || v.chofer == null
+                    ? "Ese viaje ya no se puede asignar."
+                    : "Ese viaje ya lo tiene " + v.chofer.nombre + ".");
+        }
+        if (v.chofer != null && v.chofer.id.equals(chofer.id)) {
+            return;
+        }
+        if (!chofer.activo) {
+            throw Errores.de(Status.CONFLICT, chofer.nombre + " no tiene acceso.");
+        }
+        Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(chofer, TaxiPanelResource.hoy()), Instant.now());
+        if (!Asistencia.EN_SERVICIO.equals(dia.estado())) {
+            throw Errores.de(Status.CONFLICT, porBase
+                    ? chofer.nombre + " no está en servicio ahora."
+                    : "Para tomar viajes tienes que estar en servicio.");
+        }
+        Viaje.enCursoDe(chofer).filter(otro -> !otro.id.equals(v.id)).ifPresent(otro -> {
+            throw Errores.de(Status.CONFLICT, porBase
+                    ? chofer.nombre + " ya trae el viaje " + otro.pedido.folio + "."
+                    : "Ya traes el viaje " + otro.pedido.folio + ". Termínalo primero.");
+        });
+        ChoferDia hoy = ChoferDia.<ChoferDia>find("chofer = ?1 and llave.fecha = ?2", chofer, TaxiPanelResource.hoy())
+                .firstResultOptional()
+                .orElseThrow(() -> Errores.de(Status.CONFLICT, chofer.nombre + " no tiene unidad hoy."));
+        Usuario anterior = v.chofer;
+        v.chofer = chofer;
+        v.unidad = hoy.unidad;
+        v.asignadoPor = porBase ? quien : null;
+        v.asignado = Instant.now();
+        v.llego = null;
+        v.estado = Viaje.ASIGNADO;
+        Pedido p = v.pedido;
+        p.repartidor = chofer;
+        p.estado = Pedido.ACEPTADO;
+        p.actualizado = v.asignado;
+        String unidad = "unidad " + v.unidad.numero;
+        Bitacora.anotar(quien, v.negocio, ENTIDAD, v.id, porBase
+                        ? (anterior == null ? "Asignó el viaje " : "Reasignó el viaje ") + p.folio + " a " + chofer.nombre
+                        : chofer.nombre + " tomó el viaje " + p.folio,
+                (anterior == null ? "" : anterior.nombre + " → " + chofer.nombre + " · ") + unidad);
+        estadoCambiado.fire(new EstadoCambiado(v.id));
+        if (porBase) {
+            avisos.fire(new Aviso(chofer.id, null, "🚕 Viaje " + p.folio,
+                    "Recoge en " + v.origenColonia + (v.origenReferencia == null ? "" : " · " + v.origenReferencia),
+                    "viaje-" + v.id, "/admin/mi-turno"));
+        }
+        if (anterior != null) {
+            avisos.fire(new Aviso(anterior.id, null, "Viaje " + p.folio + " reasignado",
+                    "La base se lo pasó a " + chofer.nombre + ".", "viaje-" + v.id, "/admin/mi-turno"));
+        }
+    }
+
+    // ------------------------------------------------------------------ El chofer avanza
+
+    /** Llegué, ya subió, terminé. Al terminar se registra lo cobrado y suma al programa de lealtad. */
+    public void avanzar(Viaje v, Usuario chofer, String nuevo, BigDecimal cobrado) {
+        if (v.chofer == null || !v.chofer.id.equals(chofer.id)) {
+            throw Errores.de(Status.NOT_FOUND, "Ese viaje no es tuyo.");
+        }
+        boolean valido = switch (nuevo) {
+            case Viaje.LLEGO -> Viaje.ASIGNADO.equals(v.estado);
+            case Viaje.A_BORDO -> Viaje.ASIGNADO.equals(v.estado) || Viaje.LLEGO.equals(v.estado);
+            case Viaje.TERMINADO -> Viaje.A_BORDO.equals(v.estado);
+            default -> false;
+        };
+        if (!valido) {
+            throw Errores.de(Status.CONFLICT, "No se puede pasar de " + texto(v.estado) + " a " + texto(nuevo) + ".");
+        }
+        Instant ahora = Instant.now();
+        Pedido p = v.pedido;
+        String detalle = null;
+        switch (nuevo) {
+            case Viaje.LLEGO -> {
+                v.llego = ahora;
+                p.estado = Pedido.EN_CAMINO;
+            }
+            case Viaje.A_BORDO -> {
+                v.aBordo = ahora;
+                p.estado = Pedido.EN_CAMINO;
+            }
+            default -> {
+                BigDecimal monto = cobrado != null ? cobrado : v.estimado;
+                if (monto != null && (monto.signum() < 0 || monto.compareTo(BigDecimal.valueOf(5000)) > 0)) {
+                    throw Errores.de(Status.BAD_REQUEST, "Revisa lo cobrado.");
+                }
+                v.cobrado = monto;
+                v.terminado = ahora;
+                p.estado = Pedido.ENTREGADO;
+                if (monto != null) {
+                    p.totalEstimado = monto;
+                }
+                detalle = monto == null ? null : "Cobró $" + monto.stripTrailingZeros().toPlainString();
+            }
+        }
+        v.estado = nuevo;
+        p.actualizado = ahora;
+        Bitacora.anotar(chofer, v.negocio, ENTIDAD, v.id, "Viaje " + p.folio + ": " + texto(nuevo), detalle);
+        if (Viaje.TERMINADO.equals(nuevo)) {
+            lealtad.acumular(p);
+        }
+        if (!Viaje.A_BORDO.equals(nuevo)) {
+            estadoCambiado.fire(new EstadoCambiado(v.id));
+        }
+    }
+
+    /** El chofer suelta el viaje (no puede ir): vuelve a quedar libre para otro chofer. */
+    public void soltar(Viaje v, Usuario chofer, String motivo) {
+        if (v.chofer == null || !v.chofer.id.equals(chofer.id)
+                || !(Viaje.ASIGNADO.equals(v.estado) || Viaje.LLEGO.equals(v.estado))) {
+            throw Errores.de(Status.CONFLICT, "Ese viaje ya no lo puedes soltar.");
+        }
+        String m = limpio(motivo);
+        if (m == null) {
+            throw Errores.de(Status.BAD_REQUEST, "Escribe por qué lo sueltas.");
+        }
+        v.chofer = null;
+        v.unidad = null;
+        v.asignadoPor = null;
+        v.asignado = null;
+        v.llego = null;
+        v.estado = Viaje.SOLICITADO;
+        v.pedido.repartidor = null;
+        v.pedido.estado = Pedido.NUEVO;
+        v.pedido.actualizado = Instant.now();
+        Bitacora.anotar(chofer, v.negocio, ENTIDAD, v.id, chofer.nombre + " soltó el viaje " + v.pedido.folio, m);
+        nuevo.fire(new ViajeNuevo(v.id));
+    }
+
+    // ------------------------------------------------------------------ Cancelar
+
+    /**
+     * Cancela el viaje. El pasajero, antes de subir; el chofer, solo si llegó y el pasajero no salió;
+     * la base, cuando sea (con motivo).
+     */
+    public void cancelar(Viaje v, String quien, String motivo, Usuario usuario, Cliente cliente) {
+        String m = limpio(motivo);
+        boolean puede = switch (quien) {
+            case MensajeViaje.PASAJERO -> v.activo() && !Viaje.A_BORDO.equals(v.estado);
+            case MensajeViaje.CHOFER -> Viaje.LLEGO.equals(v.estado);
+            default -> v.activo();
+        };
+        if (!puede) {
+            throw Errores.de(Status.CONFLICT, MensajeViaje.CHOFER.equals(quien)
+                    ? "Solo puedes cancelar si ya llegaste y el pasajero no salió."
+                    : "Ese viaje ya no se puede cancelar.");
+        }
+        if (m == null && !MensajeViaje.PASAJERO.equals(quien)) {
+            throw Errores.de(Status.BAD_REQUEST, "Escribe el motivo de la cancelación.");
+        }
+        v.estado = Viaje.CANCELADO;
+        v.cancelado = Instant.now();
+        v.canceladoPor = quien;
+        v.motivoCancelacion = m;
+        v.pedido.estado = Pedido.CANCELADO;
+        v.pedido.actualizado = v.cancelado;
+        String accion = "Canceló el viaje " + v.pedido.folio;
+        if (cliente != null) {
+            Bitacora.anotar(cliente, v.negocio, ENTIDAD, v.id, accion, m);
+        } else {
+            Bitacora.anotar(usuario, v.negocio, ENTIDAD, v.id, accion, m);
+        }
+        if (MensajeViaje.PASAJERO.equals(quien)) {
+            if (v.chofer != null) {
+                avisos.fire(new Aviso(v.chofer.id, null, "Viaje " + v.pedido.folio + " cancelado",
+                        "El pasajero canceló el viaje.", "viaje-" + v.id, "/admin/mi-turno"));
+            }
+        } else {
+            estadoCambiado.fire(new EstadoCambiado(v.id));
+        }
+    }
+
+    // ------------------------------------------------------------------ Mensajes
+
+    public MensajeViaje mensaje(Viaje v, String de, String texto) {
+        if (!v.activo()) {
+            throw Errores.de(Status.CONFLICT, "El viaje ya terminó; ya no se pueden mandar mensajes.");
+        }
+        String t = limpio(texto);
+        if (t == null) {
+            throw Errores.de(Status.BAD_REQUEST, "Escribe el mensaje.");
+        }
+        MensajeViaje m = new MensajeViaje();
+        m.viaje = v;
+        m.de = de;
+        m.texto = recortar(t, 300);
+        m.creado = Instant.now();
+        m.persist();
+        String folio = v.pedido.folio;
+        if (MensajeViaje.PASAJERO.equals(de)) {
+            if (v.chofer != null) {
+                avisos.fire(new Aviso(v.chofer.id, null, "💬 Pasajero · " + folio, m.texto, "msg-" + v.id, "/admin/mi-turno"));
+            }
+        } else if (v.pedido.cliente != null) {
+            String quien = MensajeViaje.CHOFER.equals(de) && v.chofer != null ? v.chofer.nombre : v.negocio.nombre;
+            avisos.fire(new Aviso(null, v.pedido.cliente.id, "💬 " + quien, m.texto, "msg-" + v.id, "/" + v.negocio.slug));
+        }
+        return m;
+    }
+
+    // ------------------------------------------------------------------ Utilidades
+
+    static String texto(String estado) {
+        return switch (estado) {
+            case Viaje.SOLICITADO -> "solicitado";
+            case Viaje.ASIGNADO -> "asignado";
+            case Viaje.LLEGO -> "llegó por el pasajero";
+            case Viaje.A_BORDO -> "pasajero a bordo";
+            case Viaje.TERMINADO -> "terminado";
+            case Viaje.CANCELADO -> "cancelado";
+            default -> estado.toLowerCase();
+        };
+    }
+
+    /** Lo que se le avisa al pasajero en cada cambio. */
+    public static String mensajeParaPasajero(Viaje v) {
+        return switch (v.estado) {
+            case Viaje.ASIGNADO -> v.chofer.nombre + " va por ti en la unidad " + v.unidad.numero
+                    + (v.unidad.placas == null ? "" : " (" + v.unidad.placas + ")") + ".";
+            case Viaje.LLEGO -> "Tu taxi ya llegó: unidad " + v.unidad.numero + ". Sal cuando estés listo.";
+            case Viaje.TERMINADO -> "Llegaste a tu destino. ¡Gracias por viajar con " + v.negocio.nombre + "!";
+            case Viaje.CANCELADO -> "Tu viaje se canceló" + (v.motivoCancelacion == null ? "." : ": " + v.motivoCancelacion);
+            case Viaje.SOLICITADO -> "Buscamos otro chofer para tu viaje.";
+            default -> "Vas en camino.";
+        };
+    }
+
+    private static String limpio(String s) {
+        if (s == null) return null;
+        String t = s.trim().replaceAll("\\s+", " ");
+        return t.isEmpty() ? null : t;
+    }
+
+    private static String recortar(String s, int max) {
+        return s.length() > max ? s.substring(0, max) : s;
+    }
+}
