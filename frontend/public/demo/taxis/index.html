@@ -156,13 +156,33 @@ table.t tr.clic:hover td{background:var(--fondo)}
 .punto.on{border-color:var(--acento);box-shadow:0 0 0 3px color-mix(in srgb,var(--acento) 18%,transparent)}
 .punto i{width:26px;height:26px;border-radius:50%;color:#fff;font-style:normal;font-weight:700;display:grid;place-items:center;flex:none}
 .punto span{flex:1;display:grid;min-width:0}.punto small{color:var(--suave);font-size:11.5px}
+.punto2{display:flex;align-items:center;gap:8px;border:1.5px solid var(--linea);background:var(--sup);border-radius:12px;padding:6px 8px 6px 10px}
+.punto2.on{border-color:var(--acento);box-shadow:0 0 0 3px color-mix(in srgb,var(--acento) 18%,transparent)}
+.punto2>i{width:26px;height:26px;border-radius:50%;color:#fff;font-style:normal;font-weight:700;display:grid;place-items:center;flex:none}
+.punto2 .pc{flex:1;display:grid;min-width:0}.punto2 small{color:var(--suave);font-size:11px}
+.punto2 input{border:0;border-bottom:1px dashed var(--linea);background:none;padding:3px 0;font-weight:700;font-size:14px;outline:none;min-width:0;width:100%}
+.punto2 input:focus{border-bottom-color:var(--acento)}
+.punto2 .btn.ico{flex:none}.punto2 .btn.ico.on{background:var(--acento);border-color:var(--acento);color:#fff}
+.zwrap{position:relative;width:100%;height:100%}
+.zwrap svg{touch-action:none}.zwrap.zoomed svg{cursor:grab}.zwrap.arrastre svg{cursor:grabbing}
+.zctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.zctl button{width:30px;height:30px;border-radius:9px;border:1px solid var(--linea);background:rgba(255,255,255,.94);font-weight:800;font-size:17px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.12);cursor:pointer;color:var(--tinta)}
+.zctl button:hover{background:#fff}.zctl .zr{font-size:13px;display:none}.zwrap.zoomed .zctl .zr{display:block}
+.chat{display:grid;gap:8px}
+.chat-msgs{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;padding:2px}
+.burb{max-width:82%;padding:7px 10px;border-radius:14px;font-size:13.5px;line-height:1.35}
+.burb small{display:block;font-size:10.5px;opacity:.7;margin-top:2px}
+.burb.yo{align-self:flex-end;background:var(--acento);color:#fff;border-bottom-right-radius:4px}
+.burb.otro{align-self:flex-start;background:var(--fondo-alt);border-bottom-left-radius:4px}
+.chat-in{display:flex;gap:6px}.chat-in input{flex:1;min-width:0;border:1px solid var(--linea);border-radius:999px;padding:8px 12px;outline:none;background:var(--fondo)}
+.chat .chips-x .chip{font-size:12px;padding:4px 9px}
 .eta{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .eta b{font-family:var(--fd);font-size:28px}
 .chofer-card{display:flex;gap:11px;align-items:center}
 .chofer-card .av{width:48px;height:48px;font-size:15px}
 .chofer-card b{display:block;font-size:16px}
 .placa{display:inline-block;font-weight:700;border:1.5px solid var(--tinta);border-radius:5px;padding:0 6px;font-size:12px;letter-spacing:.05em;background:#fff}
-.acciones3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.acciones3{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .acciones3 .btn{flex-direction:column;gap:3px;border-radius:12px;padding:9px 4px;font-size:12px}
 .centro{text-align:center;display:grid;justify-items:center;gap:8px}
 .spinner{width:56px;height:56px;border-radius:50%;border:5px solid var(--fondo-alt);border-top-color:var(--acento);animation:gira .9s linear infinite}
@@ -330,6 +350,8 @@ const I = {
   building:'M3 21h18 M5 21V7l7-4 7 4v14 M9 21v-6h6v6',
   card:'M2 5h20v14H2z M2 10h20 M6 15h4',
   phone:'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z',
+  nav:'M3 11l18-8-8 18-2-8z',
+  send:'M4 12l16-8-6 16-3-6z M11 14l9-10',
   share:'M18 5m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M6 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M18 19m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M8.6 13.5l6.8 4 M15.4 6.5l-6.8 4',
   shield:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M12 8v4 M12 16h.01',
   clock:'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M12 7v5l3 2',
@@ -373,6 +395,8 @@ const ZONAS = (function () {
 })();
 const ZI = Object.fromEntries(ZONAS.map(z => [z.id, z]));
 const Z = nombre => (ZONAS.find(z => z.n === nombre) || ZONAS.find(z => z.n.startsWith(nombre))).id;
+const normal = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const DL_COLONIAS = ZONAS.slice().sort((a, b) => a.n.localeCompare(b.n, 'es', { numeric:true })).map(z => `<option value="${z.n.replace(/"/g, '&quot;')}">${z.tipo} · ${ZONA_NOM[z.zona]}</option>`).join('');
 function optsColonias(sel) {
   return TIPOS.map(t => { const l = ZONAS.filter(z => z.tipo === t).sort((a, b) => a.n.localeCompare(b.n, 'es', { numeric:true })); return l.length ? `<optgroup label="${TIPO_PL[t]}">${l.map(z => `<option value="${z.id}" ${z.id === sel ? 'selected' : ''}>${esc(z.n)}</option>`).join('')}</optgroup>` : ''; }).join('');
 }
@@ -396,7 +420,7 @@ const APE = ['López','Martínez','Santiago','Cruz','Ramírez','Hernández','Gar
 const CLIENTES = ['Doña Lupita','Sra. Elena Ruiz','Prof. Andrés','Carla M.','Don Chucho','Mariana T.','Sr. Ríos','Abuela Petra','Iván G.','Leticia P.','Don Fidel','Sra. Toñita'];
 
 const S = {
-  vista:'pasajero', sitio:'miahuatlan',
+  vista:'pasajero', sitio:'miahuatlan', zoom:{}, borrador:'', borradorC:'',
   ch:[], rol:{}, tarifas:{}, recargo:{},
   solic:[], prog:[], quejas:[], resenas:[], log:[], movs:[], permisos:[], pase:{},
   tarjetas:[], misViajes:[], misQuejas:[],
@@ -619,7 +643,8 @@ const MAPA_BASE = (function () {
 const PIN = (z, color, letra) => `<g transform="translate(${z.x},${z.y - 3})"><path d="M0 0 C -12 -16 -14 -22 -14 -28 a14 14 0 0 1 28 0 c0 6 -2 12 -14 28z" fill="${color}" stroke="#fff" stroke-width="2.5"/><text x="0" y="-24" text-anchor="middle" style="font:700 12px var(--fb);fill:#fff">${letra}</text><text class="zl" x="17" y="-30">${esc(z.n)}</text></g>`;
 const vistaTaxi = (c, o) => !o.filtro || o.filtro(c);
 function mapa(o = {}) {
-  let s = `<svg class="mapa" viewBox="${o.vb || '0 0 800 520'}" preserveAspectRatio="xMidYMid ${o.vb ? 'meet' : 'slice'}" aria-label="Mapa ilustrativo de Miahuatlán">${MAPA_BASE}`;
+  const base = o.vb || '0 0 800 520', zst = o.zk && S.zoom[o.zk], vb = zst && zst.base === base ? zst.vb : base;
+  let s = `<svg class="mapa" viewBox="${vb}" preserveAspectRatio="xMidYMid ${o.vb ? 'meet' : 'slice'}" aria-label="Mapa ilustrativo de Miahuatlán">${MAPA_BASE}`;
   if (o.lineas) for (const l of o.lineas) s += `<polyline points="${l.pts.map(z => ZI[z].x + ',' + ZI[z].y).join(' ')}" fill="none" stroke="${l.color}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>`;
   if (o.ruta) { const a = P(o.ruta[0]), b = P(o.ruta[1]); s += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#0e7c86" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/>`; }
   for (const c of S.ch) {
@@ -630,8 +655,62 @@ function mapa(o = {}) {
   if (o.bases) for (const b of o.bases) { const z = ZI[b.base]; s += `<g transform="translate(${z.x},${z.y})"><circle r="15" fill="${b.color}" stroke="#fff" stroke-width="3"/><path d="M-7 1 L0 -6 L7 1 M-5 -1 V6 H5 V-1" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><text class="zl" x="19" y="5">${esc(b.nombre)}</text></g>`; }
   if (o.pins) for (const p of o.pins) s += PIN(p.pt ? { x:p.pt.x, y:p.pt.y, n:p.n || ZI[p.z].n } : ZI[p.z], p.c, p.l);
   if (o.lineas) for (const l of o.lineas) for (const z of l.pts) s += `<circle cx="${ZI[z].x}" cy="${ZI[z].y}" r="5" fill="#fff" stroke="${l.color}" stroke-width="3"/><text class="zl" x="${ZI[z].x + 9}" y="${ZI[z].y - 8}">${esc(ZI[z].n)}</text>`;
-  return s + '</svg>';
+  s += '</svg>';
+  if (!o.zk) return s;
+  return `<div class="zwrap ${vb !== base ? 'zoomed' : ''}" data-zk="${o.zk}" data-base="${base}">${s}<div class="zctl" onclick="event.stopPropagation()"><button title="Acercar" aria-label="Acercar" onclick="A.zoom(event,1)">+</button><button title="Alejar" aria-label="Alejar" onclick="A.zoom(event,-1)">−</button><button class="zr" title="Ver todo" aria-label="Ver todo el mapa" onclick="A.zoom(event,0)">⟲</button></div></div>`;
 }
+/* Zoom de los mapas: botones +/−, rueda del mouse o pellizco, y arrastrar para moverse cuando está acercado. */
+const ZOOM_MIN = 90;
+function zoomAplicar(wrap, nv) {
+  const zk = wrap.dataset.zk, base = wrap.dataset.base, svg = wrap.querySelector('svg');
+  const [bx, by, bw, bh] = base.split(' ').map(Number);
+  let [x, y, w, h] = nv;
+  if (w >= bw) { delete S.zoom[zk]; svg.setAttribute('viewBox', base); wrap.classList.remove('zoomed'); return; }
+  if (w < ZOOM_MIN) { const k = ZOOM_MIN / w; x -= (w * k - w) / 2; y -= (h * k - h) / 2; w *= k; h *= k; }
+  x = Math.min(Math.max(x, bx - w * .25), bx + bw - w * .75); y = Math.min(Math.max(y, by - h * .25), by + bh - h * .75);
+  const txt = [x, y, w, h].map(n => n.toFixed(1)).join(' ');
+  S.zoom[zk] = { base, vb:txt }; svg.setAttribute('viewBox', txt); wrap.classList.add('zoomed');
+}
+function zoomEn(wrap, f, cx, cy) {
+  const [x, y, w, h] = wrap.querySelector('svg').getAttribute('viewBox').split(' ').map(Number);
+  if (cx == null) { cx = x + w / 2; cy = y + h / 2; }
+  zoomAplicar(wrap, [cx - (cx - x) * f, cy - (cy - y) * f, w * f, h * f]);
+}
+function svgPunto(svg, cx, cy) { const pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+document.addEventListener('wheel', ev => {
+  const wrap = ev.target.closest && ev.target.closest('.zwrap'); if (!wrap) return;
+  ev.preventDefault();
+  const q = svgPunto(wrap.querySelector('svg'), ev.clientX, ev.clientY);
+  zoomEn(wrap, ev.deltaY < 0 ? .8 : 1.25, q.x, q.y);
+}, { passive:false });
+const PUNTEROS = new Map(); let ARR = null;
+document.addEventListener('pointerdown', ev => {
+  const wrap = ev.target.closest && ev.target.closest('.zwrap'); if (!wrap || ev.target.closest('.zctl')) return;
+  PUNTEROS.set(ev.pointerId, { x:ev.clientX, y:ev.clientY });
+  const svg = wrap.querySelector('svg');
+  ARR = { wrap, x:ev.clientX, y:ev.clientY, vb:svg.getAttribute('viewBox').split(' ').map(Number), esc:svg.getScreenCTM().a, movio:false, dist:null };
+  if (PUNTEROS.size === 2) { const [a, b] = [...PUNTEROS.values()]; ARR.dist = Math.hypot(a.x - b.x, a.y - b.y); }
+});
+document.addEventListener('pointermove', ev => {
+  if (!ARR || !PUNTEROS.has(ev.pointerId)) return;
+  PUNTEROS.set(ev.pointerId, { x:ev.clientX, y:ev.clientY });
+  if (PUNTEROS.size === 2 && ARR.dist) {   // pellizco
+    const [a, b] = [...PUNTEROS.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (Math.abs(d - ARR.dist) > 6) { const q = svgPunto(ARR.wrap.querySelector('svg'), (a.x + b.x) / 2, (a.y + b.y) / 2); zoomEn(ARR.wrap, ARR.dist / d, q.x, q.y); ARR.dist = d; ARR.movio = true; }
+    return;
+  }
+  const dx = ev.clientX - ARR.x, dy = ev.clientY - ARR.y;
+  if (!ARR.movio && Math.hypot(dx, dy) < 6) return;
+  if (!ARR.wrap.classList.contains('zoomed')) return;
+  ARR.movio = true; ARR.wrap.classList.add('arrastre');
+  const [x, y, w, h] = ARR.vb;
+  zoomAplicar(ARR.wrap, [x - dx / ARR.esc, y - dy / ARR.esc, w, h]);
+});
+const finPuntero = ev => {
+  PUNTEROS.delete(ev.pointerId);
+  if (ARR && !PUNTEROS.size) { if (ARR.movio) S.arrastreHasta = Date.now() + 250; ARR.wrap.classList.remove('arrastre'); ARR = null; }
+};
+document.addEventListener('pointerup', finPuntero); document.addEventListener('pointercancel', finPuntero);
 const P = v => typeof v === 'string' ? ZI[v] : v;
 function colCercana(pt) { let best = null, bd = 1e9; for (const z of ZONAS) { const d = dist(z, pt); if (d < bd) { bd = d; best = z; } } return best; }
 function vbRuta(a, b, asp) {
@@ -701,7 +780,7 @@ function masCercano(zona) {
 }
 function vPasajero() {
   const lista = SITIOS.filter(s => s.tipo === 'taxi' && (S.filtroMapa === 'todos' || s.id === S.filtroMapa));
-  return `<div class="cab"><div><h1>App del pasajero</h1><p>El pasajero ve todos los taxis o filtra por sitio y toca el mapa para marcar dónde lo recogen y a dónde va. El sistema detecta la colonia más cercana del catálogo y su zona, y con eso calcula el precio antes de pedir. Al terminar califica al chofer o levanta una queja.</p></div></div>
+  return `<div class="cab"><div><h1>App del pasajero</h1><p>El pasajero ve todos los taxis o filtra por sitio; marca dónde lo recogen y a dónde va escribiendo la colonia o tocando el mapa (con zoom), y puede mandarle mensajes al chofer asignado. El sistema detecta la colonia más cercana del catálogo y su zona, y con eso calcula el precio antes de pedir. Al terminar califica al chofer o levanta una queja.</p></div></div>
   <div class="demo-grid">
     <div class="tel" id="tel">${telPasajero()}</div>
     <div class="pila">
@@ -712,9 +791,9 @@ function vPasajero() {
 }
 function mapaPasajero() {
   const v = S.viaje, f = S.form;
-  if (S.tab === 'sitios') return mapa({ filtro:filtroPasajero, bases:SITIOS.filter(s => s.tipo === 'taxi' && (S.filtroMapa === 'todos' || s.id === S.filtroMapa)) });
-  if (v && v.chofer && v.estado !== 'terminado' && v.estado !== 'gracias') return mapa({ yo:v.chofer, filtro:filtroPasajero, pins:[{ z:v.o, pt:v.op, c:'#0e7c86', l:'A' }, { z:v.d, pt:v.dp, c:'#d6336c', l:'B' }], ruta:[v.op, v.dp] });
-  return mapa({ filtro:filtroPasajero, pins:[{ z:f.origen, pt:f.oPt, c:'#0e7c86', l:'A' }, ...(f.dPt ? [{ z:f.destino, pt:f.dPt, c:'#d6336c', l:'B' }] : [])], ruta:f.dPt ? [f.oPt, f.dPt] : null });
+  if (S.tab === 'sitios') return mapa({ zk:'pas-sitios', filtro:filtroPasajero, bases:SITIOS.filter(s => s.tipo === 'taxi' && (S.filtroMapa === 'todos' || s.id === S.filtroMapa)) });
+  if (v && v.chofer && v.estado !== 'terminado' && v.estado !== 'gracias') return mapa({ zk:'pas-viaje', yo:v.chofer, filtro:filtroPasajero, pins:[{ z:v.o, pt:v.op, c:'#0e7c86', l:'A' }, { z:v.d, pt:v.dp, c:'#d6336c', l:'B' }], ruta:[v.op, v.dp] });
+  return mapa({ zk:'pas-mapa', filtro:filtroPasajero, pins:[{ z:f.origen, pt:f.oPt, c:'#0e7c86', l:'A' }, ...(f.dPt ? [{ z:f.destino, pt:f.dPt, c:'#d6336c', l:'B' }] : [])], ruta:f.dPt ? [f.oPt, f.dPt] : null });
 }
 function renderTel() {
   const t = $('#tel'); if (!t) return;
@@ -756,15 +835,13 @@ function scrForm() {
   const com = ZI[f.origen].zona === 'Comunidad' || ZI[f.destino].zona === 'Comunidad';
   return `${chipsSitios('A.filtro')}
   <div class="aviso-mapa ${f.modo}">${ic('pin', 16)}${f.modo === 'origen' ? '<b>Toca el mapa donde te recogemos</b>' : f.modo === 'destino' ? '<b>Ahora toca a dónde vas</b>' : 'Listo. Toca A o B para moverlos'}</div>
-  <div class="minimapa tocar" onclick="A.tocarMapa(event)">${mapa({ vb:'0 0 800 520', filtro:filtroPasajero, pins:[{ z:f.origen, pt:f.oPt, c:'#0e7c86', l:'A' }, ...(f.dPt ? [{ z:f.destino, pt:f.dPt, c:'#d6336c', l:'B' }] : [])], ruta:f.dPt ? [f.oPt, f.dPt] : null })}</div>
+  <div class="minimapa tocar" onclick="A.tocarMapa(event)">${mapa({ zk:'form', vb:'0 0 800 520', filtro:filtroPasajero, pins:[{ z:f.origen, pt:f.oPt, c:'#0e7c86', l:'A' }, ...(f.dPt ? [{ z:f.destino, pt:f.dPt, c:'#d6336c', l:'B' }] : [])], ruta:f.dPt ? [f.oPt, f.dPt] : null })}</div>
   <div class="bloque" style="display:grid;gap:8px">
-    <button class="punto ${f.modo === 'origen' ? 'on' : ''}" onclick="A.modo('origen')"><i style="background:#0e7c86">A</i><span><small>Te recogemos en</small><b>${esc(ZI[f.origen].n)}</b><small>Zona ${ZONA_NOM[ZI[f.origen].zona]}</small></span>${ic('pin', 16)}</button>
-    <button class="punto ${f.modo === 'destino' ? 'on' : ''}" onclick="A.modo('destino')"><i style="background:#d6336c">B</i><span><small>Vas a</small>${f.dPt ? `<b>${esc(ZI[f.destino].n)}</b><small>Zona ${ZONA_NOM[ZI[f.destino].zona]}</small>` : '<b class="muted">Toca el mapa</b>'}</span>${ic('pin', 16)}</button>
+    <div class="punto2 ${f.modo === 'origen' ? 'on' : ''}"><i style="background:#0e7c86">A</i><span class="pc"><small>Te recogemos en</small><input list="dlCol" value="${esc(ZI[f.origen].n)}" placeholder="Escribe tu colonia" aria-label="Colonia de origen" onfocus="this.select()" onchange="A.colonia('origen',this.value)"><small>Zona ${ZONA_NOM[ZI[f.origen].zona]} · escríbela o toca el mapa</small></span><button class="btn ico ${f.modo === 'origen' ? 'on' : ''}" title="Marcar en el mapa" aria-label="Marcar el origen en el mapa" onclick="A.modo('origen')">${ic('pin', 16)}</button></div>
+    <div class="punto2 ${f.modo === 'destino' ? 'on' : ''}"><i style="background:#d6336c">B</i><span class="pc"><small>Vas a</small><input list="dlCol" value="${f.dPt ? esc(ZI[f.destino].n) : ''}" placeholder="Escribe la colonia de destino" aria-label="Colonia de destino" onfocus="this.select()" onchange="A.colonia('destino',this.value)"><small>${f.dPt ? `Zona ${ZONA_NOM[ZI[f.destino].zona]} · escríbela o toca el mapa` : 'Escribe la colonia o tócala en el mapa'}</small></span><button class="btn ico ${f.modo === 'destino' ? 'on' : ''}" title="Marcar en el mapa" aria-label="Marcar el destino en el mapa" onclick="A.modo('destino')">${ic('pin', 16)}</button></div>
+    <datalist id="dlCol">${DL_COLONIAS}</datalist>
     <div class="campo"><span class="muted" style="font-size:12px;white-space:nowrap">Referencia</span><input value="${esc(f.ref)}" oninput="S.form.ref=this.value"></div>
-    <div class="fila" style="flex-wrap:wrap"><button class="btn sm" onclick="A.miUbicacion()">${ic('pin', 14)}Usar mi ubicación</button>
-      <details style="flex:1;min-width:140px"><summary class="muted" style="font-size:12.5px;cursor:pointer">Elegir colonia de la lista</summary>
-      <div class="campo" style="margin-top:6px"><i style="background:#0e7c86"></i><select onchange="A.f('origen',this.value)" aria-label="Origen">${optsColonias(f.origen)}</select></div>
-      <div class="campo"><i style="background:#d6336c"></i><select onchange="A.f('destino',this.value)" aria-label="Destino">${optsColonias(f.destino)}</select></div></details></div>
+    <div class="fila" style="flex-wrap:wrap"><button class="btn sm" onclick="A.miUbicacion()">${ic('pin', 14)}Usar mi ubicación</button><span class="muted" style="font-size:12px">Puedes combinar: colonia de la lista y punto exacto en el mapa.</span></div>
     ${com ? '<p class="muted" style="margin:0;font-size:12px">Viaje a comunidad: tarifa de Agencias y comunidades.</p>' : ''}
   </div>
   <div class="segm"><button class="${f.cuando === 'ahora' ? 'on' : ''}" onclick="A.f('cuando','ahora')">${ic('car', 16)}Ahora</button><button class="${f.cuando === 'programar' ? 'on' : ''}" onclick="A.f('cuando','programar')">${ic('cal', 16)}Programar</button></div>
@@ -773,18 +850,36 @@ function scrForm() {
   <div class="bloque"><h4>Forma de pago</h4><div class="segm"><button class="${f.pago === 'efectivo' ? 'on' : ''}" onclick="A.f('pago','efectivo')">${ic('cash', 16)}Efectivo</button><button class="${f.pago === 'tarjeta' ? 'on' : ''}" onclick="${t ? `A.f('pago','tarjeta')` : 'A.modalTarjeta(true)'}">${ic('card', 16)}${t ? 'Tarjeta •••• ' + t.ult : 'Agregar tarjeta'}</button></div></div>
   <button class="btn pri lg" onclick="A.pedir()">${!f.dPt ? 'Toca tu destino en el mapa' : f.cuando === 'ahora' ? `Pedir taxi · ${money(p)}` : `Programar viaje · ${money(p)}`}</button>`;
 }
+/* Chat pasajero ↔ chofer del viaje: sin compartir números; se cierra al terminar el viaje. */
+const RAPIDOS_P = ['Ya voy saliendo', 'Estoy en la esquina', 'Traigo maletas', '¿Cuánto falta?', 'Espéreme 2 minutos'];
+const RAPIDOS_C = ['Voy en camino', 'Ya llegué, estoy afuera', 'Estoy en el tráfico', '¿Me confirma la referencia?'];
+function chatHTML(v, yo) {
+  const rap = yo === 'p' ? RAPIDOS_P : RAPIDOS_C, otro = yo === 'p' ? 'el chofer' : 'el pasajero';
+  return `<div class="chat"><div class="chat-msgs" id="chat-${yo}">${v.msgs.length ? v.msgs.map(m => `<div class="burb ${m.de === yo ? 'yo' : 'otro'}">${esc(m.t)}<small>${m.h}${m.de === yo ? ' · ' + (m.leido ? 'Leído' : 'Enviado') : ''}</small></div>`).join('') : `<p class="muted" style="margin:0;font-size:12px">Escríbele a ${otro}. No se comparten números de teléfono.</p>`}</div>
+    <div class="chips-x">${rap.map(t => `<span class="chip" onclick="A.msg('${yo}', '${t}')">${t}</span>`).join('')}</div>
+    <div class="chat-in"><input id="in-${yo}" value="${esc(yo === 'p' ? S.borrador : S.borradorC)}" placeholder="Escribe un mensaje" maxlength="200" oninput="S.${yo === 'p' ? 'borrador' : 'borradorC'}=this.value" onkeydown="if(event.key==='Enter')A.msg('${yo}')"><button class="btn pri ico" style="border-radius:50%;width:36px;height:36px" aria-label="Enviar" onclick="A.msg('${yo}')">${ic('send', 16)}</button></div></div>`;
+}
+function refrescarChofer() { const t = $('#tel'); if (t && S.vista === 'chofer') t.innerHTML = telChofer(); }
+function bajarChat() { ['p', 'c'].forEach(k => { const el = $('#chat-' + k); if (el) el.scrollTop = el.scrollHeight; }); }
+/* Cómo llegar: abre la navegación del celular (Google Maps o Waze) hacia el punto del pasajero o el destino. */
+const LUGAR = z => `${ZI[z].n}, Miahuatlán de Porfirio Díaz, Oaxaca`;
+const navGoogle = z => 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(LUGAR(z));
+const navWaze = z => 'https://waze.com/ul?navigate=yes&q=' + encodeURIComponent(LUGAR(z));
+function botonLlegar(z, que) { return `<button class="btn pri" onclick="A.comoLlegar('${z}','${que}')">${ic('nav', 16)}Cómo llegar</button>`; }
 function scrViaje() {
   const v = S.viaje, c = CH[v.chofer], s = SI(c.sitio);
+  setTimeout(() => { v.msgs.forEach(m => { if (m.de === 'c') m.leido = true; }); bajarChat(); }, 0);
   const cab = v.estado === 'asignado' ? `<div class="eta"><span class="muted">Tu taxi llega en</span><b id="eta">~${Math.max(1, Math.ceil(dist(c, v.op) / 42))} min</b></div>`
     : v.estado === 'llego' ? `<div class="eta"><b style="font-size:22px">¡Tu taxi está afuera!</b></div><p class="muted" style="margin:0">Busca el taxi <b>${s.colorNom.toLowerCase()}</b> de ${esc(s.nombre)}, unidad <b>${c.unidad}</b>.</p><button class="btn pri lg" onclick="A.subir()">Ya me subí</button>`
     : `<div class="eta"><span class="muted">Rumbo a ${esc(ZI[v.d].n)}</span><b id="eta">~${Math.max(1, Math.ceil(dist(c, v.dp) / 42))} min</b></div>`;
-  return `<div class="minimapa alto">${mapa({ vb:vbRuta(v.op, v.dp, 1.32), yo:c.id, filtro:x => x.id === c.id, pins:[{ z:v.o, pt:v.op, c:'#0e7c86', l:'A' }, { z:v.d, pt:v.dp, c:'#d6336c', l:'B' }], ruta:[v.op, v.dp] })}</div>
+  return `<div class="minimapa alto">${mapa({ zk:'viaje', vb:vbRuta(v.op, v.dp, 1.32), yo:c.id, filtro:x => x.id === c.id, pins:[{ z:v.o, pt:v.op, c:'#0e7c86', l:'A' }, { z:v.d, pt:v.dp, c:'#d6336c', l:'B' }], ruta:[v.op, v.dp] })}</div>
   <div class="bloque" style="display:grid;gap:10px">${cab}</div>
   <div class="bloque" style="display:grid;gap:12px">
     <div class="chofer-card"><span class="av" style="background:${s.color}">${iniciales(c.nombre)}</span><div style="flex:1"><b>${esc(c.nombre)}</b><span class="est">★ ${c.cal}</span> <span class="muted">· ${c.viajes.toLocaleString('es-MX')} viajes</span></div></div>
     <div class="fila" style="flex-wrap:wrap"><span class="placa">${c.placa}</span><span class="tag" style="background:${s.color};color:#fff">Unidad ${c.unidad}</span><span class="muted">${esc(s.nombre)}</span></div>
-    <div class="acciones3"><button class="btn" onclick="A.llamar()">${ic('phone')}Llamar</button><button class="btn" onclick="A.compartir()">${ic('share')}Compartir</button><button class="btn sos" onclick="A.sos()">${ic('shield')}SOS</button></div>
+    <div class="acciones3"><button class="btn" onclick="A.llamar()">${ic('phone')}Llamar</button><button class="btn" onclick="$('#in-p').focus()">${ic('msg')}Mensaje</button><button class="btn" onclick="A.compartir()">${ic('share')}Compartir</button><button class="btn sos" onclick="A.sos()">${ic('shield')}SOS</button></div>
   </div>
+  <div class="bloque"><h4 style="margin:0 0 8px">Mensajes con ${esc(c.nombre.split(' ')[0])}</h4>${chatHTML(v, 'p')}</div>
   <div class="bloque"><div class="lin"><span class="muted">Precio acordado</span><b>${money(v.precio)}</b></div><div class="lin"><span class="muted">Pago</span><b>${v.pago === 'tarjeta' ? 'Tarjeta •••• ' + S.tarjetas[0].ult : 'Efectivo al chofer'}</b></div><div class="lin"><span class="muted">Folio</span><b>${v.folio}</b></div></div>
   ${v.estado === 'asignado' ? `<button class="btn peligro sm" style="align-self:center" onclick="A.cancelar()">Cancelar viaje</button>` : ''}`;
 }
@@ -810,7 +905,7 @@ function scrSitios() {
   ${lista.map(s => { const z = ZI[s.base], ch = S.ch.filter(c => c.sitio === s.id), libres = ch.filter(c => c.estado === 'disponible').length;
     const rs = S.resenas.filter(r => CH[r.chofer].sitio === s.id), prom = rs.length ? rs.reduce((a, r) => a + r.e, 0) / rs.length : 0;
     return `<div class="bloque" style="padding:0;overflow:hidden;flex:none"><div style="height:6px;background:${s.color}"></div>
-      <div class="minimapa" style="height:130px;border-radius:0;border:0;border-bottom:1px solid var(--linea)">${mapa({ vb:`${(z.x - 130).toFixed(0)} ${(z.y - 62).toFixed(0)} 260 130`, filtro:c => c.sitio === s.id, bases:[s] })}</div>
+      <div class="minimapa" style="height:130px;border-radius:0;border:0;border-bottom:1px solid var(--linea)">${mapa({ zk:'sitio-' + s.id, vb:`${(z.x - 130).toFixed(0)} ${(z.y - 62).toFixed(0)} 260 130`, filtro:c => c.sitio === s.id, bases:[s] })}</div>
       <div style="padding:10px 12px;display:grid;gap:8px"><div class="fila"><b style="font-size:15px">${esc(s.nombre)}</b><span class="tag t-disp" style="margin-left:auto">${libres} libres</span></div>
         <div class="muted" style="font-size:12.5px">Base: ${esc(z.n)} · Taxis color ${s.colorNom.toLowerCase()} · Tel. ${s.tel}<br>Choferes en la app: <span class="est">★</span> ${prom.toFixed(1)} (${rs.length} calificaciones)</div>
         <div class="g2"><a class="btn sm" href="${gmaps(s)}" target="_blank" rel="noopener">${ic('map', 14)}Ver en Maps</a><a class="btn sm" href="${gmaps(s)}" target="_blank" rel="noopener">${ic('star', 14)}Dejar reseña</a></div>
@@ -880,7 +975,7 @@ function vChofer() {
 function mapaChofer() {
   const t = S.ctrip; const enCurso = t && t.paso !== 'oferta' && t.paso !== 'fin';
   const pins = enCurso ? [{ z:t.o, c:'#0e7c86', l:'A' }, { z:t.d, c:'#d6336c', l:'B' }] : t && t.paso === 'oferta' ? [{ z:t.o, c:'#0e7c86', l:'A' }] : [];
-  return mapa({ yo:S.chofSel, pins, ruta:enCurso ? [t.o, t.d] : null, filtro:c => c.sitio === S.sitio });
+  return mapa({ zk:'chofer', yo:S.chofSel, pins, ruta:enCurso ? [t.o, t.d] : null, filtro:c => c.sitio === S.sitio });
 }
 function telChofer() {
   const c = CH[S.chofSel]; if (!c) return '';
@@ -888,7 +983,10 @@ function telChofer() {
   const pos = S.rol[c.sitio].indexOf(c.id);
   const pend = c.permisoPend ? S.permisos.find(p => p.id === c.permisoPend) : null;
   let cuerpo = '';
-  if (c.demo) cuerpo = `<div class="bloque"><b>Viaje en curso</b><p class="muted" style="margin:4px 0 0">Pedido desde la app del pasajero: ${esc(ZI[S.viaje.o].n)} → ${esc(ZI[S.viaje.d].n)} · ${money(S.viaje.precio)}</p></div>`;
+  if (c.demo) { const v = S.viaje, ir = v.estado === 'enviaje' ? v.d : v.o;
+    cuerpo = `<div class="bloque" style="display:grid;gap:8px"><b>${v.estado === 'enviaje' ? 'En viaje a ' + esc(ZI[v.d].n) : v.estado === 'llego' ? 'Llegaste por el pasajero' : 'Ve por el pasajero'}</b><p class="muted" style="margin:0">Pedido desde la app del pasajero: ${esc(ZI[v.o].n)} → ${esc(ZI[v.d].n)} · ${money(v.precio)}${v.ref ? ' · ' + esc(v.ref) : ''}</p>
+      ${v.estado === 'llego' ? '' : botonLlegar(ir, v.estado === 'enviaje' ? 'destino' : 'recoger')}</div>
+    <div class="bloque"><h4 style="margin:0 0 8px">Mensajes con el pasajero</h4>${chatHTML(v, 'c')}</div>`; }
   else if (t && t.paso === 'oferta') cuerpo = `<div class="oferta"><div class="fila"><span class="tag t-app">Nuevo viaje</span><span class="cuenta" id="cuenta" style="margin-left:auto">${t.seg}s</span></div>
       <div><b style="font-size:17px">${esc(ZI[t.o].n)} → ${esc(ZI[t.d].n)}</b><br><span class="muted">${esc(t.cliente)} · ${esc(t.ref)}</span></div>
       <div class="lin"><span class="muted">A recoger en</span><b>~${Math.max(1, Math.ceil(dist(c, ZI[t.o]) / 42))} min</b></div><div class="lin"><span class="muted">Tarifa</span><b>${money(t.precio)} · ${t.pago === 'tarjeta' ? 'Tarjeta' : 'Efectivo'}</b></div>
@@ -896,6 +994,7 @@ function telChofer() {
   else if (t && ['recoger', 'llego', 'enviaje', 'cobrar'].includes(t.paso)) {
     const paso = { recoger:['Ve por el pasajero', `<b id="etaC">…</b>`, ''], llego:['Llegaste por el pasajero', '', `<button class="btn pri lg" onclick="A.cIniciar()">Iniciar viaje</button>`], enviaje:['En viaje a ' + esc(ZI[t.d].n), `<b id="etaC">…</b>`, ''], cobrar:['Llegaste al destino', '', `<button class="btn pri lg" onclick="A.cCobrar()">${t.pago === 'tarjeta' ? `Terminar · ${money(t.precio)} cobrado a tarjeta` : `Cobrar ${money(t.precio)} en efectivo`}</button>`] }[t.paso];
     cuerpo = `<div class="bloque" style="display:grid;gap:10px"><div class="eta"><span><b>${paso[0]}</b></span>${paso[1]}</div><div class="lin"><span class="muted">Pasajero</span><b>${esc(t.cliente)}</b></div><div class="lin"><span class="muted">Recoger</span><b>${esc(ZI[t.o].n)} · ${esc(t.ref)}</b></div><div class="lin"><span class="muted">Destino</span><b>${esc(ZI[t.d].n)}</b></div>${paso[2]}
+      ${t.paso === 'recoger' || t.paso === 'enviaje' ? botonLlegar(t.paso === 'enviaje' ? t.d : t.o, t.paso === 'enviaje' ? 'destino' : 'recoger') : ''}
       <div class="g2"><button class="btn" onclick="toast('Llamando a ${esc(t.cliente)}…')">${ic('phone', 16)}Llamar</button><button class="btn sos" onclick="A.sos()">${ic('shield', 16)}SOS</button></div></div>`;
   } else if (t && t.paso === 'fin') cuerpo = `<div class="bloque centro"><div style="width:54px;height:54px;border-radius:50%;background:#e6fcf5;color:#2f9e5b;display:grid;place-items:center">${ic('check', 28)}</div><b>Viaje terminado · ${money(t.precio)}</b><span class="muted">Regresaste al final del rol (lugar ${pos + 1}).</span><button class="btn pri" onclick="A.cListo()">Listo</button></div>`;
   else if (enPausa(c)) {
@@ -1038,7 +1137,7 @@ function vDespacho() {
   <div class="kpis" id="kpiDesp">${kpisDespacho()}</div>
   <div class="g2c">
     <div class="pila">
-      <div class="card"><div class="hd"><h3>Mapa en vivo</h3><span class="muted">Solo unidades de ${esc(s.nombre)}</span></div><div class="mapa-box">${mapa({ filtro:c => c.sitio === S.sitio })}</div>${leyendaSitios([s])}</div>
+      <div class="card"><div class="hd"><h3>Mapa en vivo</h3><span class="muted">Solo unidades de ${esc(s.nombre)}</span></div><div class="mapa-box">${mapa({ zk:'despacho', filtro:c => c.sitio === S.sitio })}</div>${leyendaSitios([s])}</div>
       <div class="card"><div class="hd"><h3>Viajes programados</h3><span class="muted">La unidad se asigna 15 min antes</span></div><div class="scroll-x"><table class="t"><thead><tr><th>Cuándo</th><th>Cliente</th><th>Viaje</th><th>Canal</th><th>Unidad</th></tr></thead><tbody>
         ${progs.length ? progs.map(p => `<tr><td><b>${p.dia} ${p.hora}</b></td><td>${esc(p.cliente)}</td><td>${esc(ZI[p.o].n)} → ${esc(ZI[p.d].n)}<br><small class="muted">${money(p.precio)}</small></td><td><span class="tag ${canal(p.canal)}">${p.canal}</span></td><td>${p.chofer ? `<b>U-${CH[p.chofer].unidad}</b>` : `<button class="btn sm" onclick="A.asignarProg('${p.id}')">Asignar</button>`}</td></tr>`).join('') : '<tr><td colspan="5" class="vacio">Sin viajes programados.</td></tr>'}
       </tbody></table></div></div>
@@ -1126,7 +1225,7 @@ function vColectivos() {
     <div class="pila">${S.colect.map(r => `<div class="card ruta-card"><div class="hd"><h3><span class="sw" style="background:${r.color}"></span> ${esc(r.nombre)}</h3><span class="muted">${money(r.precio)} por persona</span></div><div class="bd">
       ${r.salidas.map((x, k) => { const libres = x.occ.filter((o, i) => !o && !x.mio[i]).length; return `<div class="salida"><span class="hora">${x.hora}</span><div><b>Unidad ${x.unidad}</b><br><small class="muted">${libres === 1 ? 'Queda 1 lugar' : libres ? `Quedan ${libres} lugares` : 'Llena · sale ya'}</small></div><div class="asientos" style="margin-left:auto">${x.occ.map((o, i) => `<button class="asiento ${o ? 'ocup' : ''} ${x.mio[i] ? 'mio' : ''}" ${o ? 'disabled' : ''} onclick="A.asiento('${r.id}',${k},${i})" title="Lugar ${i + 1}">${x.mio[i] ? ic('check', 14) : i + 1}</button>`).join('')}</div></div>`; }).join('')}
     </div></div>`).join('')}</div>
-    <div class="card"><div class="hd"><h3>Rutas</h3></div><div class="mapa-box" style="height:420px">${mapa({ lineas:S.colect.map(r => ({ pts:r.pts, color:r.color })), filtro:c => c.sitio === 'colect' })}</div>
+    <div class="card"><div class="hd"><h3>Rutas</h3></div><div class="mapa-box" style="height:420px">${mapa({ zk:'colectivos', lineas:S.colect.map(r => ({ pts:r.pts, color:r.color })), filtro:c => c.sitio === 'colect' })}</div>
       <div class="leyenda">${S.colect.map(r => `<span><i class="sw" style="background:${r.color}"></i>${esc(r.nombre)}</span>`).join('')}</div></div>
   </div>`;
 }
@@ -1235,7 +1334,25 @@ const A = {
   pedirA(sid) { S.form.sitio = sid; S.tab = 'pedir'; if (S.viaje && ['buscando', 'asignado', 'llego', 'enviaje'].includes(S.viaje.estado)) { renderTel(); return toast('Ya tienes un viaje en curso'); } S.viaje = null; renderTel(); toast(`${ic('car', 16)} Se eligió ${esc(SI(sid).nombre)}`); },
   f(k, v) { S.form[k] = v; if (k === 'origen') S.form.oPt = { x:ZI[v].x, y:ZI[v].y }; if (k === 'destino') { S.form.dPt = { x:ZI[v].x, y:ZI[v].y }; S.form.modo = 'listo'; } renderTel(); },
   modo(m) { S.form.modo = m; renderTel(); },
+  zoom(ev, dir) {
+    ev.stopPropagation();
+    const wrap = ev.target.closest('.zwrap'); if (!wrap) return;
+    if (dir === 0) { delete S.zoom[wrap.dataset.zk]; wrap.querySelector('svg').setAttribute('viewBox', wrap.dataset.base); wrap.classList.remove('zoomed'); return; }
+    zoomEn(wrap, dir > 0 ? .7 : 1 / .7);
+  },
+  colonia(campo, valor) {
+    const n = normal(valor || ''); if (!n) return;
+    const z = ZONAS.find(x => normal(x.n) === n) || ZONAS.find(x => normal(x.n).startsWith(n));
+    if (!z) { toast('Elige una colonia de la lista'); setTimeout(renderTel, 0); return; }
+    const f = S.form, pt = { x:z.x, y:z.y };
+    if ((campo === 'origen' ? f.origen : f.dPt && f.destino) === z.id) return;
+    if (campo === 'origen') { f.origen = z.id; f.oPt = pt; f.modo = f.dPt ? 'listo' : 'destino'; }
+    else { f.destino = z.id; f.dPt = pt; f.modo = 'listo'; }
+    addLog('Mapa', `${campo === 'origen' ? 'Origen' : 'Destino'} elegido de la lista: ${z.n} (zona ${ZONA_NOM[z.zona]}). El pin se pone en la colonia; se puede afinar tocando el mapa`);
+    setTimeout(renderTel, 0);   // fuera del evento change/blur del campo
+  },
   tocarMapa(ev) {
+    if (S.arrastreHasta && Date.now() < S.arrastreHasta) return;
     const svg = ev.currentTarget.querySelector('svg'); const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
     const q = pt.matrixTransform(svg.getScreenCTM().inverse()); const p = { x:+q.x.toFixed(1), y:+q.y.toFixed(1) };
     const z = colCercana(p), f = S.form;
@@ -1265,7 +1382,7 @@ const A = {
       toast(`${ic('cal', 16)} Viaje programado para ${p.dia.toLowerCase()} a las ${p.hora}`);
       S.tab = 'viajes'; renderTel(); return;
     }
-    S.viaje = { estado:'buscando', o:f.origen, d:f.destino, op:{ ...f.oPt }, dp:{ ...f.dPt }, ref:f.ref, sitioPedido:f.sitio, pago:f.pago };
+    S.viaje = { estado:'buscando', o:f.origen, d:f.destino, op:{ ...f.oPt }, dp:{ ...f.dPt }, ref:f.ref, sitioPedido:f.sitio, pago:f.pago, msgs:[] };
     addLog('App', `Solicitud nueva · ${ZI[f.origen].n} (${f.ref}) → ${ZI[f.destino].n}`);
     renderTel();
     setTimeout(A._asignar, 1800);
@@ -1346,6 +1463,35 @@ const A = {
     if (v.chofer) { const c = CH[v.chofer]; c.tx = null; c.cb = null; c.estado = 'disponible'; c.demo = false; ponerEnRol(c, true); addLog('App', `Viaje cancelado. Unidad ${c.unidad} recupera su lugar en el rol`); }
     else addLog('App', 'Solicitud cancelada por el pasajero');
     S.viaje = null; renderTel(); refrescar();
+  },
+  msg(de, texto) {
+    const v = S.viaje; if (!v || !v.chofer || ['terminado', 'gracias'].includes(v.estado)) return toast('El chat se cierra al terminar el viaje');
+    const campo = de === 'p' ? 'borrador' : 'borradorC';
+    const t = (texto || S[campo] || '').trim(); if (!t) return;
+    if (!texto) S[campo] = '';
+    const c = CH[v.chofer];
+    v.msgs.push({ de, t, h:hhmm() });
+    addLog('Mensaje', `${de === 'p' ? 'Pasajero → chofer' : `Unidad ${c.unidad} → pasajero`}: "${t}"`);
+    if (de === 'p') {
+      setTimeout(() => {   // el chofer lo lee y contesta (simulado)
+        if (S.viaje !== v || ['terminado', 'gracias'].includes(v.estado)) return;
+        v.msgs.forEach(m => { if (m.de === 'p') m.leido = true; });
+        const min = Math.max(1, Math.ceil(Math.hypot((c.tx ?? c.x) - c.x, (c.ty ?? c.y) - c.y) / 42));
+        const r = /falta/i.test(t) ? `Llego en ~${min} min` : /maleta/i.test(t) ? 'Sí, cabe en la cajuela 👍' : /esquina|afuera/i.test(t) ? 'Enterado, voy para allá' : /esp[eé]r/i.test(t) ? 'Claro, aquí lo espero' : 'Enterado 👍';
+        v.msgs.push({ de:'c', t:r, h:hhmm() });
+        addLog('Mensaje', `Unidad ${c.unidad} → pasajero: "${r}"`);
+        if (S.vista === 'pasajero') toast(`${ic('msg', 16)} ${esc(c.nombre.split(' ')[0])}: ${esc(r)}`);
+        renderTel(); if (S.vista === 'chofer') refrescarChofer(); bajarChat();
+      }, 2200);
+    } else v.msgs.forEach(m => { if (m.de === 'c') m.leido = S.vista === 'pasajero'; });
+    if (S.vista === 'chofer') refrescarChofer(); else renderTel();
+    bajarChat(); const inp = $('#in-' + de); if (inp && !texto) inp.focus();
+  },
+  comoLlegar(z, que) {
+    addLog('Navegación', `El chofer abre "Cómo llegar" ${que === 'destino' ? 'al destino' : 'al punto del pasajero'}: ${ZI[z].n}`);
+    modal(`<div class="hd"><div><h2>Cómo llegar ${que === 'destino' ? 'al destino' : 'por el pasajero'}</h2><p class="muted" style="margin:4px 0 0">${esc(ZI[z].n)} · zona ${ZONA_NOM[ZI[z].zona]}</p></div><button class="btn ico" onclick="A.cerrar()">${ic('x')}</button></div>
+      <div class="bd"><a class="btn pri lg" href="${navGoogle(z)}" target="_blank" rel="noopener" onclick="A.cerrar()">${ic('nav', 18)}Abrir en Google Maps</a><a class="btn lg" href="${navWaze(z)}" target="_blank" rel="noopener" onclick="A.cerrar()">Abrir en Waze</a><button class="btn" onclick="A.cerrar()">Seguir con el mapa de la app</button>
+      <p class="nota" style="margin:0">Demo: busca la colonia por nombre. En la app real se manda el punto exacto (latitud y longitud) que marcó el pasajero, y la navegación da la ruta vuelta por vuelta.</p></div>`);
   },
   llamar() { toast(`${ic('phone', 16)} Llamando a ${esc(CH[S.viaje.chofer].nombre)}… (llamada enmascarada)`); },
   compartir() { addLog('Seguridad', 'Viaje compartido en vivo con "Mamá" por WhatsApp'); toast(`${ic('share', 16)} Enlace del viaje enviado a Mamá por WhatsApp`); },
