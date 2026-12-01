@@ -17,3 +17,14 @@ describe('textoDeCuentas', () => {
     expect(textoDeCuentas(cuentas, ',').split('\n')[2]).toContain('"Ana, la de flores"');
   });
 });
+
+describe('equipo de prueba de un sitio de taxis', () => {
+  it('los pasajeros entran en Mi cuenta y los choferes en el panel', () => {
+    const t = textoDeCuentas([
+      { tipo: 'Pasajero', nombre: 'P', telefono: '5553000941', contrasena: 'a', negocio: 'Sitio Azteca', estado: 'Creado' },
+      { tipo: 'Chofer', nombre: 'C', telefono: '5553000921', contrasena: 'b', negocio: 'Sitio Azteca', estado: 'Creado' },
+    ]).split('\n');
+    expect(t[1].endsWith('sierrasurenlinea.com.mx/cuenta/entrar')).toBe(true);
+    expect(t[2].endsWith('sierrasurenlinea.com.mx/admin')).toBe(true);
+  });
+});

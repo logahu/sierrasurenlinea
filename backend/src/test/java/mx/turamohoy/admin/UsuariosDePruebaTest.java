@@ -85,7 +85,8 @@ class UsuariosDePruebaTest {
             Map<String, Object> baja = given().auth().oauth2(token).contentType(ContentType.JSON)
                     .when().post("/api/admin/pruebas/baja")
                     .then().statusCode(200).extract().as(Map.class);
-            assertEquals(10, ((Number) baja.get("clientes")).intValue());
+            // Al menos los 10 clientes; puede haber pasajeros de prueba de los equipos por negocio.
+            assertTrue(((Number) baja.get("clientes")).intValue() >= 10);
             assertTrue(((Number) baja.get("usuarios")).intValue() >= 8);
             if (real != null) {
                 given().auth().oauth2(token).contentType(ContentType.JSON)
@@ -104,5 +105,40 @@ class UsuariosDePruebaTest {
     @Test
     void soloElAdministrador() {
         given().contentType(ContentType.JSON).when().post("/api/admin/pruebas/usuarios").then().statusCode(401);
+    }
+
+    @Test
+    void equipoDePruebaDeUnSitioDeTaxis() {
+        String token = Sesiones.dueno();
+        List<Map<String, Object>> filas = given().auth().oauth2(token).contentType(ContentType.JSON)
+                .when().post("/api/admin/pruebas/negocios/sitio-azteca/usuarios")
+                .then().statusCode(200).extract().jsonPath().getList("$");
+        // Presidente (uno por sitio), 2 choferes, 2 de la base y 2 pasajeros.
+        assertEquals(7, filas.size());
+        assertEquals(1, filas.stream().filter(f -> "Presidente".equals(f.get("tipo"))).count());
+        for (String tipo : List.of("Chofer", "Base", "Pasajero")) {
+            assertEquals(2, filas.stream().filter(f -> tipo.equals(f.get("tipo"))).count(), tipo);
+        }
+        Map<String, Object> chofer = fila(filas, "🧪 PRUEBA Chofer 1 · Sitio Azteca");
+        assertEquals("5553000921", chofer.get("telefono"));
+        assertEquals("Sitio Azteca", chofer.get("negocio"));
+
+        // El chofer entra al panel con su contraseña; el pasajero entra a su cuenta.
+        given().contentType(ContentType.JSON)
+                .body(Map.of("correo", "5553000921", "contrasena", chofer.get("contrasena")))
+                .when().post("/api/auth/entrar").then().statusCode(200);
+        Map<String, Object> pasajero = fila(filas, "🧪 PRUEBA Pasajero 1 · Sitio Azteca");
+        given().contentType(ContentType.JSON)
+                .body(Map.of("telefono", "5553000941", "contrasena", pasajero.get("contrasena")))
+                .when().post("/api/clientes/entrar").then().statusCode(200);
+
+        // Volver a pulsar renueva las mismas cuentas, sin duplicarlas.
+        List<Map<String, Object>> otra = given().auth().oauth2(token).contentType(ContentType.JSON)
+                .when().post("/api/admin/pruebas/negocios/sitio-azteca/usuarios")
+                .then().statusCode(200).extract().jsonPath().getList("$");
+        assertEquals("Contraseña nueva", fila(otra, "🧪 PRUEBA Chofer 1 · Sitio Azteca").get("estado"));
+
+        given().auth().oauth2(token).contentType(ContentType.JSON)
+                .when().post("/api/admin/pruebas/negocios/no-existe/usuarios").then().statusCode(404);
     }
 }
