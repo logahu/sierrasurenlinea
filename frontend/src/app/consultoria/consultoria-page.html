@@ -1,0 +1,92 @@
+<div class="lienzo">
+  <section class="portada">
+    <!-- Logo SSL Tech (img/ssl-tech-logo.svg) -->
+    <svg class="logo" viewBox="0 0 92 92" aria-hidden="true">
+      <rect width="92" height="92" rx="22" fill="#5B8CFF" />
+      <text x="46" y="52" text-anchor="middle" font-family="Jost, 'DM Sans', Arial, sans-serif" font-weight="600" font-size="30" fill="#FFFFFF">SSL</text>
+      <path d="M14 76 L28 64 L38 72 L50 58 L62 70 L70 64 L78 76" fill="none" stroke="#F5A524" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <p class="antetitulo">SSL Tech · Consultoría digital</p>
+    <h1>Tecnología a la medida para los negocios <span class="degradado">de la Sierra Sur</span></h1>
+    <p class="lead">
+      Somos un equipo de desarrolladores de la región. Creamos páginas, apps y automatizaciones para que tu negocio
+      venda más y trabaje con orden, con el trato cercano de alguien que conoce Miahuatlán.
+    </p>
+    <div class="acciones">
+      <a class="boton primario" [href]="contacto" target="_blank" rel="noopener">Agenda una asesoría gratis</a>
+      <a class="boton fantasma" href="#planes">Ver planes</a>
+    </div>
+  </section>
+
+  <section id="planes" class="bloque" aria-labelledby="titulo-planes">
+    <p class="antetitulo centrado">Planes</p>
+    <h2 id="titulo-planes" class="centrado">Un plan para cada <span class="degradado">tipo de negocio</span></h2>
+    <p class="sub centrado">Sin contratos forzosos. Cancela cuando quieras.</p>
+
+    <div class="periodo" role="group" aria-label="Periodo de pago">
+      <button type="button" [class.activo]="!anual()" [attr.aria-pressed]="!anual()" (click)="anual.set(false)">Mensual</button>
+      <button type="button" [class.activo]="anual()" [attr.aria-pressed]="anual()" (click)="anual.set(true)">Anual · 2 meses gratis</button>
+    </div>
+
+    <ul class="planes">
+      @for (p of planes; track p.id) {
+        <li class="plan" [class.destacado]="p.destacado">
+          @if (p.destacado) {
+            <span class="insignia">✦ Más popular</span>
+          }
+          <h3>{{ p.nombre }}</h3>
+          <p class="resumen">{{ p.resumen }}</p>
+          <p class="precio"><strong>${{ precio(p) }}</strong> <span>{{ etiquetaPeriodo() }}</span></p>
+          <p class="nota-precio">{{ notaPrecio(p) }}</p>
+          <ul class="incluye">
+            @for (i of p.incluye; track i) {
+              <li>{{ i }}</li>
+            }
+            @for (i of p.proximamente ?? []; track i) {
+              <li class="pronto">{{ i }} <em>Próximamente</em></li>
+            }
+          </ul>
+          <p class="ideal"><span>Ideal para</span>{{ p.idealPara }}</p>
+          <a class="boton" [class.primario]="p.destacado" [class.fantasma]="!p.destacado" [href]="contratar(p)" target="_blank" rel="noopener">Contratar</a>
+        </li>
+      }
+    </ul>
+    <p class="aclaracion centrado">Precios de referencia en pesos mexicanos. Te confirmamos el precio final en tu propuesta.</p>
+  </section>
+
+  <section class="bloque" aria-labelledby="titulo-proyectos">
+    <p class="antetitulo centrado">Proyectos a la medida</p>
+    <h2 id="titulo-proyectos" class="centrado">¿Necesitas algo especial? <span class="degradado">Lo construimos</span></h2>
+    <ul class="proyectos">
+      @for (p of proyectos; track p.nombre) {
+        <li>
+          <span class="icono" aria-hidden="true">{{ p.icono }}</span>
+          <h3>{{ p.nombre }}</h3>
+          <p>{{ p.texto }}</p>
+          <p class="desde">Desde <strong>{{ p.desde }}</strong> <span>{{ p.unidad }}</span></p>
+          <a [href]="cotizar(p)" target="_blank" rel="noopener">Cotizar →</a>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="bloque" aria-labelledby="titulo-proceso">
+    <p class="antetitulo centrado">Cómo trabajamos</p>
+    <h2 id="titulo-proceso" class="centrado">De la idea a tu negocio funcionando</h2>
+    <ol class="pasos">
+      @for (p of pasos; track p.titulo; let i = $index) {
+        <li>
+          <span class="numero" aria-hidden="true">{{ i + 1 }}</span>
+          <h3>{{ p.titulo }}</h3>
+          <p>{{ p.texto }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section class="bloque cierre" aria-labelledby="titulo-cierre">
+    <h2 id="titulo-cierre">Platiquemos de tu negocio</h2>
+    <p>La primera asesoría no tiene costo. Escríbenos y te respondemos el mismo día.</p>
+    <a class="boton primario" [href]="contacto" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>
+  </section>
+</div>

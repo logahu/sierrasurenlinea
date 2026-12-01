@@ -1,0 +1,193 @@
+// SSL Tech tiene su propio diseño (oscuro, tipo tecnológico) dentro del sitio.
+:host {
+  --ssl-fondo: #070b18;
+  --ssl-tarjeta: #0c1226;
+  --ssl-linea: #1d2745;
+  --ssl-texto: #eef1fa;
+  --ssl-suave: #9aa6c8;
+  --ssl-azul: #3b6cff;
+  --ssl-naranja: #f5a524;
+  --ssl-degradado: linear-gradient(90deg, #5b8cff, #9b6bdf 50%, #f2734a);
+
+  display: block;
+  // Fondo de ancho completo aunque la página vive dentro de .contenedor.
+  margin: 0 calc(50% - 50vw);
+  background: var(--ssl-fondo);
+  color: var(--ssl-texto);
+  font-family: var(--font-body);
+  line-height: 1.6;
+  color-scheme: dark;
+}
+
+.lienzo { max-width: 72rem; margin: 0 auto; padding: 3rem 1rem 4rem; }
+
+h1, h2, h3 { font-family: 'Jost', var(--font-body); font-weight: 600; letter-spacing: -.01em; }
+h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.08; margin: .4rem 0 1rem; max-width: 46rem; }
+h2 { font-size: clamp(1.6rem, 4.5vw, 2.4rem); line-height: 1.15; margin: .3rem 0 .6rem; }
+h3 { font-size: 1.3rem; margin: 0; }
+
+.centrado { text-align: center; margin-left: auto; margin-right: auto; }
+.degradado { background: var(--ssl-degradado); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.antetitulo {
+  margin: 0;
+  color: var(--ssl-naranja);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  font-size: .78rem;
+}
+.lead { font-size: 1.12rem; color: var(--ssl-suave); max-width: 40rem; margin: 0; }
+.sub { color: var(--ssl-suave); margin: 0; }
+
+.logo { width: 4.5rem; height: auto; display: block; margin-bottom: 1rem; }
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .8rem 1.4rem;
+  border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: filter .15s, background .15s, border-color .15s;
+  &:hover { filter: brightness(1.1); }
+  &.primario { background: var(--ssl-azul); color: #fff; }
+  &.fantasma { background: #050814; color: var(--ssl-texto); border-color: var(--ssl-linea); &:hover { border-color: var(--ssl-suave); } }
+}
+.acciones { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+
+.bloque { margin-top: 5rem; }
+
+// Selector Mensual / Anual
+.periodo {
+  display: flex;
+  width: fit-content;
+  margin: 1.5rem auto 2.5rem;
+  padding: .3rem;
+  border: 1px solid var(--ssl-linea);
+  border-radius: 999px;
+  background: var(--ssl-tarjeta);
+  button {
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 600;
+    padding: .55rem 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ssl-suave);
+    cursor: pointer;
+    &.activo { background: var(--ssl-azul); color: #fff; }
+  }
+}
+
+.planes, .proyectos, .pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
+.planes { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); align-items: stretch; }
+
+.plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 2rem 1.75rem 1.75rem;
+  border: 1px solid var(--ssl-linea);
+  border-radius: 1.5rem;
+  background: var(--ssl-tarjeta);
+  &.destacado {
+    border-color: var(--ssl-azul);
+    box-shadow: 0 0 0 1px var(--ssl-azul), 0 20px 60px -30px rgba(59, 108, 255, .7);
+  }
+  .insignia {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: .3rem .85rem;
+    border-radius: 999px;
+    background: var(--ssl-degradado);
+    color: #fff;
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    white-space: nowrap;
+  }
+  .resumen { color: var(--ssl-suave); margin: .3rem 0 1.25rem; font-size: .95rem; min-height: 3em; }
+  .precio {
+    margin: 0;
+    strong { font-family: 'Jost', var(--font-body); font-size: 3rem; line-height: 1; }
+    span { color: var(--ssl-suave); font-size: .9rem; margin-left: .35rem; }
+  }
+  .nota-precio { margin: .35rem 0 1.5rem; color: var(--ssl-suave); font-size: .8rem; }
+  .ideal {
+    margin: 1.5rem 0 1.25rem;
+    font-size: .95rem;
+    span { display: block; color: var(--ssl-suave); font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  }
+  .boton { margin-top: auto; width: 100%; }
+}
+
+.incluye {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .6rem;
+  font-size: .93rem;
+  li { position: relative; padding-left: 1.6rem; }
+  li::before { content: '✓'; position: absolute; left: 0; color: var(--ssl-azul); font-weight: 700; }
+  li.pronto { color: var(--ssl-suave); }
+  li.pronto::before { content: '◷'; color: var(--ssl-suave); }
+  em {
+    font-style: normal;
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: .1rem .4rem;
+    margin-left: .3rem;
+    border-radius: .3rem;
+    background: var(--ssl-linea);
+  }
+}
+
+.aclaracion { color: var(--ssl-suave); font-size: .82rem; margin-top: 1.5rem; }
+
+.proyectos {
+  margin-top: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  li { display: flex; flex-direction: column; padding: 1.5rem; border: 1px solid var(--ssl-linea); border-radius: 1.25rem; background: var(--ssl-tarjeta); }
+  .icono { font-size: 1.8rem; }
+  h3 { margin: .6rem 0 .4rem; font-size: 1.15rem; }
+  p { margin: 0; color: var(--ssl-suave); font-size: .93rem; }
+  .desde { margin: 1rem 0 .75rem; color: var(--ssl-texto); strong { font-size: 1.25rem; } span { color: var(--ssl-suave); font-size: .82rem; margin-left: .3rem; } }
+  a { margin-top: auto; color: #8fb0ff; font-weight: 600; text-decoration: none; &:hover { text-decoration: underline; } }
+}
+
+.pasos {
+  margin-top: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  li { padding: 1.25rem; border-top: 2px solid var(--ssl-linea); }
+  .numero {
+    display: inline-grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border-radius: 50%;
+    background: var(--ssl-degradado);
+    color: #fff;
+    font-weight: 700;
+  }
+  h3 { margin: .75rem 0 .3rem; font-size: 1.1rem; }
+  p { margin: 0; color: var(--ssl-suave); font-size: .93rem; }
+}
+
+.cierre {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  border: 1px solid var(--ssl-linea);
+  border-radius: 1.5rem;
+  background: radial-gradient(ellipse at top, rgba(59, 108, 255, .18), transparent 70%), var(--ssl-tarjeta);
+  p { color: var(--ssl-suave); margin: 0 0 1.5rem; }
+}

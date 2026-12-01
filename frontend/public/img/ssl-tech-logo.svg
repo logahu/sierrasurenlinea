@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92" role="img" aria-label="SSL Tech">
+  <!-- Logo SSL Tech, opción C «Monograma SSL»: siglas con la línea de la sierra. -->
+  <rect width="92" height="92" rx="22" fill="#5B8CFF"/>
+  <text x="46" y="52" text-anchor="middle" font-family="Jost, 'DM Sans', Arial, sans-serif" font-weight="600" font-size="30" fill="#FFFFFF">SSL</text>
+  <path d="M14 76 L28 64 L38 72 L50 58 L62 70 L70 64 L78 76" fill="none" stroke="#F5A524" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
