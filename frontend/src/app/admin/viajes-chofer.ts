@@ -34,8 +34,8 @@ import { MisViajes, TaxisApi } from './taxis.api';
           @let nav = navegar(v);
           <div class="botones">
             <a class="btn primario" [href]="nav.google" target="_blank" rel="noopener">🧭 Cómo llegar (Google Maps)</a>
-            <a class="btn" [href]="nav.waze" target="_blank" rel="noopener">Waze</a>
-            <a class="btn" [href]="telefono(v.pasajero.telefono)">📞 Llamar al pasajero</a>
+            <a class="btn secundario" [href]="nav.waze" target="_blank" rel="noopener">Waze</a>
+            <a class="btn secundario" [href]="telefono(v.pasajero.telefono)">📞 Llamar al pasajero</a>
           </div>
 
           <div class="botones grandes">

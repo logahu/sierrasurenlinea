@@ -28,7 +28,7 @@ describe('pase de lista de taxis', () => {
 
   it('cuenta choferes por estado', () => {
     const fila = (estado: EstadoDia['estado'] | null): FilaLista =>
-      ({ unidad: null, chofer: null, confirmado: false, dia: estado ? dia({ estado }) : null, acciones: [] });
+      ({ unidad: null, chofer: null, confirmado: false, dia: estado ? dia({ estado }) : null, acciones: [], enViaje: null });
     const c = conteo([fila('EN_SERVICIO'), fila('EN_SERVICIO'), fila('COMIDA'), fila('FALTA'), fila(null)]);
     expect(c.EN_SERVICIO).toBe(2);
     expect(c.COMIDA).toBe(1);

@@ -58,7 +58,7 @@ export interface SolicitudViaje {
 export const ESTADOS_VIAJE: Record<EstadoViaje, { texto: string; clase: string }> = {
   SOLICITADO: { texto: 'Buscando chofer', clase: 'ambar' },
   ASIGNADO: { texto: 'Chofer en camino', clase: 'azul' },
-  LLEGO: { texto: 'Tu taxi llegó', clase: 'verde' },
+  LLEGO: { texto: 'El taxi llegó', clase: 'verde' },
   A_BORDO: { texto: 'En viaje', clase: 'verde' },
   TERMINADO: { texto: 'Terminado', clase: 'gris' },
   CANCELADO: { texto: 'Cancelado', clase: 'rojo' },

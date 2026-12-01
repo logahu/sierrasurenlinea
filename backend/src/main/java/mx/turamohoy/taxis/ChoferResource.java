@@ -175,6 +175,9 @@ public class ChoferResource {
                 dia != null && dia.unidad.titular != null && dia.unidad.titular.id.equals(u.id),
                 dia == null || dia.asignadoPor == null ? null : dia.asignadoPor.nombre,
                 f == null ? null : f.licencia, vence, vence != null && vence.isBefore(hoy),
-                u.nombre, u.avatar, estado, Asistencia.permitidos(estado, false), Asistencia.MINUTOS_COMIDA);
+                u.nombre, u.avatar, estado,
+                // Con un viaje en curso no sale a comer, ni pide permiso, ni termina su turno.
+                Viaje.enCursoDe(u).isPresent() ? List.of() : Asistencia.permitidos(estado, false),
+                Asistencia.MINUTOS_COMIDA);
     }
 }
