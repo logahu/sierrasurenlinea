@@ -61,6 +61,9 @@ public class TaxiPanelResource {
     @Inject
     SesionActual sesion;
 
+    @Inject
+    mx.turamohoy.fotos.Avatares avatares;
+
     // ------------------------------------------------------------------ DTO
 
     public record Resumen(String slug, String nombre, String color, String turnoInicio, String turnoFin,
@@ -68,9 +71,10 @@ public class TaxiPanelResource {
                           long conChoferHoy, List<UnidadHoy> unidadesHoy) {
     }
 
-    public record ChoferBreve(Long id, String nombre, String telefono) {
+    /** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o vacío. */
+    public record ChoferBreve(Long id, String nombre, String telefono, String avatar) {
         static ChoferBreve de(Usuario u) {
-            return u == null ? null : new ChoferBreve(u.id, u.nombre, u.telefono);
+            return u == null ? null : new ChoferBreve(u.id, u.nombre, u.telefono, u.avatar);
         }
     }
 
@@ -88,7 +92,7 @@ public class TaxiPanelResource {
 
     public record ChoferDto(Long id, String nombre, String telefono, boolean activo, String licencia,
                             LocalDate licenciaVence, boolean licenciaVencida, String notas, String unidadTitular,
-                            String unidadHoy, boolean dePrueba) {
+                            String unidadHoy, boolean dePrueba, String avatar) {
     }
 
     public record EdicionTurno(
@@ -119,6 +123,22 @@ public class TaxiPanelResource {
     }
 
     public record AsignacionHoy(Long choferId) {
+    }
+
+    /** Un renglón del pase de lista: la unidad (si tiene hoy), su chofer y cómo va su día. */
+    public record FilaLista(UnidadDto unidad, ChoferBreve chofer, boolean confirmado, Asistencia.EstadoDia dia,
+                            List<String> acciones) {
+    }
+
+    public record MovimientoNuevo(
+            @NotBlank(message = "Falta el movimiento.") String tipo,
+            @Size(max = 200, message = "El motivo es muy largo (máximo 200).") String motivo) {
+    }
+
+    public record SolicitudFoto(String tipo, Long bytes) {
+    }
+
+    public record EdicionFoto(@Size(max = 500) String avatar) {
     }
 
     // ------------------------------------------------------------------ Acceso
@@ -373,7 +393,7 @@ public class TaxiPanelResource {
                 .map(x -> x.unidad.numero).orElse(null);
         LocalDate vence = f == null ? null : f.licenciaVence;
         return new ChoferDto(u.id, u.nombre, u.telefono, u.activo, f == null ? null : f.licencia, vence,
-                vence != null && vence.isBefore(hoy()), f == null ? null : f.notas, titular, delDia, u.dePrueba);
+                vence != null && vence.isBefore(hoy()), f == null ? null : f.notas, titular, delDia, u.dePrueba, u.avatar);
     }
 
     private static Usuario chofer(Negocio n, Long id) {
@@ -413,10 +433,18 @@ public class TaxiPanelResource {
             }
             return unidadesHoy(n);
         }
+        asignarHoy(n, unidad, chofer(n, a.choferId()), quien);
+        return unidadesHoy(n);
+    }
+
+    /** Pone al chofer en la unidad hoy (si no estaba ya) y lo anota en el historial. */
+    static void asignarHoy(Negocio n, TaxiUnidad unidad, Usuario chofer, Usuario quien) {
+        LocalDate hoy = hoy();
+        ChoferDia actual = ChoferDia.findById(new ChoferDia.Llave(unidad.id, hoy));
+        String antes = actual == null ? "nadie" : actual.chofer.nombre;
         if (!unidad.activa) {
             throw Errores.de(Status.CONFLICT, "La " + unidad.etiqueta() + " está fuera de servicio.");
         }
-        Usuario chofer = chofer(n, a.choferId());
         if (!chofer.activo) {
             throw Errores.de(Status.CONFLICT, chofer.nombre + " no tiene acceso; actívalo primero.");
         }
@@ -431,7 +459,7 @@ public class TaxiPanelResource {
             actual.llave = new ChoferDia.Llave(unidad.id, hoy);
             actual.unidad = unidad;
         } else if (actual.chofer.id.equals(chofer.id)) {
-            return unidadesHoy(n);
+            return;
         }
         actual.chofer = chofer;
         actual.asignadoPor = quien;
@@ -442,7 +470,6 @@ public class TaxiPanelResource {
                 "Hoy la " + unidad.etiqueta() + " la maneja " + chofer.nombre,
                 antes + " → " + chofer.nombre + (titular ? " (titular)"
                         : unidad.titular == null ? "" : " (suplente de " + unidad.titular.nombre + ")"));
-        return unidadesHoy(n);
     }
 
     static List<UnidadHoy> unidadesHoy(Negocio n) {
@@ -457,10 +484,110 @@ public class TaxiPanelResource {
                         return new UnidadHoy(UnidadDto.de(u), ChoferBreve.de(c.chofer), true,
                                 c.asignadoPor == null ? null : c.asignadoPor.nombre, c.actualizado);
                     }
-                    Usuario sugerido = u.titular != null && u.titular.activo ? u.titular : null;
+                    // El titular se sugiere si no maneja ya otra unidad hoy.
+                    Usuario sugerido = u.titular != null && u.titular.activo
+                            && asignadas.values().stream().noneMatch(d -> d.chofer.id.equals(u.titular.id))
+                            ? u.titular : null;
                     return new UnidadHoy(UnidadDto.de(u), ChoferBreve.de(sugerido), false, null, null);
                 })
                 .toList();
+    }
+
+    // ------------------------------------------------------------------ Pase de lista
+
+    /**
+     * Pase de lista de hoy: cada unidad en servicio con su chofer (confirmado o el titular sugerido) y,
+     * al final, los choferes que se movieron hoy pero ya no tienen unidad (p. ej. faltó y lo cubrieron).
+     */
+    @GET
+    @Path("/lista")
+    @Transactional
+    public List<FilaLista> lista(@PathParam("slug") String slug) {
+        return lista(sitio(slug));
+    }
+
+    private static List<FilaLista> lista(Negocio n) {
+        Instant ahora = Instant.now();
+        Map<Long, List<MovimientoAsistencia>> movs = Asistencia.delDia(n, hoy());
+        List<FilaLista> filas = new ArrayList<>();
+        java.util.Set<Long> vistos = new java.util.HashSet<>();
+        for (UnidadHoy h : unidadesHoy(n)) {
+            Asistencia.EstadoDia dia = h.chofer() == null ? null : Asistencia.estado(movs.get(h.chofer().id()), ahora);
+            if (h.chofer() != null) vistos.add(h.chofer().id());
+            filas.add(new FilaLista(h.unidad(), h.chofer(), h.confirmado(), dia,
+                    dia == null ? List.of() : Asistencia.permitidos(dia, true)));
+        }
+        movs.forEach((choferId, lista) -> {
+            if (vistos.add(choferId)) {
+                Asistencia.EstadoDia dia = Asistencia.estado(lista, ahora);
+                filas.add(new FilaLista(null, ChoferBreve.de(lista.get(0).chofer), false, dia,
+                        Asistencia.permitidos(dia, true).stream().filter(t -> !Asistencia.LLEGADA.equals(t)).toList()));
+            }
+        });
+        return filas;
+    }
+
+    /**
+     * La base registra un movimiento del chofer. Al pasarle lista a un titular sugerido, queda
+     * confirmado como chofer del día de su unidad.
+     */
+    @POST
+    @Path("/lista/{choferId}")
+    @Transactional
+    public List<FilaLista> marcar(@PathParam("slug") String slug, @PathParam("choferId") Long choferId,
+                                  @Valid @NotNull MovimientoNuevo m) {
+        Negocio n = sitio(slug);
+        Usuario chofer = chofer(n, choferId);
+        Usuario quien = sesion.usuario();
+        String tipo = m.tipo().trim().toUpperCase();
+        LocalDate hoy = hoy();
+        TaxiUnidad unidad = ChoferDia.<ChoferDia>find("chofer = ?1 and llave.fecha = ?2", chofer, hoy)
+                .firstResultOptional().map(d -> d.unidad).orElse(null);
+        if (unidad == null && (Asistencia.LLEGADA.equals(tipo) || Asistencia.FALTA.equals(tipo))) {
+            TaxiUnidad suya = TaxiUnidad.<TaxiUnidad>find("negocio = ?1 and titular = ?2 and activa = true", n, chofer)
+                    .firstResultOptional()
+                    .filter(u -> ChoferDia.findById(new ChoferDia.Llave(u.id, hoy)) == null)
+                    .orElse(null);
+            if (suya == null && Asistencia.LLEGADA.equals(tipo)) {
+                throw Errores.de(Status.CONFLICT, chofer.nombre + " no tiene unidad hoy. Asígnale una en «Chofer del día».");
+            }
+            unidad = suya;
+            if (Asistencia.LLEGADA.equals(tipo)) {
+                asignarHoy(n, unidad, chofer, quien);
+            }
+        }
+        Asistencia.registrar(n, TaxiSitio.de(n), chofer, unidad, tipo, m.motivo(), quien, true);
+        return lista(n);
+    }
+
+    // ------------------------------------------------------------------ Foto del chofer
+
+    /** Permiso para subir la foto del chofer (la que verá el pasajero); luego se guarda con PUT. */
+    @POST
+    @Path("/choferes/{id}/foto")
+    @Transactional
+    public mx.turamohoy.fotos.Avatares.PermisoFoto pedirFoto(@PathParam("slug") String slug, @PathParam("id") Long id,
+                                                             @NotNull SolicitudFoto s) {
+        Usuario u = chofer(sitio(slug), id);
+        return avatares.permiso(mx.turamohoy.fotos.Avatares.carpetaDeUsuario(u.id), s.tipo(), s.bytes());
+    }
+
+    @PUT
+    @Path("/choferes/{id}/foto")
+    @Transactional
+    public ChoferDto guardarFoto(@PathParam("slug") String slug, @PathParam("id") Long id, @NotNull EdicionFoto e) {
+        Negocio n = sitio(slug);
+        Usuario u = chofer(n, id);
+        String carpeta = mx.turamohoy.fotos.Avatares.carpetaDeUsuario(u.id);
+        String antes = u.avatar;
+        u.avatar = avatares.validar(e.avatar(), carpeta);
+        if (!Objects.equals(antes, u.avatar)) {
+            avatares.borrarAnterior(antes, u.avatar, carpeta);
+            Bitacora.anotar(sesion.usuario(), n, CHOFER, u.id,
+                    (u.avatar == null ? "Quitó la foto de " : "Cambió la foto de ") + u.nombre,
+                    (antes == null ? "sin foto" : "foto anterior") + " → " + (u.avatar == null ? "sin foto" : "foto nueva"));
+        }
+        return choferDto(n, u);
     }
 
     // ------------------------------------------------------------------ Utilidades
