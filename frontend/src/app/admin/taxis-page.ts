@@ -228,11 +228,11 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
               <div class="foto-chofer ancho">
                 <app-avatar class="grande" [avatar]="fotoVista()" [nombre]="chofer().nombre || '?'" />
                 <div>
-                  <label class="btn" [class.deshabilitado]="subiendo()">
+                  <label class="btn secundario" [class.deshabilitado]="subiendo()">
                     {{ subiendo() ? 'Subiendo…' : fotoVista() ? 'Cambiar foto' : 'Agregar foto' }}
                     <input type="file" accept="image/*" hidden (change)="elegirFoto($event)" [disabled]="subiendo()" />
                   </label>
-                  @if (fotoVista()) { <button type="button" class="btn" (click)="quitarFoto()" [disabled]="subiendo()">Quitar</button> }
+                  @if (fotoVista()) { <button type="button" class="btn secundario" (click)="quitarFoto()" [disabled]="subiendo()">Quitar</button> }
                   <small>Foto de frente, sin lentes oscuros. Es la que verá el pasajero cuando le toque este chofer.</small>
                 </div>
               </div>
@@ -294,6 +294,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
     .vencida { color: #c92a2a; font-weight: 700; } .por-vencer { color: #e8590c; font-weight: 700; }
     .quien { display: flex; gap: .65rem; align-items: center; min-width: 0; }
     .foto-chofer { display: flex; gap: .9rem; align-items: center; }
+    .foto-chofer label.btn { display: inline-flex; margin: 0 .4rem 0 0; }
     .foto-chofer small { display: block; color: var(--tinta-suave); margin-top: .3rem; max-width: 30rem; }
     .grande { width: 4.5rem; height: 4.5rem; }
     .btn.deshabilitado { opacity: .6; pointer-events: none; }
