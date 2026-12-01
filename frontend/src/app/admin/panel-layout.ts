@@ -104,7 +104,7 @@ export class PanelLayout {
   protected readonly menu = computed(() => {
     const u = this.sesion.usuario();
     return u
-      ? menuDe({ rol: u.rol, negocioSlug: u.negocioSlug, veAgenda: this.sesion.veAgenda(), veTianguis: this.sesion.veTianguis() })
+      ? menuDe({ rol: u.rol, negocioSlug: u.negocioSlug, veAgenda: this.sesion.veAgenda(), veTianguis: this.sesion.veTianguis(), veSitioTaxi: this.sesion.veSitioTaxi() })
       : [];
   });
   protected readonly barra = computed(() => principales(this.menu()));
