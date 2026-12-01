@@ -1,14 +1,17 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import { AdminApi } from './admin.api';
 import { mensajeDeError } from './autorizacion';
 import { NegocioTabs } from './negocio-tabs';
 import { SesionService } from './sesion';
-import { ChoferTaxi, EdicionChofer, EdicionUnidad, TaxisApi, UnidadTaxi } from './taxis.api';
+import { Avatar } from '../compartido/avatar';
+import { esFoto } from '../compartido/avatares';
+import { ESTADOS, conteo, detalleDia, textoAccion } from './asistencia';
+import { ChoferTaxi, EdicionChofer, EdicionUnidad, FilaLista, TaxisApi, TipoMovimiento, UnidadTaxi } from './taxis.api';
 
-type Vista = 'hoy' | 'unidades' | 'choferes' | 'turno';
+type Vista = 'lista' | 'hoy' | 'unidades' | 'choferes' | 'turno';
 
 const UNIDAD_VACIA: EdicionUnidad = { numero: '', placas: null, modelo: null, color: null, titularId: null, activa: true };
 const CHOFER_VACIO: EdicionChofer = { nombre: '', telefono: '', licencia: null, licenciaVence: null, notas: null, activo: true };
@@ -31,7 +34,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
  */
 @Component({
   selector: 'app-taxis-page',
-  imports: [NegocioTabs, DatePipe],
+  imports: [NegocioTabs, DatePipe, Avatar],
   template: `
     @if (!sesion.esBase()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="taxis" /> }
 
@@ -60,6 +63,65 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
       @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
 
       @switch (vista()) {
+        @case ('lista') {
+          <section class="ficha">
+            <h2>Pase de lista</h2>
+            <p class="ayuda">Al pasarle lista a un titular sugerido queda como chofer del día de su unidad. La comida es de
+              1 hora, una vez al día; el permiso lleva motivo. El chofer también puede salir a comer, pedir permiso y
+              reactivarse desde su celular.</p>
+            @if (lista.value(); as filas) {
+              @let c = cuenta();
+              <div class="conteo" aria-label="Resumen del pase de lista">
+                @for (e of ordenEstados; track e) {
+                  <span class="chip" [class]="'chip ' + estados[e].clase"><b>{{ c[e] }}</b> {{ estados[e].texto }}</span>
+                }
+              </div>
+              <ul class="lista">
+                @for (f of filas; track f.chofer?.id ?? 'u' + f.unidad?.id) {
+                  <li class="fila-lista" [class.sin-confirmar]="f.unidad && !f.confirmado">
+                    <div class="quien">
+                      <app-avatar [avatar]="f.chofer?.avatar" [nombre]="f.chofer?.nombre ?? '?'" />
+                      <div>
+                        <strong>{{ f.unidad ? 'Unidad ' + f.unidad.numero : 'Sin unidad hoy' }} · {{ f.chofer?.nombre ?? 'sin chofer' }}</strong>
+                        @if (f.dia; as d) {
+                          <small><span [class]="'chip ' + estados[d.estado].clase">{{ estados[d.estado].texto }}</span>
+                            {{ detalle(d, ahora()) }}@if (f.unidad && !f.confirmado && d.estado === 'SIN_LISTA') { · titular sugerido }</small>
+                        } @else {
+                          <small>Sin chofer hoy.</small>
+                        }
+                      </div>
+                    </div>
+                    <div class="fila">
+                      @if (f.chofer; as ch) {
+                        @for (a of f.acciones; track a) {
+                          <button type="button" class="btn" [class.primario]="a === 'LLEGADA' || a === 'REGRESO'" [class.peligro]="a === 'FALTA'"
+                                  [disabled]="ocupado()" (click)="accion(ch.id, ch.nombre, a)">{{ textoAccion(a, f.dia?.estado) }}</button>
+                        }
+                      } @else {
+                        <button type="button" class="btn" (click)="vista.set('hoy')">Asignar chofer</button>
+                      }
+                    </div>
+                    @if (f.chofer && permisoPara() === f.chofer.id) {
+                      <form class="permiso" (submit)="$event.preventDefault(); accion(f.chofer.id, f.chofer.nombre, 'PERMISO', motivo())">
+                        <label>Motivo del permiso de {{ f.chofer.nombre }}
+                          <input maxlength="200" [value]="motivo()" (input)="motivo.set($any($event.target).value)" placeholder="Trámite, cita médica, asunto familiar…" /></label>
+                        <button type="submit" class="btn primario" [disabled]="ocupado() || !motivo().trim()">Dar permiso</button>
+                        <button type="button" class="btn" (click)="permisoPara.set(null)">Cancelar</button>
+                      </form>
+                    }
+                  </li>
+                } @empty {
+                  <li class="ayuda">Aún no hay unidades. Agrégalas en «Unidades».</li>
+                }
+              </ul>
+            } @else if (lista.error(); as e) {
+              <p class="error" role="alert">{{ mensaje(e) }}</p>
+            } @else {
+              <p class="ayuda" role="status">Cargando…</p>
+            }
+          </section>
+        }
+
         @case ('hoy') {
           <section class="ficha">
             <h2>Chofer del día</h2>
@@ -141,6 +203,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
             <ul class="lista">
               @for (c of choferes.value() ?? []; track c.id) {
                 <li [class.apagada]="!c.activo">
+                  <div class="quien"><app-avatar [avatar]="c.avatar" [nombre]="c.nombre" />
                   <div><strong>{{ c.nombre }}</strong>@if (c.dePrueba) { <span class="tag">prueba</span> }
                     <small>{{ c.telefono }} · Licencia {{ c.licencia ?? 'sin capturar' }}
                       @if (c.licenciaVence) {
@@ -151,7 +214,8 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                       @if (c.unidadTitular) { · titular de la {{ c.unidadTitular }} }
                       @if (c.unidadHoy) { · hoy en la {{ c.unidadHoy }} }
                       @if (!c.activo) { · sin acceso }
-                    </small></div>
+                      @if (!foto(c.avatar)) { · <span class="por-vencer">sin foto</span> }
+                    </small></div></div>
                   <div class="fila">
                     <button type="button" class="btn" (click)="editarChofer(c)">Editar</button>
                     <button type="button" class="btn" (click)="nuevaContrasena(c)" [disabled]="ocupado()">Contraseña nueva</button>
@@ -161,6 +225,17 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
             </ul>
             <form class="form" (submit)="$event.preventDefault(); guardarChofer()" novalidate>
               <p class="titulo">{{ choferId() ? 'Editar chofer' : 'Nuevo chofer' }}</p>
+              <div class="foto-chofer ancho">
+                <app-avatar class="grande" [avatar]="fotoVista()" [nombre]="chofer().nombre || '?'" />
+                <div>
+                  <label class="btn" [class.deshabilitado]="subiendo()">
+                    {{ subiendo() ? 'Subiendo…' : fotoVista() ? 'Cambiar foto' : 'Agregar foto' }}
+                    <input type="file" accept="image/*" hidden (change)="elegirFoto($event)" [disabled]="subiendo()" />
+                  </label>
+                  @if (fotoVista()) { <button type="button" class="btn" (click)="quitarFoto()" [disabled]="subiendo()">Quitar</button> }
+                  <small>Foto de frente, sin lentes oscuros. Es la que verá el pasajero cuando le toque este chofer.</small>
+                </div>
+              </div>
               <label>Nombre <input maxlength="80" [value]="chofer().nombre" (input)="campoC('nombre', $any($event.target).value)" /></label>
               <label>Teléfono (para entrar) <input type="tel" inputmode="tel" maxlength="15" [value]="chofer().telefono" (input)="campoC('telefono', $any($event.target).value)" placeholder="951 123 4567" /></label>
               <label>Licencia <input maxlength="30" [value]="chofer().licencia ?? ''" (input)="campoC('licencia', $any($event.target).value || null)" /></label>
@@ -217,6 +292,20 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
     .form .titulo { margin: 0; font-weight: 700; }
     .alerta { background: #fff7ed; border: 1px solid #fdba74; border-radius: .5rem; padding: .6rem .8rem; }
     .vencida { color: #c92a2a; font-weight: 700; } .por-vencer { color: #e8590c; font-weight: 700; }
+    .quien { display: flex; gap: .65rem; align-items: center; min-width: 0; }
+    .foto-chofer { display: flex; gap: .9rem; align-items: center; }
+    .foto-chofer small { display: block; color: var(--tinta-suave); margin-top: .3rem; max-width: 30rem; }
+    .grande { width: 4.5rem; height: 4.5rem; }
+    .btn.deshabilitado { opacity: .6; pointer-events: none; }
+    .conteo { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 .8rem; }
+    .chip { display: inline-block; font-size: .78rem; font-weight: 600; padding: .1rem .55rem; border-radius: 999px; margin-right: .3rem; }
+    .chip b { font-size: .95rem; }
+    .chip.verde { background: #d3f9d8; color: #2b8a3e; } .chip.ambar { background: #fff3bf; color: #a35f00; }
+    .chip.azul { background: #d0ebff; color: #1864ab; } .chip.rojo { background: #ffe3e3; color: #c92a2a; }
+    .chip.gris { background: #e9ecef; color: #495057; }
+    .btn.peligro { color: #c92a2a; }
+    .permiso { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+    .permiso label { flex: 1 1 16rem; }
     .tag { font-size: .7rem; padding: .05rem .4rem; border-radius: 999px; background: #fff3bf; margin-left: .35rem; }
   `,
 })
@@ -229,7 +318,18 @@ export class TaxisPage {
   protected readonly etiqueta = etiquetaUnidad;
   protected readonly dias = diasParaVencer;
 
-  protected readonly vista = signal<Vista>('hoy');
+  protected readonly vista = signal<Vista>('lista');
+  protected readonly lista = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.lista(params) });
+  protected readonly cuenta = computed(() => conteo(this.lista.value() ?? []));
+  protected readonly estados = ESTADOS;
+  protected readonly ordenEstados = ['EN_SERVICIO', 'COMIDA', 'PERMISO', 'SIN_LISTA', 'FALTA', 'TERMINO'] as const;
+  protected readonly detalle = detalleDia;
+  protected readonly textoAccion = textoAccion;
+  protected readonly foto = esFoto;
+  /** Reloj para la cuenta regresiva de la comida; la lista se refresca sola cada minuto. */
+  protected readonly ahora = signal(Date.now());
+  protected readonly permisoPara = signal<number | null>(null);
+  protected readonly motivo = signal('');
   protected readonly resumen = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.resumen(params) });
   protected readonly unidades = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.unidades(params) });
   protected readonly choferes = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.choferes(params) });
@@ -239,7 +339,7 @@ export class TaxisPage {
   });
 
   protected readonly vistas = computed<[Vista, string][]>(() => [
-    ['hoy', 'Chofer del día'], ['unidades', 'Unidades'], ['choferes', 'Choferes'],
+    ['lista', 'Pase de lista'], ['hoy', 'Chofer del día'], ['unidades', 'Unidades'], ['choferes', 'Choferes'],
     ...(this.resumen.value()?.esPresidente ? [['turno', 'Turno'] as [Vista, string]] : []),
   ]);
   protected readonly choferesActivos = computed(() => (this.choferes.value() ?? []).filter((c) => c.activo));
@@ -255,6 +355,21 @@ export class TaxisPage {
   protected readonly contrasena = signal<{ nombre: string; telefono: string; contrasena: string } | null>(null);
   protected readonly inicio = signal<string | null>(null);
   protected readonly fin = signal<string | null>(null);
+  protected readonly subiendo = signal(false);
+  /** Foto elegida para un chofer nuevo: se sube al darlo de alta. */
+  private readonly fotoPendiente = signal<File | null>(null);
+  private readonly fotoPendienteUrl = signal<string | null>(null);
+  private readonly fotoActual = signal<string | null>(null);
+  protected readonly fotoVista = computed(() => this.fotoPendienteUrl() ?? this.fotoActual());
+
+  constructor() {
+    let vueltas = 0;
+    const reloj = setInterval(() => {
+      this.ahora.set(Date.now());
+      if (++vueltas % 4 === 0 && this.vista() === 'lista' && !this.ocupado()) this.lista.reload();
+    }, 15_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(reloj));
+  }
 
   private empezar(): void {
     this.ocupado.set(true);
@@ -266,6 +381,7 @@ export class TaxisPage {
     this.ocupado.set(false);
   };
   private recargar(): void {
+    this.lista.reload();
     this.resumen.reload();
     this.unidades.reload();
     this.choferes.reload();
@@ -282,6 +398,29 @@ export class TaxisPage {
       error: (e) => {
         this.fallo(e);
         this.resumen.reload();
+      },
+    });
+  }
+
+  protected accion(choferId: number, nombre: string, tipo: TipoMovimiento, motivo: string | null = null): void {
+    if (tipo === 'PERMISO' && motivo === null) {
+      this.motivo.set('');
+      this.permisoPara.set(choferId);
+      return;
+    }
+    if (tipo === 'FALTA' && !confirm(`¿Marcar falta a ${nombre} hoy?`)) return;
+    this.empezar();
+    this.api.marcar(this.slug(), choferId, tipo, motivo).subscribe({
+      next: (filas: FilaLista[]) => {
+        this.ocupado.set(false);
+        this.permisoPara.set(null);
+        this.lista.set(filas);
+        this.aviso.set(`${nombre}: ${textoAccion(tipo, undefined).toLowerCase()} registrado. Queda en el historial.`);
+        if (tipo === 'LLEGADA') this.resumen.reload();
+      },
+      error: (e) => {
+        this.fallo(e);
+        this.lista.reload();
       },
     });
   }
@@ -327,10 +466,67 @@ export class TaxisPage {
   protected editarChofer(c: ChoferTaxi): void {
     this.choferId.set(c.id);
     this.chofer.set({ nombre: c.nombre, telefono: c.telefono, licencia: c.licencia, licenciaVence: c.licenciaVence, notas: c.notas, activo: c.activo });
+    this.limpiarFotoPendiente();
+    this.fotoActual.set(c.avatar);
   }
   protected nuevoChofer(): void {
     this.choferId.set(null);
     this.chofer.set({ ...CHOFER_VACIO });
+    this.limpiarFotoPendiente();
+    this.fotoActual.set(null);
+  }
+  private limpiarFotoPendiente(): void {
+    const u = this.fotoPendienteUrl();
+    if (u) URL.revokeObjectURL(u);
+    this.fotoPendiente.set(null);
+    this.fotoPendienteUrl.set(null);
+  }
+
+  /** Chofer existente: la foto se sube y guarda al momento. Nuevo: se sube al darlo de alta. */
+  protected elegirFoto(evento: Event): void {
+    const entrada = evento.target as HTMLInputElement;
+    const archivo = entrada.files?.[0];
+    entrada.value = '';
+    if (!archivo) return;
+    const id = this.choferId();
+    if (!id) {
+      this.limpiarFotoPendiente();
+      this.fotoPendiente.set(archivo);
+      this.fotoPendienteUrl.set(URL.createObjectURL(archivo));
+      return;
+    }
+    void this.subirFoto(id, archivo);
+  }
+  private async subirFoto(id: number, archivo: File): Promise<void> {
+    this.subiendo.set(true);
+    this.error.set(null);
+    try {
+      const c = await this.api.subirFoto(this.slug(), id, archivo);
+      if (this.choferId() === id) this.fotoActual.set(c.avatar);
+      this.aviso.set(`Foto de ${c.nombre} guardada.`);
+      this.recargar();
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : mensajeDeError(e));
+    } finally {
+      this.subiendo.set(false);
+    }
+  }
+  protected quitarFoto(): void {
+    const id = this.choferId();
+    if (!id) {
+      this.limpiarFotoPendiente();
+      return;
+    }
+    this.empezar();
+    this.api.guardarFoto(this.slug(), id, null).subscribe({
+      next: (c) => {
+        this.ocupado.set(false);
+        this.fotoActual.set(null);
+        this.aviso.set(`Se quitó la foto de ${c.nombre}.`);
+        this.recargar();
+      },
+      error: this.fallo,
+    });
   }
   protected guardarChofer(): void {
     const c = this.chofer();
@@ -355,8 +551,10 @@ export class TaxisPage {
         next: (r) => {
           this.ocupado.set(false);
           this.contrasena.set({ nombre: r.chofer.nombre, telefono: r.chofer.telefono, contrasena: r.contrasena });
+          const foto = this.fotoPendiente();
           this.nuevoChofer();
           this.recargar();
+          if (foto) void this.subirFoto(r.chofer.id, foto);
         },
         error: this.fallo,
       });

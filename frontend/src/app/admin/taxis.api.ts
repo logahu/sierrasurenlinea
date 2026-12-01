@@ -1,9 +1,43 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { subirFotoPerfil } from '../compartido/foto-perfil';
 
-export interface ChoferBreve { id: number; nombre: string; telefono: string }
+/** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o null. */
+export interface ChoferBreve { id: number; nombre: string; telefono: string; avatar: string | null }
+
+export type TipoMovimiento = 'LLEGADA' | 'FALTA' | 'COMIDA' | 'PERMISO' | 'REGRESO' | 'SALIDA';
+export type EstadoChofer = 'SIN_LISTA' | 'EN_SERVICIO' | 'COMIDA' | 'PERMISO' | 'FALTA' | 'TERMINO';
+
+export interface MovimientoDia {
+  tipo: TipoMovimiento;
+  hora: string;
+  motivo: string | null;
+  unidad: string | null;
+  registradoPor: string | null;
+}
+
+/** Cómo va el día del chofer: el estado lo deja su último movimiento. */
+export interface EstadoDia {
+  estado: EstadoChofer;
+  desde: string | null;
+  motivo: string | null;
+  comidaUsada: boolean;
+  /** A qué hora debe regresar de comer (solo en COMIDA). */
+  comidaVence: string | null;
+  minutosExcedidos: number;
+  movimientos: MovimientoDia[];
+}
+
+/** Un renglón del pase de lista; sin unidad = se movió hoy pero ya no maneja (p. ej. faltó). */
+export interface FilaLista {
+  unidad: UnidadTaxi | null;
+  chofer: ChoferBreve | null;
+  confirmado: boolean;
+  dia: EstadoDia | null;
+  acciones: TipoMovimiento[];
+}
 
 export interface UnidadTaxi {
   id: number;
@@ -52,6 +86,7 @@ export interface ChoferTaxi {
   unidadTitular: string | null;
   unidadHoy: string | null;
   dePrueba: boolean;
+  avatar: string | null;
 }
 
 export interface EdicionUnidad {
@@ -88,6 +123,11 @@ export interface MiTurno {
   licencia: string | null;
   licenciaVence: string | null;
   licenciaVencida: boolean;
+  nombre: string;
+  avatar: string | null;
+  dia: EstadoDia;
+  acciones: TipoMovimiento[];
+  minutosComida: number;
 }
 
 /** Panel de un sitio de taxis (administrador, presidente y base) y el turno del chofer. */
@@ -128,7 +168,25 @@ export class TaxisApi {
   asignar(slug: string, unidadId: number, choferId: number | null): Observable<UnidadHoy[]> {
     return this.http.put<UnidadHoy[]>(this.url(slug, `/hoy/${unidadId}`), { choferId });
   }
+  lista(slug: string): Observable<FilaLista[]> {
+    return this.http.get<FilaLista[]>(this.url(slug, '/lista'));
+  }
+  marcar(slug: string, choferId: number, tipo: TipoMovimiento, motivo: string | null = null): Observable<FilaLista[]> {
+    return this.http.post<FilaLista[]>(this.url(slug, `/lista/${choferId}`), { tipo, motivo });
+  }
+  /** Sube la foto del chofer (recortada y comprimida) y la deja guardada. */
+  async subirFoto(slug: string, choferId: number, archivo: File): Promise<ChoferTaxi> {
+    const url = await subirFotoPerfil(this.http, this.url(slug, `/choferes/${choferId}/foto`), archivo);
+    return firstValueFrom(this.guardarFoto(slug, choferId, url));
+  }
+  guardarFoto(slug: string, choferId: number, avatar: string | null): Observable<ChoferTaxi> {
+    return this.http.put<ChoferTaxi>(this.url(slug, `/choferes/${choferId}/foto`), { avatar });
+  }
   miTurno(): Observable<MiTurno> {
     return this.http.get<MiTurno>(`${environment.apiUrl}/chofer/hoy`);
+  }
+  /** El chofer: comida, permiso (con motivo), regreso o fin de turno. */
+  miEstado(tipo: TipoMovimiento, motivo: string | null = null): Observable<MiTurno> {
+    return this.http.post<MiTurno>(`${environment.apiUrl}/chofer/estado`, { tipo, motivo });
   }
 }
