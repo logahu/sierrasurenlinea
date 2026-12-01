@@ -1,3 +1,4 @@
+import { esTaxi } from '../catalogo/taxi';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -143,7 +144,7 @@ export class ProductoForm {
     stream: ({ params }) =>
       params.id === 'nuevo' ? of(undefined) : this.api.producto(params.slug, Number(params.id)),
   });
-  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo));
+  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value())));
 
   protected readonly form = inject(FormBuilder).group({
     nombre: ['', [Validators.required, Validators.maxLength(120)]],

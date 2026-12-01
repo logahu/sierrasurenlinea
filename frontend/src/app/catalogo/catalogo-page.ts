@@ -15,12 +15,14 @@ import { precioConUnidad } from './contacto';
 import { direccionCorta, horarioCorto } from './ubicacion-negocio';
 import { acentoLegible } from '../color';
 import { AvisoLealtad } from '../lealtad/aviso-lealtad';
+import { PedirTaxi } from './pedir-taxi';
+import { esTaxi } from './taxi';
 
 /** Catálogo de un negocio: /turamohoy, /inflables?categoria=brincolines, etc. */
 @Component({
   selector: 'app-catalogo-page',
   providers: [DatosEstructurados],
-  imports: [RouterLink, ContactoNegocio, EncargoForm, BarraCarrito, AvisoLealtad],
+  imports: [RouterLink, ContactoNegocio, EncargoForm, BarraCarrito, AvisoLealtad, PedirTaxi],
   templateUrl: './catalogo-page.html',
   styleUrl: './catalogo-page.scss',
   host: {
@@ -30,6 +32,7 @@ import { AvisoLealtad } from '../lealtad/aviso-lealtad';
   },
 })
 export class CatalogoPage {
+  protected readonly esTaxi = esTaxi;
   /** Color del negocio, oscurecido si es muy claro para botones con texto blanco. */
   protected readonly acento = computed(() => acentoLegible(this.negocio.value()?.colorPrimario));
 

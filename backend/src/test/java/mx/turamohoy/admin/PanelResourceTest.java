@@ -82,8 +82,9 @@ class PanelResourceTest {
     void elDuenoVeTodosLosNegociosConSusProductos() {
         como(Sesiones.dueno()).when().get("/api/admin/negocios")
                 .then().statusCode(200)
-                .body("$", hasSize(8))
+                .body("$", hasSize(9))
                 .body("slug", hasItem("estudio-melgarejo"))
+                .body("slug", hasItem("sitio-azteca"))
                 .body("slug", hasItem("encarguitos"))
                 .body("slug", hasItem("tianguis"))
                 // El tianguis no tiene productos: sus artículos son anuncios.

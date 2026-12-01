@@ -1,3 +1,4 @@
+import { esTaxi } from '../catalogo/taxi';
 import { colorSeVe } from '../color';
 import { NegocioAdmin } from './admin.model';
 import { textosCatalogo } from './textos';
@@ -19,7 +20,7 @@ export interface PasoConfiguracion {
  * descripción) no cuenta: solo lo que el cliente nota si falta.
  */
 export function pasosDe(n: NegocioAdmin): PasoConfiguracion[] {
-  const textos = textosCatalogo(n.tipo);
+  const textos = textosCatalogo(n.tipo, esTaxi(n));
   const color = colorSeVe(n.colorPrimario);
   const pasos: PasoConfiguracion[] = [
     {

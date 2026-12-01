@@ -1,3 +1,4 @@
+import { esTaxi } from '../catalogo/taxi';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -79,7 +80,7 @@ export class ProductosPage {
 
   protected readonly negocio = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.negocio(params) });
   protected readonly productos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.productos(params) });
-  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo));
+  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value())));
 
   protected readonly busqueda = signal('');
   protected readonly categoria = signal<number | null>(null);
