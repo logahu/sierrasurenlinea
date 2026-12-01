@@ -85,7 +85,8 @@ class UsuariosDePruebaTest {
             Map<String, Object> baja = given().auth().oauth2(token).contentType(ContentType.JSON)
                     .when().post("/api/admin/pruebas/baja")
                     .then().statusCode(200).extract().as(Map.class);
-            assertEquals(10, ((Number) baja.get("clientes")).intValue());
+            // Al menos los 10 clientes; puede haber pasajeros de prueba de los equipos por negocio.
+            assertTrue(((Number) baja.get("clientes")).intValue() >= 10);
             assertTrue(((Number) baja.get("usuarios")).intValue() >= 8);
             if (real != null) {
                 given().auth().oauth2(token).contentType(ContentType.JSON)
