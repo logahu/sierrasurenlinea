@@ -73,7 +73,13 @@ public class Notificador {
                 String titulo = (p.prueba ? "🧪 PRUEBA · " : "") + p.negocio.nombre + ": " + p.tipo + " · " + p.folio;
                 String cuerpo = p.citaInicio != null ? p.clienteNombre + " · " + p.cuando : p.clienteNombre + " · " + p.entregar
                         + (p.totalEstimado != null ? " · aprox. $" + p.totalEstimado.stripTrailingZeros().toPlainString() : "");
-                return new Datos(titulo, cuerpo, destinos, p.citaInicio != null ? "/admin/agenda" : "/admin/pedidos");
+                String url = p.citaInicio != null ? "/admin/agenda"
+                        : mx.turamohoy.taxis.Viajes.MODO.equals(p.modo) ? "/admin/inicio" : "/admin/pedidos";
+                if (mx.turamohoy.taxis.Viajes.MODO.equals(p.modo)) {
+                    titulo = (p.prueba ? "🧪 PRUEBA · " : "") + "🚕 " + p.negocio.nombre + ": viaje " + p.folio;
+                    cuerpo = p.mensaje;
+                }
+                return new Datos(titulo, cuerpo, destinos, url);
             });
             enviar(d.titulo(), d.cuerpo(), "pedido-" + pedidoId, d.url(), d.destinos());
         } catch (RuntimeException e) {
@@ -112,20 +118,40 @@ public class Notificador {
     /** Avisa al cliente en qué va su pedido (si activó los avisos en su celular). */
     public void estadoParaCliente(Long pedidoId) {
         try {
-            record Datos(String titulo, String cuerpo, List<Destino> destinos) {
+            record Datos(String titulo, String cuerpo, List<Destino> destinos, String url) {
             }
             Datos d = QuarkusTransaction.requiringNew().call(() -> {
                 Pedido p = Pedido.findById(pedidoId);
                 if (p == null || p.cliente == null) {
-                    return new Datos("", "", List.of());
+                    return new Datos("", "", List.of(), "/cuenta");
                 }
                 List<Destino> destinos = PushCliente.<PushCliente>list("cliente", p.cliente).stream()
                         .map(s -> new Destino(s.endpoint, s.p256dh, s.auth)).toList();
-                return new Datos("Tu pedido " + p.folio + " · " + p.negocio.nombre, mensajeParaCliente(p), destinos);
+                if (mx.turamohoy.taxis.Viajes.MODO.equals(p.modo)) {
+                    mx.turamohoy.taxis.Viaje v = mx.turamohoy.taxis.Viaje.findById(p.id);
+                    return new Datos("🚕 " + p.negocio.nombre + " · viaje " + p.folio,
+                            v == null ? mensajeParaCliente(p) : mx.turamohoy.taxis.Viajes.mensajeParaPasajero(v), destinos,
+                            "/" + p.negocio.slug);
+                }
+                return new Datos("Tu pedido " + p.folio + " · " + p.negocio.nombre, mensajeParaCliente(p), destinos, "/cuenta");
             });
-            enviar(d.titulo(), d.cuerpo(), "mi-pedido-" + pedidoId, "/cuenta", d.destinos());
+            enviar(d.titulo(), d.cuerpo(), "mi-pedido-" + pedidoId, d.url(), d.destinos());
         } catch (RuntimeException e) {
             LOG.warnf(e, "No se pudo avisar al cliente del pedido %d", pedidoId);
+        }
+    }
+
+    /** Aviso suelto a un usuario del panel o a un cliente (p. ej. al chofer: «te asignaron un viaje»). */
+    public void aviso(Long usuarioId, Long clienteId, String titulo, String cuerpo, String etiqueta, String url) {
+        try {
+            List<Destino> destinos = QuarkusTransaction.requiringNew().call(() -> usuarioId != null
+                    ? PushSuscripcion.<PushSuscripcion>list("usuario.id = ?1 and usuario.activo = true", usuarioId).stream()
+                            .map(s -> new Destino(s.endpoint, s.p256dh, s.auth)).toList()
+                    : PushCliente.<PushCliente>list("cliente.id", clienteId).stream()
+                            .map(s -> new Destino(s.endpoint, s.p256dh, s.auth)).toList());
+            enviar(titulo, cuerpo, etiqueta, url, destinos);
+        } catch (RuntimeException e) {
+            LOG.warnf(e, "No se pudo enviar el aviso %s", etiqueta);
         }
     }
 

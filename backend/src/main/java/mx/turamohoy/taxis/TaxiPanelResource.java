@@ -64,6 +64,9 @@ public class TaxiPanelResource {
     @Inject
     mx.turamohoy.fotos.Avatares avatares;
 
+    @Inject
+    Viajes viajes;
+
     // ------------------------------------------------------------------ DTO
 
     public record Resumen(String slug, String nombre, String color, String turnoInicio, String turnoFin,
@@ -127,7 +130,11 @@ public class TaxiPanelResource {
 
     /** Un renglón del pase de lista: la unidad (si tiene hoy), su chofer y cómo va su día. */
     public record FilaLista(UnidadDto unidad, ChoferBreve chofer, boolean confirmado, Asistencia.EstadoDia dia,
-                            List<String> acciones) {
+                            List<String> acciones, String enViaje) {
+    }
+
+    /** Viajes del sitio: los que están en curso y los que terminaron o se cancelaron hoy. */
+    public record ViajesSitio(List<Viajes.ViajeDto> activos, List<Viajes.ViajeDto> deHoy) {
     }
 
     public record MovimientoNuevo(
@@ -509,19 +516,23 @@ public class TaxiPanelResource {
     private static List<FilaLista> lista(Negocio n) {
         Instant ahora = Instant.now();
         Map<Long, List<MovimientoAsistencia>> movs = Asistencia.delDia(n, hoy());
+        Map<Long, String> enViaje = Viaje.<Viaje>list("negocio = ?1 and estado in ?2", n, Viaje.CON_CHOFER).stream()
+                .collect(Collectors.toMap(v -> v.chofer.id, v -> v.pedido.folio, (a, b) -> a));
         List<FilaLista> filas = new ArrayList<>();
         java.util.Set<Long> vistos = new java.util.HashSet<>();
         for (UnidadHoy h : unidadesHoy(n)) {
             Asistencia.EstadoDia dia = h.chofer() == null ? null : Asistencia.estado(movs.get(h.chofer().id()), ahora);
             if (h.chofer() != null) vistos.add(h.chofer().id());
             filas.add(new FilaLista(h.unidad(), h.chofer(), h.confirmado(), dia,
-                    dia == null ? List.of() : Asistencia.permitidos(dia, true)));
+                    dia == null ? List.of() : Asistencia.permitidos(dia, true),
+                    h.chofer() == null ? null : enViaje.get(h.chofer().id())));
         }
         movs.forEach((choferId, lista) -> {
             if (vistos.add(choferId)) {
                 Asistencia.EstadoDia dia = Asistencia.estado(lista, ahora);
                 filas.add(new FilaLista(null, ChoferBreve.de(lista.get(0).chofer), false, dia,
-                        Asistencia.permitidos(dia, true).stream().filter(t -> !Asistencia.LLEGADA.equals(t)).toList()));
+                        Asistencia.permitidos(dia, true).stream().filter(t -> !Asistencia.LLEGADA.equals(t)).toList(),
+                        enViaje.get(choferId)));
             }
         });
         return filas;
@@ -558,6 +569,65 @@ public class TaxiPanelResource {
         }
         Asistencia.registrar(n, TaxiSitio.de(n), chofer, unidad, tipo, m.motivo(), quien, true);
         return lista(n);
+    }
+
+    // ------------------------------------------------------------------ Viajes
+
+    @GET
+    @Path("/viajes")
+    @Transactional
+    public ViajesSitio viajes(@PathParam("slug") String slug) {
+        return viajesDe(sitio(slug));
+    }
+
+    private static ViajesSitio viajesDe(Negocio n) {
+        List<Viajes.ViajeDto> activos = Viaje.<Viaje>list("negocio = ?1 and estado in ?2 order by creado", n, Viaje.ACTIVOS)
+                .stream().map(v -> Viajes.dto(v, false)).toList();
+        Instant inicio = hoy().atStartOfDay(Agenda.ZONA).toInstant();
+        List<Viajes.ViajeDto> deHoy = Viaje.<Viaje>list("negocio = ?1 and estado not in ?2 and creado >= ?3 order by creado desc",
+                n, Viaje.ACTIVOS, inicio).stream().map(v -> Viajes.dto(v, false)).toList();
+        return new ViajesSitio(activos, deHoy);
+    }
+
+    /** La base asigna (o reasigna) el viaje a un chofer en servicio. */
+    @PUT
+    @Path("/viajes/{id}/chofer")
+    @Transactional
+    public ViajesSitio asignarViaje(@PathParam("slug") String slug, @PathParam("id") Long id, @NotNull AsignacionHoy a) {
+        Negocio n = sitio(slug);
+        Viaje v = delSitio(n, id);
+        if (a.choferId() == null) {
+            throw Errores.de(Status.BAD_REQUEST, "Elige el chofer.");
+        }
+        viajes.asignar(v, chofer(n, a.choferId()), sesion.usuario());
+        return viajesDe(n);
+    }
+
+    @POST
+    @Path("/viajes/{id}/cancelar")
+    @Transactional
+    public ViajesSitio cancelarViaje(@PathParam("slug") String slug, @PathParam("id") Long id, Viajes.Motivo m) {
+        Negocio n = sitio(slug);
+        viajes.cancelar(delSitio(n, id), MensajeViaje.BASE, m == null ? null : m.motivo(), sesion.usuario(), null);
+        return viajesDe(n);
+    }
+
+    @POST
+    @Path("/viajes/{id}/mensajes")
+    @Transactional
+    public ViajesSitio mensajeViaje(@PathParam("slug") String slug, @PathParam("id") Long id,
+                                    @Valid @NotNull Viajes.Texto t) {
+        Negocio n = sitio(slug);
+        viajes.mensaje(delSitio(n, id), MensajeViaje.BASE, t.texto());
+        return viajesDe(n);
+    }
+
+    private static Viaje delSitio(Negocio n, Long id) {
+        Viaje v = Viajes.paraCambiar(id);
+        if (!v.negocio.id.equals(n.id)) {
+            throw Errores.de(Status.NOT_FOUND, "No existe ese viaje.");
+        }
+        return v;
     }
 
     // ------------------------------------------------------------------ Foto del chofer

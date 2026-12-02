@@ -1,0 +1,203 @@
+import { CurrencyPipe } from '@angular/common';
+import { Component, DestroyRef, inject, output, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
+import { ChatViaje } from '../catalogo/chat-viaje';
+import { enlaceTelefono } from '../catalogo/contacto';
+import { ESTADOS_VIAJE, RAPIDOS_CHOFER, ViajeTaxi, enlacesNavegacion, minutosDesde } from '../catalogo/viaje';
+import { mensajeDeError } from './autorizacion';
+import { MisViajes, TaxisApi } from './taxis.api';
+
+/**
+ * Los viajes del chofer: el que trae en curso (cómo llegar, llamar al pasajero, mensajes, llegué,
+ * ya subió, terminar) y, si está en servicio y libre, los que esperan chofer para tomarlos.
+ */
+@Component({
+  selector: 'app-viajes-chofer',
+  imports: [CurrencyPipe, ChatViaje],
+  template: `
+    @if (datos.value(); as d) {
+      @if (d.enCurso; as v) {
+        <section class="viaje en-curso" aria-live="polite">
+          <header>
+            <span class="chip" [class]="'chip ' + estados[v.estado].clase">{{ estadoChofer(v) }}</span>
+            <small>Viaje {{ v.folio }}@if (v.prueba) { · <b class="prueba">prueba</b> }</small>
+          </header>
+          <h2>{{ v.estado === 'A_BORDO' ? 'Lleva a ' + v.pasajero.nombre + ' a ' + v.destino : 'Recoge a ' + v.pasajero.nombre }}</h2>
+          <dl class="ruta">
+            <div><dt>Recoger</dt><dd>{{ v.origen }}@if (v.origenReferencia) { · {{ v.origenReferencia }} }
+              @if (v.origenLat != null) { <small>· punto exacto</small> }</dd></div>
+            <div><dt>Destino</dt><dd>{{ v.destino }}@if (v.destinoReferencia) { · {{ v.destinoReferencia }} }</dd></div>
+            <div><dt>Pasajeros</dt><dd>{{ v.pasajeros }}</dd></div>
+            @if (v.estimado != null) { <div><dt>Aprox.</dt><dd>{{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</dd></div> }
+          </dl>
+          @let nav = navegar(v);
+          <div class="botones">
+            <a class="btn primario" [href]="nav.google" target="_blank" rel="noopener">🧭 Cómo llegar (Google Maps)</a>
+            <a class="btn secundario" [href]="nav.waze" target="_blank" rel="noopener">Waze</a>
+            <a class="btn secundario" [href]="telefono(v.pasajero.telefono)">📞 Llamar al pasajero</a>
+          </div>
+
+          <div class="botones grandes">
+            @switch (v.estado) {
+              @case ('ASIGNADO') {
+                <button type="button" class="btn primario" (click)="avanzar(v, 'LLEGO')" [disabled]="ocupado()">Ya llegué</button>
+                <button type="button" class="btn" (click)="avanzar(v, 'A_BORDO')" [disabled]="ocupado()">Ya subió</button>
+              }
+              @case ('LLEGO') {
+                <button type="button" class="btn primario" (click)="avanzar(v, 'A_BORDO')" [disabled]="ocupado()">Ya subió el pasajero</button>
+              }
+              @case ('A_BORDO') {
+                <label class="cobro">Cobré
+                  <input type="number" min="0" max="5000" step="1" inputmode="numeric" [value]="cobrado() ?? v.estimado ?? ''"
+                         (input)="cobrado.set($any($event.target).value === '' ? null : +$any($event.target).value)" /></label>
+                <button type="button" class="btn primario" (click)="terminar(v)" [disabled]="ocupado()">Terminar viaje</button>
+              }
+            }
+          </div>
+
+          <h3>Mensajes con el pasajero</h3>
+          <app-chat-viaje [mensajes]="v.mensajes" yo="CHOFER" [rapidos]="rapidos" [ocupado]="ocupado()"
+                          [nombres]="{ PASAJERO: v.pasajero.nombre, CHOFER: 'Tú', BASE: 'Base' }" (enviar)="escribir(v, $event)" />
+
+          @if (v.estado === 'ASIGNADO' || v.estado === 'LLEGO') {
+            <div class="otras">
+              <button type="button" class="link" (click)="soltar(v)" [disabled]="ocupado()">No puedo ir: soltar el viaje</button>
+              @if (v.estado === 'LLEGO') {
+                <button type="button" class="link rojo" (click)="noSalio(v)" [disabled]="ocupado()">El pasajero no salió</button>
+              }
+            </div>
+          }
+        </section>
+      } @else {
+        <section class="viaje">
+          <h2>Viajes por tomar</h2>
+          @if (!d.puedeTomar) {
+            <p class="nota">Para tomar viajes tienes que estar en servicio (la base te pasa lista) y con unidad asignada.</p>
+          } @else {
+            <ul class="disponibles">
+              @for (v of d.disponibles; track v.id) {
+                <li>
+                  <div>
+                    <strong>{{ v.origen }} → {{ v.destino }}</strong>
+                    <small>{{ v.pasajero.nombre }} · {{ v.pasajeros }} pas. · hace {{ minutos(v.creado) }} min
+                      @if (v.estimado != null) { · aprox. {{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }
+                      @if (v.origenReferencia) { <br />{{ v.origenReferencia }} }</small>
+                  </div>
+                  <button type="button" class="btn primario" (click)="tomar(v)" [disabled]="ocupado()">Tomar viaje</button>
+                </li>
+              } @empty {
+                <li class="nota">No hay viajes esperando. Esta lista se actualiza sola.</li>
+              }
+            </ul>
+          }
+        </section>
+      }
+      @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
+    }
+  `,
+  styles: `
+    .viaje { padding: 1rem 1.2rem; border-radius: var(--panel-radio); background: var(--superficie); border: 1px solid var(--linea);
+      display: grid; gap: .65rem; margin-bottom: 1rem; }
+    .en-curso { border: 2px solid #1864ab; }
+    header { display: flex; justify-content: space-between; align-items: center; }
+    header small { color: var(--tinta-suave); } .prueba { color: #a35f00; }
+    h2 { margin: 0; font-size: 1.2rem; } h3 { margin: .3rem 0 0; font-size: 1rem; }
+    .chip { font-size: .85rem; font-weight: 700; padding: .15rem .7rem; border-radius: 999px; }
+    .chip.verde { background: #d3f9d8; color: #2b8a3e; } .chip.ambar { background: #fff3bf; color: #a35f00; }
+    .chip.azul { background: #d0ebff; color: #1864ab; } .chip.rojo { background: #ffe3e3; color: #c92a2a; } .chip.gris { background: #e9ecef; color: #495057; }
+    .ruta { margin: 0; display: grid; gap: .3rem; }
+    .ruta div { display: grid; grid-template-columns: 5.5rem 1fr; gap: .5rem; }
+    .ruta dt { color: var(--tinta-suave); } .ruta dd { margin: 0; font-weight: 600; } .ruta small { color: #2b8a3e; }
+    .botones { display: flex; flex-wrap: wrap; gap: .45rem; }
+    .botones .btn { text-decoration: none; }
+    .grandes .btn { min-height: 3rem; flex: 1 1 10rem; font-size: 1.05rem; }
+    .cobro { display: flex; align-items: center; gap: .4rem; font-weight: 700; }
+    .cobro input { width: 6rem; font: inherit; padding: .5rem; border-radius: .5rem; border: 1px solid var(--linea); }
+    .otras { display: flex; flex-wrap: wrap; gap: 1rem; }
+    .link { font: inherit; background: none; border: 0; padding: 0; color: var(--tinta-suave); text-decoration: underline; cursor: pointer; }
+    .link.rojo { color: #c92a2a; }
+    .nota { margin: 0; color: var(--tinta-suave); }
+    .disponibles { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+    .disponibles li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem;
+      padding: .7rem .8rem; border: 1px solid var(--linea); border-radius: var(--panel-radio); }
+    .disponibles small { display: block; color: var(--tinta-suave); }
+  `,
+})
+export class ViajesChofer {
+  /** Avisa a Mi turno que algo cambió (p. ej. para refrescar su estado). */
+  readonly cambio = output<void>();
+
+  private readonly api = inject(TaxisApi);
+  protected readonly datos = rxResource({ stream: () => this.api.misViajes() });
+  protected readonly ahora = signal(Date.now());
+  protected readonly ocupado = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly cobrado = signal<number | null>(null);
+  protected readonly estados = ESTADOS_VIAJE;
+  protected readonly rapidos = RAPIDOS_CHOFER;
+  protected readonly telefono = enlaceTelefono;
+
+  constructor() {
+    const reloj = setInterval(() => {
+      this.ahora.set(Date.now());
+      if (!this.ocupado()) this.datos.reload();
+    }, 8_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(reloj));
+  }
+
+  protected minutos(iso: string): number {
+    return minutosDesde(iso, this.ahora());
+  }
+  protected navegar(v: ViajeTaxi): { google: string; waze: string } {
+    return v.estado === 'A_BORDO'
+      ? enlacesNavegacion(v.destino + (v.destinoReferencia ? ', ' + v.destinoReferencia : ''))
+      : enlacesNavegacion(v.origen, v.origenLat, v.origenLng);
+  }
+  protected estadoChofer(v: ViajeTaxi): string {
+    return v.estado === 'ASIGNADO' ? 'Ve por el pasajero' : v.estado === 'LLEGO' ? 'Esperando al pasajero' : 'Pasajero a bordo';
+  }
+
+  protected tomar(v: ViajeTaxi): void {
+    this.hacer(this.api.tomar(v.id));
+  }
+  protected avanzar(v: ViajeTaxi, estado: 'LLEGO' | 'A_BORDO'): void {
+    this.hacer(this.api.avanzar(v.id, estado));
+  }
+  protected terminar(v: ViajeTaxi): void {
+    const monto = this.cobrado() ?? v.estimado;
+    if (!confirm(monto != null ? `¿Terminar el viaje? Cobraste $${monto}.` : '¿Terminar el viaje?')) return;
+    this.hacer(this.api.avanzar(v.id, 'TERMINADO', monto), () => this.cobrado.set(null));
+  }
+  protected soltar(v: ViajeTaxi): void {
+    const motivo = prompt('¿Por qué no puedes ir? La base y otros choferes lo verán libre.');
+    if (!motivo?.trim()) return;
+    this.hacer(this.api.soltar(v.id, motivo.trim()));
+  }
+  protected noSalio(v: ViajeTaxi): void {
+    const motivo = prompt('Cuéntale a la base qué pasó:', 'Esperé y el pasajero no salió');
+    if (!motivo?.trim()) return;
+    this.hacer(this.api.noSePresento(v.id, motivo.trim()));
+  }
+  protected escribir(v: ViajeTaxi, texto: string): void {
+    this.hacer(this.api.escribirComoChofer(v.id, texto));
+  }
+
+  private hacer(peticion: Observable<MisViajes>, despues?: () => void): void {
+    this.ocupado.set(true);
+    this.error.set(null);
+    peticion.subscribe({
+      next: (d) => {
+        this.ocupado.set(false);
+        this.datos.set(d);
+        despues?.();
+        this.cambio.emit();
+      },
+      error: (e) => {
+        this.ocupado.set(false);
+        this.error.set(mensajeDeError(e));
+        this.datos.reload();
+      },
+    });
+  }
+}

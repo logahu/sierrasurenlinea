@@ -128,6 +128,9 @@ public class AdminPedidoResource {
         if (p == null || !(u.esDueno() || general || (u.negocio != null && u.negocio.id.equals(p.negocio.id)))) {
             throw Errores.de(Status.NOT_FOUND, "No existe ese pedido.");
         }
+        if (mx.turamohoy.taxis.Viajes.MODO.equals(p.modo)) {
+            throw Errores.de(Status.CONFLICT, "Los viajes en taxi se atienden en «Mi sitio» (base) o en «Mi turno» (chofer).");
+        }
         boolean repartidor = Rol.REPARTIDOR.equals(u.rol);
         if (repartidor && p.repartidor != null && !p.repartidor.id.equals(u.id)) {
             throw Errores.de(Status.CONFLICT, "Ese pedido ya lo tomó " + p.repartidor.nombre + ".");
