@@ -63,6 +63,56 @@ public class ChoferResource {
         return miTurno(u);
     }
 
+    // ------------------------------------------------------------------ Ubicación en vivo
+
+    /** Lo que manda el celular: grados, precisión en metros, rumbo en grados y velocidad en m/s. */
+    public record MiUbicacion(@NotNull Double lat, @NotNull Double lng, Double precision, Double rumbo, Double velocidad) {
+    }
+
+    /**
+     * El celular del chofer manda dónde va (cada ~10 s). Solo se acepta en servicio; se guarda la
+     * última, no el recorrido. Devuelve 204.
+     */
+    @POST
+    @Path("/ubicacion")
+    @Transactional
+    public jakarta.ws.rs.core.Response ubicacion(@Valid @NotNull MiUbicacion m) {
+        Usuario u = sesion.usuario();
+        mx.turamohoy.pedidos.Ubicacion p = mx.turamohoy.pedidos.Ubicacion.de(m.lat(), m.lng());
+        if (p == null) {
+            throw Errores.de(jakarta.ws.rs.core.Response.Status.BAD_REQUEST, "Ubicación fuera de rango.");
+        }
+        Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(u, TaxiPanelResource.hoy()), Instant.now());
+        if (!Asistencia.EN_SERVICIO.equals(dia.estado()) && Viaje.enCursoDe(u).isEmpty()) {
+            UbicacionChofer.borrar(u.id);
+            throw Errores.de(jakarta.ws.rs.core.Response.Status.CONFLICT, "Tu ubicación solo se comparte mientras estás en servicio.");
+        }
+        UbicacionChofer x = UbicacionChofer.findById(u.id);
+        if (x == null) {
+            x = new UbicacionChofer();
+            x.choferId = u.id;
+            x.negocio = u.negocio;
+        }
+        x.lat = p.lat();
+        x.lng = p.lng();
+        x.precision = m.precision() == null ? null : (int) Math.min(99_999, Math.round(m.precision()));
+        x.rumbo = m.rumbo() == null || m.rumbo().isNaN() ? null : (int) Math.round(m.rumbo()) % 360;
+        x.velocidad = m.velocidad() == null || m.velocidad().isNaN() || m.velocidad() < 0 ? null
+                : java.math.BigDecimal.valueOf(Math.min(9999, m.velocidad())).setScale(2, java.math.RoundingMode.HALF_UP);
+        x.actualizado = Instant.now();
+        x.persist();
+        return jakarta.ws.rs.core.Response.noContent().build();
+    }
+
+    /** Dejar de compartir: el taxi desaparece del mapa. */
+    @jakarta.ws.rs.DELETE
+    @Path("/ubicacion")
+    @Transactional
+    public jakarta.ws.rs.core.Response dejarDeCompartir() {
+        UbicacionChofer.borrar(sesion.usuario().id);
+        return jakarta.ws.rs.core.Response.noContent().build();
+    }
+
     // ------------------------------------------------------------------ Viajes
 
     /** Mi viaje en curso y, si estoy en servicio y libre, los viajes que esperan chofer. */

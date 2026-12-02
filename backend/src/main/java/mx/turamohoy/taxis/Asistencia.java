@@ -152,6 +152,10 @@ public final class Asistencia {
         nuevo.hora = ahora;
         nuevo.registradoPor = quien;
         nuevo.persist();
+        if (!LLEGADA.equals(tipo) && !REGRESO.equals(tipo)) {
+            // Fuera de servicio: su ubicación deja de mostrarse.
+            UbicacionChofer.borrar(chofer.id);
+        }
         Bitacora.anotar(quien, n, ENTIDAD, chofer.id, accion(chofer, unidad, tipo), detalle(sitio, e, tipo, m, ahora));
         return nuevo;
     }
