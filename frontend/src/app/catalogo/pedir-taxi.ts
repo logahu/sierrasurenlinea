@@ -1,5 +1,8 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { of } from 'rxjs';
+import { MapaUbicacion } from '../mapa/mapa-ubicacion';
 import { Router } from '@angular/router';
 import { mensajeDeError } from '../admin/autorizacion';
 import { ClienteSesionService } from '../cuenta/cliente-sesion';
@@ -17,7 +20,7 @@ import { mensajeTaxi } from './taxi';
  */
 @Component({
   selector: 'app-pedir-taxi',
-  imports: [CurrencyPipe, MiViaje],
+  imports: [CurrencyPipe, MiViaje, MapaUbicacion],
   template: `
     <section class="taxi" [style.--sitio]="negocio().colorPrimario" aria-labelledby="t-pedir">
       <h2 id="t-pedir">{{ viaje() ? 'Tu viaje' : 'Pide tu taxi' }}</h2>
@@ -36,13 +39,16 @@ import { mensajeTaxi } from './taxi';
         </label>
         <div class="ubicacion">
           @if (punto()) {
-            <span>📍 Ubicación agregada: el chofer llega al punto exacto.</span>
+            <span>📍 Punto marcado: el chofer llega justo ahí.</span>
+            <button type="button" class="link" (click)="mapaOrigen.set(!mapaOrigen())">{{ mapaOrigen() ? 'Ocultar mapa' : 'Ver en el mapa' }}</button>
             <button type="button" class="link" (click)="punto.set(null)">Quitar</button>
           } @else {
             <button type="button" class="link" (click)="usarUbicacion()" [disabled]="buscando()">
               {{ buscando() ? 'Buscando tu ubicación…' : '📍 Usar mi ubicación actual' }}</button>
+            <button type="button" class="link" (click)="mapaOrigen.set(!mapaOrigen())">{{ mapaOrigen() ? 'Ocultar mapa' : '🗺️ Marcar en el mapa' }}</button>
           }
         </div>
+        @if (mapaOrigen()) { <app-mapa-ubicacion class="mapa" para="recoger" [(punto)]="punto" /> }
         <label>Voy a
           <input list="taxi-colonias" maxlength="100" [value]="destino()" (input)="destino.set($any($event.target).value)"
                  placeholder="Colonia o lugar de destino" autocomplete="off" />
@@ -50,11 +56,26 @@ import { mensajeTaxi } from './taxi';
         <label>Referencia del destino <small>(opcional)</small>
           <input maxlength="120" [value]="refDestino()" (input)="refDestino.set($any($event.target).value)" placeholder="Hospital, mercado, terminal…" />
         </label>
+        <div class="ubicacion">
+          @if (puntoDestino()) { <span>🏁 Destino marcado en el mapa.</span> <button type="button" class="link" (click)="puntoDestino.set(null)">Quitar</button> }
+          <button type="button" class="link" (click)="mapaDestino.set(!mapaDestino())">{{ mapaDestino() ? 'Ocultar mapa' : '🗺️ Marcar el destino en el mapa' }}</button>
+        </div>
+        @if (mapaDestino()) { <app-mapa-ubicacion class="mapa" para="destino" [(punto)]="puntoDestino" /> }
         <label>Pasajeros
           <select (change)="pasajeros.set(+$any($event.target).value)">
             @for (n of [1, 2, 3, 4]; track n) { <option [value]="n" [selected]="n === pasajeros()">{{ n }}</option> }
           </select>
         </label>
+        @if (espera.value(); as e) {
+          <p class="espera" role="status">
+            @if (e.libres === 0) { Ahora no hay taxis libres; la base te asigna uno en cuanto se desocupe. }
+            @else {
+              🚕 {{ e.libres }} {{ e.libres === 1 ? 'taxi libre' : 'taxis libres' }}
+              @if (e.minutos != null) { · el más cercano llega en unos <b>{{ e.minutos }} min</b> }
+              @else if (!punto()) { · marca dónde te recogemos para ver el tiempo de llegada }
+            }
+          </p>
+        }
         <datalist id="taxi-colonias">
           @for (c of colonias(); track c.id) { <option [value]="c.nombre"></option> }
         </datalist>
@@ -126,6 +147,8 @@ import { mensajeTaxi } from './taxi';
     .btn-app { flex: 2 1 12rem; border: 0; background: var(--sitio); color: #fff; font-size: 1.05rem; }
     .btn-app:disabled { opacity: .6; }
     select { font: inherit; padding: .55rem .75rem; border: 1px solid var(--linea, #d8cfc4); border-radius: .6rem; background: var(--superficie, #fff); color: inherit; }
+    .mapa { grid-column: 1 / -1; }
+    .espera { grid-column: 1 / -1; margin: 0; padding: .55rem .8rem; border-radius: .6rem; background: color-mix(in srgb, var(--sitio) 10%, transparent); }
     .ubicacion { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: .9rem; margin-top: -.3rem; }
     .link { font: inherit; background: none; border: 0; padding: 0; color: var(--sitio); font-weight: 700; cursor: pointer; text-decoration: underline; }
     .otro-sitio { grid-column: 1 / -1; }
@@ -158,17 +181,30 @@ export class PedirTaxi {
   protected readonly buscando = signal(false);
   protected readonly enviando = signal(false);
   protected readonly viaje = signal<ViajeTaxi | null>(null);
+  protected readonly puntoDestino = signal<{ lat: number; lng: number } | null>(null);
+  protected readonly mapaOrigen = signal(false);
+  protected readonly mapaDestino = signal(false);
 
   private readonly sesion = inject(ClienteSesionService);
   private readonly viajes = inject(ViajesApi);
   private readonly router = inject(Router);
   protected readonly conCuenta = computed(() => this.sesion.cliente() !== null);
 
+  /** Taxis libres y tiempo de llegada del más cercano (con cuenta, mientras no hay viaje). */
+  protected readonly espera = rxResource({
+    params: () => ({ slug: this.negocio().slug, punto: this.punto(), activo: this.conCuenta() && !this.viaje() }),
+    stream: ({ params }) => (params.activo ? this.viajes.espera(params.slug, params.punto) : of(null)),
+  });
+
   constructor() {
     // Si ya tiene un viaje en curso, se muestra en lugar del formulario.
     if (this.sesion.activa()) {
       this.viajes.activo().subscribe({ next: (v) => this.viaje.set(v), error: () => undefined });
     }
+    const reloj = setInterval(() => {
+      if (this.conCuenta() && !this.viaje()) this.espera.reload();
+    }, 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(reloj));
   }
 
   protected usarUbicacion(): void {
@@ -209,6 +245,8 @@ export class PedirTaxi {
       lng: p?.lng ?? null,
       destino: this.destino().trim(),
       destinoReferencia: this.refDestino().trim() || null,
+      destinoLat: this.puntoDestino()?.lat ?? null,
+      destinoLng: this.puntoDestino()?.lng ?? null,
       pasajeros: this.pasajeros(),
       notas: null,
     }).subscribe({

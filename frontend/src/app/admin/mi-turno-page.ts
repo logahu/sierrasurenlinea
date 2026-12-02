@@ -7,6 +7,7 @@ import { ESTADOS, detalleDia, hora, textoAccion } from './asistencia';
 import { mensajeDeError } from './autorizacion';
 import { TaxisApi, TipoMovimiento, UnidadTaxi } from './taxis.api';
 import { ViajesChofer } from './viajes-chofer';
+import { CompartirUbicacion } from './compartir-ubicacion';
 
 const MOVIMIENTOS: Record<TipoMovimiento, string> = {
   LLEGADA: 'Pase de lista', FALTA: 'Falta', COMIDA: 'Salió a comer', PERMISO: 'Permiso',
@@ -19,7 +20,7 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
  */
 @Component({
   selector: 'app-mi-turno-page',
-  imports: [DatePipe, Avatar, ViajesChofer],
+  imports: [DatePipe, Avatar, ViajesChofer, CompartirUbicacion],
   template: `
     @if (turno.error(); as e) {
       <p class="error" role="alert">{{ mensaje(e) }}</p>
@@ -74,6 +75,7 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
         @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
       </section>
 
+      <app-compartir-ubicacion [enServicio]="t.dia.estado === 'EN_SERVICIO'" />
       <app-viajes-chofer (cambio)="turno.reload()" />
 
       @if (t.dia.movimientos.length) {

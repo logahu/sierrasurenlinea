@@ -72,6 +72,12 @@ public class Viaje extends PanacheEntityBase {
     @Column(name = "destino_referencia", length = 160)
     public String destinoReferencia;
 
+    @Column(name = "destino_lat", precision = 9, scale = 6)
+    public BigDecimal destinoLat;
+
+    @Column(name = "destino_lng", precision = 9, scale = 6)
+    public BigDecimal destinoLng;
+
     @Column(nullable = false)
     public int pasajeros = 1;
 

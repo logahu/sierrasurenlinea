@@ -27,3 +27,18 @@ export function puntoDe(lat: number | null | undefined, lng: number | null | und
   const p = lat != null && lng != null ? { lat: Number(lat), lng: Number(lng) } : null;
   return puntoValido(p) ? p : null;
 }
+
+/** Kilómetros en línea recta entre dos puntos (haversine). */
+export function km(a: Punto, b: Punto): number {
+  const r = 6371;
+  const rad = (g: number) => (g * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * r * Math.asin(Math.sqrt(h));
+}
+
+/** Minutos aprox. en el pueblo: línea recta × 1.35 a 22 km/h (igual que el backend), al menos 1. */
+export function minutosEnTaxi(kmLineaRecta: number): number {
+  return Math.max(1, Math.ceil(((kmLineaRecta * 1.35) / 22) * 60));
+}

@@ -43,6 +43,22 @@ export interface FilaLista {
 }
 
 export interface ViajesSitio { activos: ViajeTaxi[]; deHoy: ViajeTaxi[] }
+
+/** Un taxi en el mapa de la base; {@code vigente}: ubicación de los últimos 3 min. */
+export interface TaxiMapa {
+  chofer: ChoferBreve;
+  unidad: string | null;
+  estado: EstadoChofer;
+  enViaje: string | null;
+  lat: number;
+  lng: number;
+  rumbo: number | null;
+  actualizado: string;
+  vigente: boolean;
+}
+
+/** Lo que manda el celular del chofer. */
+export interface MiUbicacion { lat: number; lng: number; precision: number | null; rumbo: number | null; velocidad: number | null }
 export interface MisViajes { enCurso: ViajeTaxi | null; disponibles: ViajeTaxi[]; puedeTomar: boolean }
 
 export interface UnidadTaxi {
@@ -201,7 +217,17 @@ export class TaxisApi {
     return this.http.post<ViajesSitio>(this.url(slug, `/viajes/${id}/mensajes`), { texto });
   }
 
+  mapa(slug: string): Observable<TaxiMapa[]> {
+    return this.http.get<TaxiMapa[]>(this.url(slug, '/mapa'));
+  }
+
   // Chofer
+  enviarUbicacion(u: MiUbicacion): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/chofer/ubicacion`, u);
+  }
+  dejarDeCompartir(): Observable<void> {
+    return this.http.delete<void>(`${environment.apiUrl}/chofer/ubicacion`);
+  }
   misViajes(): Observable<MisViajes> {
     return this.http.get<MisViajes>(`${environment.apiUrl}/chofer/viajes`);
   }

@@ -53,6 +53,24 @@ public class ViajeClienteResource {
         return Response.status(Status.CREATED).entity(Viajes.dto(v, true)).build();
     }
 
+    /**
+     * Cuántos taxis libres hay ahora y, si el pasajero dio su ubicación, a cuántos minutos está el
+     * más cercano. No dice dónde están.
+     */
+    public record Espera(int libres, Integer minutos, Double distanciaKm) {
+    }
+
+    @GET
+    @Path("/sitios/{slug}/espera")
+    @Transactional
+    public Espera espera(@PathParam("slug") String slug, @jakarta.ws.rs.QueryParam("lat") Double lat,
+                         @jakarta.ws.rs.QueryParam("lng") Double lng) {
+        Cliente c = sesion.cliente();
+        Negocio n = Negocio.visiblePorSlug(slug, c.probador)
+                .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe ese sitio."));
+        return Viajes.espera(n, mx.turamohoy.pedidos.Ubicacion.de(lat, lng));
+    }
+
     /** Mi viaje en curso (o 204 si no tengo). */
     @GET
     @Path("/viajes/activo")

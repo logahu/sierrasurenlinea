@@ -68,6 +68,7 @@ public class Viajes {
             Double lat, Double lng,
             @NotBlank(message = "Escribe a dónde vas.") @Size(max = 100) String destino,
             @Size(max = 160, message = "La referencia es muy larga.") String destinoReferencia,
+            Double destinoLat, Double destinoLng,
             @Min(value = 1, message = "Al menos 1 pasajero.") @Max(value = 6, message = "Máximo 6 pasajeros.") Integer pasajeros,
             @Size(max = 300, message = "La nota es muy larga.") String notas) {
     }
@@ -84,9 +85,19 @@ public class Viajes {
     public record PasajeroDto(String nombre, String telefono) {
     }
 
+    /** Dónde va el taxi ahora (si su celular comparte la ubicación y es reciente). */
+    public record TaxiEnMapa(BigDecimal lat, BigDecimal lng, Integer rumbo, Instant actualizado) {
+    }
+
+    /**
+     * {@code etaMinutos}/{@code distanciaKm}: del taxi al punto de recogida (asignado) o al destino
+     * (a bordo, si se marcó en el mapa); aproximados, sin servicio de rutas.
+     */
     public record ViajeDto(Long id, String folio, String sitioSlug, String sitio, String color, String telefonoBase,
                            String estado, String origen, String origenReferencia, BigDecimal origenLat,
-                           BigDecimal origenLng, String destino, String destinoReferencia, int pasajeros, String notas,
+                           BigDecimal origenLng, String destino, String destinoReferencia, BigDecimal destinoLat,
+                           BigDecimal destinoLng, TaxiEnMapa taxi, Integer etaMinutos, Double distanciaKm,
+                           int pasajeros, String notas,
                            BigDecimal estimado, BigDecimal cobrado, TaxiPanelResource.ChoferBreve chofer,
                            TaxiPanelResource.UnidadDto unidad, PasajeroDto pasajero, String asignadoPor,
                            Instant creado, Instant asignado, Instant llego, Instant aBordo, Instant terminado,
@@ -110,9 +121,25 @@ public class Viajes {
         }
         List<MensajeDto> mensajes = MensajeViaje.<MensajeViaje>list("viaje = ?1 order by id", v).stream()
                 .map(m -> new MensajeDto(m.id, m.de, m.texto, m.creado)).toList();
+        TaxiEnMapa taxi = null;
+        Integer eta = null;
+        Double km = null;
+        if (v.chofer != null && Viaje.CON_CHOFER.contains(v.estado)) {
+            UbicacionChofer u = UbicacionChofer.findById(v.chofer.id);
+            if (u != null && u.vigente(Instant.now())) {
+                taxi = new TaxiEnMapa(u.lat, u.lng, u.rumbo, u.actualizado);
+                BigDecimal lat = Viaje.A_BORDO.equals(v.estado) ? v.destinoLat : Viaje.ASIGNADO.equals(v.estado) ? v.origenLat : null;
+                BigDecimal lng = Viaje.A_BORDO.equals(v.estado) ? v.destinoLng : Viaje.ASIGNADO.equals(v.estado) ? v.origenLng : null;
+                if (lat != null && lng != null) {
+                    double d = Geo.km(u.lat, u.lng, lat, lng);
+                    km = Geo.redondo(d);
+                    eta = Geo.minutos(d);
+                }
+            }
+        }
         return new ViajeDto(v.id, p.folio, v.negocio.slug, v.negocio.nombre, v.negocio.colorPrimario,
                 v.negocio.telefono, v.estado, v.origenColonia, v.origenReferencia, v.origenLat, v.origenLng,
-                v.destinoColonia, v.destinoReferencia, v.pasajeros, v.notas, v.estimado, v.cobrado, chofer,
+                v.destinoColonia, v.destinoReferencia, v.destinoLat, v.destinoLng, taxi, eta, km, v.pasajeros, v.notas, v.estimado, v.cobrado, chofer,
                 v.unidad == null ? null : TaxiPanelResource.UnidadDto.de(v.unidad),
                 new PasajeroDto(p.clienteNombre, p.clienteTelefono),
                 v.asignadoPor == null ? null : v.asignadoPor.nombre, v.creado, v.asignado, v.llego, v.aBordo,
@@ -143,6 +170,11 @@ public class Viajes {
         if (punto != null) {
             v.origenLat = punto.lat();
             v.origenLng = punto.lng();
+        }
+        Ubicacion destinoPunto = Ubicacion.de(s.destinoLat(), s.destinoLng());
+        if (destinoPunto != null) {
+            v.destinoLat = destinoPunto.lat();
+            v.destinoLng = destinoPunto.lng();
         }
 
         Pedido p = new Pedido();
@@ -201,6 +233,38 @@ public class Viajes {
         return Producto.<Producto>list("categoria.negocio = ?1 and lower(nombre) = ?2", n, zona.toLowerCase()).stream()
                 .filter(t -> t.unidadPrecio == null || !t.unidadPrecio.startsWith("extra"))
                 .map(t -> t.precio).findFirst().orElse(null);
+    }
+
+    // ------------------------------------------------------------------ Tiempo de espera
+
+    /** Choferes en servicio, con unidad hoy y sin viaje: los que pueden ir por alguien ya. */
+    static List<Usuario> libres(Negocio n) {
+        java.time.LocalDate hoy = TaxiPanelResource.hoy();
+        Instant ahora = Instant.now();
+        java.util.Set<Long> ocupados = new java.util.HashSet<>();
+        Viaje.<Viaje>list("negocio = ?1 and estado in ?2", n, Viaje.CON_CHOFER).forEach(v -> ocupados.add(v.chofer.id));
+        java.util.Map<Long, List<MovimientoAsistencia>> movs = Asistencia.delDia(n, hoy);
+        return ChoferDia.<ChoferDia>list("unidad.negocio = ?1 and llave.fecha = ?2", n, hoy).stream()
+                .map(d -> d.chofer)
+                .filter(c -> c.activo && !ocupados.contains(c.id))
+                .filter(c -> Asistencia.EN_SERVICIO.equals(Asistencia.estado(movs.get(c.id), ahora).estado()))
+                .toList();
+    }
+
+    public static ViajeClienteResource.Espera espera(Negocio n, Ubicacion punto) {
+        List<Usuario> libres = libres(n);
+        if (punto == null || libres.isEmpty()) {
+            return new ViajeClienteResource.Espera(libres.size(), null, null);
+        }
+        Instant ahora = Instant.now();
+        java.util.Set<Long> ids = new java.util.HashSet<>(libres.stream().map(c -> c.id).toList());
+        return UbicacionChofer.<UbicacionChofer>list("negocio", n).stream()
+                .filter(u -> ids.contains(u.choferId) && u.vigente(ahora))
+                .mapToDouble(u -> Geo.km(u.lat, u.lng, punto.lat(), punto.lng()))
+                .min()
+                .stream().mapToObj(d -> new ViajeClienteResource.Espera(libres.size(), Geo.minutos(d), Geo.redondo(d)))
+                .findFirst()
+                .orElse(new ViajeClienteResource.Espera(libres.size(), null, null));
     }
 
     // ------------------------------------------------------------------ Asignar

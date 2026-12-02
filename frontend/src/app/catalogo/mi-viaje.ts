@@ -4,6 +4,7 @@ import { mensajeDeError } from '../admin/autorizacion';
 import { Avatar } from '../compartido/avatar';
 import { BotonAvisos } from '../cuenta/boton-avisos';
 import { ChatViaje } from './chat-viaje';
+import { Marca, MapaViaje } from '../mapa/mapa-viaje';
 import { enlaceTelefono } from './contacto';
 import {
   ESTADOS_VIAJE, PASOS_VIAJE, RAPIDOS_PASAJERO, ViajeTaxi, ViajesApi, activo, describirUnidad, minutosDesde, pasoDe,
@@ -19,7 +20,7 @@ const PASOS: Record<string, string> = {
  */
 @Component({
   selector: 'app-mi-viaje',
-  imports: [Avatar, ChatViaje, CurrencyPipe, BotonAvisos],
+  imports: [Avatar, ChatViaje, CurrencyPipe, BotonAvisos, MapaViaje],
   template: `
     @let v = viaje();
     <section class="viaje" [style.--sitio]="v.color" aria-live="polite">
@@ -49,6 +50,15 @@ const PASOS: Record<string, string> = {
             @if (v.estado === 'LLEGO') { <span class="llego">Ya está afuera. Busca la unidad {{ v.unidad?.numero }}.</span> }
           </div>
         </div>
+        @if (v.etaMinutos != null && (v.estado === 'ASIGNADO' || v.estado === 'A_BORDO')) {
+          <p class="eta" role="status">{{ v.estado === 'ASIGNADO' ? 'Llega en unos' : 'Llegas en unos' }} <b>{{ v.etaMinutos }} min</b>
+            <small>· a {{ v.distanciaKm }} km</small></p>
+        } @else if (!v.taxi && (v.estado === 'ASIGNADO' || v.estado === 'A_BORDO')) {
+          <p class="nota">La ubicación del taxi aparecerá aquí cuando el celular del chofer la comparta.</p>
+        }
+      }
+      @if (vivo() && marcas().length) {
+        <app-mapa-viaje [marcas]="marcas()" alto="15rem" descripcion="Mapa con tu taxi, el punto de recogida y el destino" />
       }
 
       @if (paso() >= 0) {
@@ -106,6 +116,7 @@ const PASOS: Record<string, string> = {
     .foto { width: 4.5rem; height: 4.5rem; }
     .unidad { font-weight: 600; }
     .llego { font-weight: 700; color: #2b8a3e; }
+    .eta { margin: 0; font-size: 1.1rem; } .eta small { color: var(--tinta-suave, #6b6259); font-size: .85rem; margin-left: .3rem; }
     .pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: .25rem; font-size: .72rem; text-align: center; }
     .pasos li { padding-top: .45rem; border-top: 4px solid var(--linea, #e5ddd2); color: var(--tinta-suave, #6b6259); }
     .pasos li.hecho { border-color: var(--sitio); color: inherit; }
@@ -132,6 +143,21 @@ export class MiViaje {
   protected readonly vivo = computed(() => activo(this.viaje().estado));
   protected readonly paso = computed(() => pasoDe(this.viaje().estado));
   protected readonly unidad = computed(() => describirUnidad(this.viaje().unidad));
+  /** El taxi (si comparte ubicación), el punto de recogida y el destino (si se marcaron). */
+  protected readonly marcas = computed<Marca[]>(() => {
+    const v = this.viaje();
+    const m: Marca[] = [];
+    if (v.origenLat != null && v.origenLng != null && v.estado !== 'A_BORDO') {
+      m.push({ id: 'origen', tipo: 'origen', lat: +v.origenLat, lng: +v.origenLng, etiqueta: 'Te recoge aquí' });
+    }
+    if (v.destinoLat != null && v.destinoLng != null) {
+      m.push({ id: 'destino', tipo: 'destino', lat: +v.destinoLat, lng: +v.destinoLng, etiqueta: 'Destino' });
+    }
+    if (v.taxi) {
+      m.push({ id: 'taxi', tipo: 'taxi', lat: +v.taxi.lat, lng: +v.taxi.lng, etiqueta: v.unidad?.numero, color: v.color });
+    }
+    return m;
+  });
   protected readonly ahora = signal(Date.now());
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);

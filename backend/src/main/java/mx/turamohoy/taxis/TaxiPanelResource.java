@@ -28,6 +28,7 @@ import mx.turamohoy.catalogo.model.Negocio;
 import mx.turamohoy.clientes.Cliente;
 import mx.turamohoy.historial.Bitacora;
 
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -628,6 +629,36 @@ public class TaxiPanelResource {
             throw Errores.de(Status.NOT_FOUND, "No existe ese viaje.");
         }
         return v;
+    }
+
+    // ------------------------------------------------------------------ Mapa del sitio
+
+    /**
+     * Un taxi en el mapa de la base. {@code estado}: el del pase de lista; {@code enViaje}: folio si trae
+     * uno; {@code vigente}: la ubicación es de los últimos 3 min (si no, se pinta en gris).
+     */
+    public record TaxiMapa(ChoferBreve chofer, String unidad, String estado, String enViaje, BigDecimal lat,
+                           BigDecimal lng, Integer rumbo, Instant actualizado, boolean vigente) {
+    }
+
+    @GET
+    @Path("/mapa")
+    @Transactional
+    public List<TaxiMapa> mapa(@PathParam("slug") String slug) {
+        Negocio n = sitio(slug);
+        Instant ahora = Instant.now();
+        LocalDate hoy = hoy();
+        Map<Long, List<MovimientoAsistencia>> movs = Asistencia.delDia(n, hoy);
+        Map<Long, String> unidades = ChoferDia.<ChoferDia>list("unidad.negocio = ?1 and llave.fecha = ?2", n, hoy).stream()
+                .collect(Collectors.toMap(d -> d.chofer.id, d -> d.unidad.numero, (a, b) -> a));
+        Map<Long, String> enViaje = Viaje.<Viaje>list("negocio = ?1 and estado in ?2", n, Viaje.CON_CHOFER).stream()
+                .collect(Collectors.toMap(v -> v.chofer.id, v -> v.pedido.folio, (a, b) -> a));
+        return UbicacionChofer.<UbicacionChofer>list("negocio = ?1 and actualizado > ?2", n, ahora.minus(UbicacionChofer.EN_MAPA))
+                .stream().map(u -> {
+                    Usuario c = Usuario.findById(u.choferId);
+                    return new TaxiMapa(ChoferBreve.de(c), unidades.get(c.id), Asistencia.estado(movs.get(c.id), ahora).estado(),
+                            enViaje.get(c.id), u.lat, u.lng, u.rumbo, u.actualizado, u.vigente(ahora));
+                }).toList();
     }
 
     // ------------------------------------------------------------------ Foto del chofer

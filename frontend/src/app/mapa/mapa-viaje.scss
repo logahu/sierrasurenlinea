@@ -1,0 +1,11 @@
+@import 'leaflet/dist/leaflet.css';
+.mapa-viaje { position: relative; border-radius: .8rem; overflow: hidden; border: 1px solid var(--linea, #e5ddd2); }
+.mv-lienzo { position: absolute; inset: 0; z-index: 0; }
+.mv-error { position: absolute; inset: auto 0 0; margin: 0; padding: .4rem; background: #fff3; font-size: .85rem; }
+.mv-taxi { display: grid; place-items: center; }
+.mv-taxi span { display: grid; place-items: center; min-width: 2rem; height: 2rem; padding: 0 .3rem; border-radius: 1rem;
+  background: var(--c, #1864ab); color: #fff; font: 700 .8rem/1 sans-serif; border: 2px solid #fff;
+  box-shadow: 0 1px 4px #0006; white-space: nowrap; }
+.mv-taxi.apagado span { background: #868e96; }
+.mv-pin { background: none; border: 0; }
+  
