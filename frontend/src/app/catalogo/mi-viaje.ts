@@ -116,7 +116,7 @@ const PASOS: Record<string, string> = {
     .foto { width: 4.5rem; height: 4.5rem; }
     .unidad { font-weight: 600; }
     .llego { font-weight: 700; color: #2b8a3e; }
-    .eta { margin: 0; font-size: 1.1rem; } .eta small { color: var(--tinta-suave, #6b6259); font-size: .85rem; }
+    .eta { margin: 0; font-size: 1.1rem; } .eta small { color: var(--tinta-suave, #6b6259); font-size: .85rem; margin-left: .3rem; }
     .pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: .25rem; font-size: .72rem; text-align: center; }
     .pasos li { padding-top: .45rem; border-top: 4px solid var(--linea, #e5ddd2); color: var(--tinta-suave, #6b6259); }
     .pasos li.hecho { border-color: var(--sitio); color: inherit; }
