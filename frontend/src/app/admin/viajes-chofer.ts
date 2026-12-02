@@ -3,6 +3,7 @@ import { Component, DestroyRef, inject, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { ChatViaje } from '../catalogo/chat-viaje';
+import { Marca, MapaViaje } from '../mapa/mapa-viaje';
 import { enlaceTelefono } from '../catalogo/contacto';
 import { ESTADOS_VIAJE, RAPIDOS_CHOFER, ViajeTaxi, enlacesNavegacion, minutosDesde } from '../catalogo/viaje';
 import { mensajeDeError } from './autorizacion';
@@ -14,7 +15,7 @@ import { MisViajes, TaxisApi } from './taxis.api';
  */
 @Component({
   selector: 'app-viajes-chofer',
-  imports: [CurrencyPipe, ChatViaje],
+  imports: [CurrencyPipe, ChatViaje, MapaViaje],
   template: `
     @if (datos.value(); as d) {
       @if (d.enCurso; as v) {
@@ -31,6 +32,8 @@ import { MisViajes, TaxisApi } from './taxis.api';
             <div><dt>Pasajeros</dt><dd>{{ v.pasajeros }}</dd></div>
             @if (v.estimado != null) { <div><dt>Aprox.</dt><dd>{{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</dd></div> }
           </dl>
+          @let pins = puntos(v);
+          @if (pins.length) { <app-mapa-viaje [marcas]="pins" alto="12rem" descripcion="Punto de recogida y destino del viaje" /> }
           @let nav = navegar(v);
           <div class="botones">
             <a class="btn primario" [href]="nav.google" target="_blank" rel="noopener">🧭 Cómo llegar (Google Maps)</a>
@@ -151,8 +154,14 @@ export class ViajesChofer {
   }
   protected navegar(v: ViajeTaxi): { google: string; waze: string } {
     return v.estado === 'A_BORDO'
-      ? enlacesNavegacion(v.destino + (v.destinoReferencia ? ', ' + v.destinoReferencia : ''))
+      ? enlacesNavegacion(v.destino + (v.destinoReferencia ? ', ' + v.destinoReferencia : ''), v.destinoLat, v.destinoLng)
       : enlacesNavegacion(v.origen, v.origenLat, v.origenLng);
+  }
+  protected puntos(v: ViajeTaxi): Marca[] {
+    const m: Marca[] = [];
+    if (v.origenLat != null && v.origenLng != null) m.push({ id: 'o', tipo: 'origen', lat: +v.origenLat, lng: +v.origenLng, etiqueta: 'Recoger' });
+    if (v.destinoLat != null && v.destinoLng != null) m.push({ id: 'd', tipo: 'destino', lat: +v.destinoLat, lng: +v.destinoLng, etiqueta: 'Destino' });
+    return m;
   }
   protected estadoChofer(v: ViajeTaxi): string {
     return v.estado === 'ASIGNADO' ? 'Ve por el pasajero' : v.estado === 'LLEGO' ? 'Esperando al pasajero' : 'Pasajero a bordo';

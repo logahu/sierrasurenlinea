@@ -24,6 +24,13 @@ export interface ViajeTaxi {
   origenLng: number | null;
   destino: string;
   destinoReferencia: string | null;
+  destinoLat: number | null;
+  destinoLng: number | null;
+  /** Dónde va el taxi ahora (si su celular comparte la ubicación y es reciente). */
+  taxi: { lat: number; lng: number; rumbo: number | null; actualizado: string } | null;
+  /** Minutos aprox. del taxi al punto de recogida (asignado) o al destino (a bordo). */
+  etaMinutos: number | null;
+  distanciaKm: number | null;
   pasajeros: number;
   notas: string | null;
   estimado: number | null;
@@ -51,9 +58,14 @@ export interface SolicitudViaje {
   lng: number | null;
   destino: string;
   destinoReferencia: string | null;
+  destinoLat: number | null;
+  destinoLng: number | null;
   pasajeros: number;
   notas: string | null;
 }
+
+/** Taxis libres ahora y, con la ubicación del pasajero, a cuántos minutos está el más cercano. */
+export interface Espera { libres: number; minutos: number | null; distanciaKm: number | null }
 
 export const ESTADOS_VIAJE: Record<EstadoViaje, { texto: string; clase: string }> = {
   SOLICITADO: { texto: 'Buscando chofer', clase: 'ambar' },
@@ -119,6 +131,10 @@ export class ViajesApi {
 
   pedir(sitio: string, s: SolicitudViaje): Observable<ViajeTaxi> {
     return this.http.post<ViajeTaxi>(`${this.base}/sitios/${encodeURIComponent(sitio)}/viajes`, s);
+  }
+  espera(sitio: string, punto: { lat: number; lng: number } | null): Observable<Espera> {
+    const params: Record<string, number> = punto ? { lat: punto.lat, lng: punto.lng } : {};
+    return this.http.get<Espera>(`${this.base}/sitios/${encodeURIComponent(sitio)}/espera`, { params });
   }
   /** Mi viaje en curso; null si no tengo. */
   activo(): Observable<ViajeTaxi | null> {

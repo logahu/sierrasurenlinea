@@ -10,11 +10,13 @@ import { Avatar } from '../compartido/avatar';
 import { ChatViaje } from '../catalogo/chat-viaje';
 import { enlaceTelefono } from '../catalogo/contacto';
 import { ESTADOS_VIAJE, ViajeTaxi, minutosDesde } from '../catalogo/viaje';
+import { Marca, MapaViaje } from '../mapa/mapa-viaje';
+import { km, minutosEnTaxi } from '../mapa/ubicacion';
 import { esFoto } from '../compartido/avatares';
 import { ESTADOS, conteo, detalleDia, textoAccion } from './asistencia';
 import { ChoferTaxi, EdicionChofer, EdicionUnidad, FilaLista, TaxisApi, TipoMovimiento, UnidadTaxi, ViajesSitio } from './taxis.api';
 
-type Vista = 'viajes' | 'lista' | 'hoy' | 'unidades' | 'choferes' | 'turno';
+type Vista = 'viajes' | 'mapa' | 'lista' | 'hoy' | 'unidades' | 'choferes' | 'turno';
 
 const RAPIDOS_BASE = ['Ya va la unidad', 'Llega en 5 minutos', 'Por ahora no hay unidades libres'];
 
@@ -39,7 +41,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
  */
 @Component({
   selector: 'app-taxis-page',
-  imports: [NegocioTabs, DatePipe, CurrencyPipe, Avatar, ChatViaje],
+  imports: [NegocioTabs, DatePipe, CurrencyPipe, Avatar, ChatViaje, MapaViaje],
   template: `
     @if (!sesion.esBase()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="taxis" /> }
 
@@ -93,8 +95,8 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                       @if (v.estado !== 'A_BORDO') {
                         <select #sel [attr.aria-label]="'Chofer para el viaje ' + v.folio" [disabled]="ocupado()">
                           <option value="">{{ libres().length ? 'Elegir chofer libre…' : 'No hay choferes libres' }}</option>
-                          @for (f of libres(); track f.chofer!.id) {
-                            <option [value]="f.chofer!.id">Unidad {{ f.unidad?.numero }} · {{ f.chofer!.nombre }}</option>
+                          @for (o of opcionesPara(v); track o.id) {
+                            <option [value]="o.id">{{ o.texto }}</option>
                           }
                         </select>
                         <button type="button" class="btn primario" (click)="asignarViaje(v, sel.value)" [disabled]="ocupado()">{{ v.chofer ? 'Reasignar' : 'Asignar' }}</button>
@@ -128,6 +130,22 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
               <p class="error" role="alert">{{ mensaje(e) }}</p>
             } @else {
               <p class="ayuda" role="status">Cargando…</p>
+            }
+          </section>
+        }
+
+        @case ('mapa') {
+          <section class="ficha">
+            <h2>Mapa del sitio</h2>
+            <p class="ayuda">Taxis que comparten su ubicación (se actualiza sola) y viajes que esperan chofer.</p>
+            <app-mapa-viaje [marcas]="marcasSitio()" alto="28rem" descripcion="Mapa con los taxis del sitio y los viajes que esperan chofer" />
+            <p class="leyenda">
+              <span class="chip verde">🚕 Libre</span> <span class="chip azul">🚕 En viaje</span> <span class="chip ambar">🚕 Comida / permiso</span>
+              <span class="chip gris">🚕 Sin señal reciente</span> <span class="chip ambar">! Espera chofer</span>
+            </p>
+            @if (sinUbicacion().length) {
+              <p class="ayuda">En servicio sin ubicación en el mapa: {{ sinUbicacion().join(', ') }}. Pídeles abrir «Mi turno» y
+                permitir la ubicación.</p>
             }
           </section>
         }
@@ -385,6 +403,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
     .viaje .quien span { color: var(--tinta-suave); }
     .viaje .chat { max-width: 34rem; }
     .compacta li { justify-content: flex-start; padding: .4rem .7rem; font-size: .9rem; }
+    .leyenda { display: flex; flex-wrap: wrap; gap: .3rem; margin: .6rem 0 0; }
     .viaje-tag { background: #d0ebff; color: #1864ab; }
     h3 { font-size: 1rem; margin: .4rem 0; }
     .tag { font-size: .7rem; padding: .05rem .4rem; border-radius: 999px; background: #fff3bf; margin-left: .35rem; }
@@ -405,6 +424,27 @@ export class TaxisPage {
   protected readonly rapidosBase = RAPIDOS_BASE;
   protected readonly telefono = enlaceTelefono;
   protected readonly chatDe = signal<number | null>(null);
+  protected readonly mapa = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.mapa(params) });
+  /** Taxis (color según cómo están) y viajes esperando chofer con punto marcado. */
+  protected readonly marcasSitio = computed<Marca[]>(() => {
+    const ahora = this.ahora();
+    const taxis: Marca[] = (this.mapa.value() ?? []).map((t) => ({
+      id: 't' + t.chofer.id, tipo: 'taxi', lat: +t.lat, lng: +t.lng, etiqueta: t.unidad ?? undefined, apagado: !t.vigente,
+      color: t.enViaje ? '#1864ab' : t.estado === 'EN_SERVICIO' ? '#2b8a3e' : '#f08c00',
+      detalle: `${t.chofer.nombre} · ${t.enViaje ? 'en viaje ' + t.enViaje : ESTADOS[t.estado].texto} · hace ${minutosDesde(t.actualizado, ahora)} min`,
+    }));
+    const esperan: Marca[] = (this.viajes.value()?.activos ?? [])
+      .filter((v) => v.estado === 'SOLICITADO' && v.origenLat != null && v.origenLng != null)
+      .map((v) => ({ id: 'v' + v.id, tipo: 'espera', lat: +v.origenLat!, lng: +v.origenLng!, etiqueta: v.folio,
+        detalle: `${v.pasajero.nombre} · espera desde hace ${minutosDesde(v.creado, ahora)} min` }));
+    return [...esperan, ...taxis];
+  });
+  /** En servicio pero sin ubicación reciente en el mapa. */
+  protected readonly sinUbicacion = computed(() => {
+    const con = new Set((this.mapa.value() ?? []).filter((t) => t.vigente).map((t) => t.chofer.id));
+    return (this.lista.value() ?? []).filter((f) => f.chofer && f.dia?.estado === 'EN_SERVICIO' && !con.has(f.chofer.id))
+      .map((f) => f.chofer!.nombre);
+  });
   /** Choferes en servicio y sin viaje: a quienes se les puede asignar. */
   protected readonly libres = computed(() =>
     (this.lista.value() ?? []).filter((f) => f.chofer && f.dia?.estado === 'EN_SERVICIO' && !f.enViaje));
@@ -429,6 +469,7 @@ export class TaxisPage {
 
   protected readonly vistas = computed<[Vista, string][]>(() => [
     ['viajes', 'Viajes' + (this.viajes.value()?.activos.length ? ` (${this.viajes.value()!.activos.length})` : '')],
+    ['mapa', 'Mapa'],
     ['lista', 'Pase de lista'], ['hoy', 'Chofer del día'], ['unidades', 'Unidades'], ['choferes', 'Choferes'],
     ...(this.resumen.value()?.esPresidente ? [['turno', 'Turno'] as [Vista, string]] : []),
   ]);
@@ -459,9 +500,10 @@ export class TaxisPage {
       if (this.ocupado() || this.chatEscribiendo()) return;
       vueltas++;
       // Viajes: cada 15 s (la lista también, para saber quién está libre); el resto, cada minuto.
-      if (this.vista() === 'viajes' || vueltas % 4 === 0) {
+      if (this.vista() === 'viajes' || this.vista() === 'mapa' || vueltas % 4 === 0) {
         this.viajes.reload();
         this.lista.reload();
+        this.mapa.reload();
       }
     }, 15_000);
     inject(DestroyRef).onDestroy(() => clearInterval(reloj));
@@ -502,6 +544,21 @@ export class TaxisPage {
   private chatEscribiendo(): boolean {
     const a = document.activeElement;
     return !!a && a.tagName === 'INPUT' && !!a.closest('app-chat-viaje');
+  }
+
+  /** Choferes libres para el viaje, del más cercano al punto de recogida al más lejano. */
+  protected opcionesPara(v: ViajeTaxi): { id: number; texto: string }[] {
+    const donde = new Map((this.mapa.value() ?? []).filter((t) => t.vigente).map((t) => [t.chofer.id, { lat: +t.lat, lng: +t.lng }]));
+    const origen = v.origenLat != null && v.origenLng != null ? { lat: +v.origenLat, lng: +v.origenLng } : null;
+    return this.libres().map((f) => {
+      const p = donde.get(f.chofer!.id);
+      const d = p && origen ? km(p, origen) : null;
+      return {
+        id: f.chofer!.id, d,
+        texto: `Unidad ${f.unidad?.numero ?? '?'} · ${f.chofer!.nombre}` +
+          (d != null ? ` · ${d.toFixed(1)} km (~${minutosEnTaxi(d)} min)` : p ? '' : ' · sin ubicación'),
+      };
+    }).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
   }
 
   protected minutos(iso: string): number {
