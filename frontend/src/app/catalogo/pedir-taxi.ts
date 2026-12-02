@@ -7,7 +7,7 @@ import { Router } from '@angular/router';
 import { mensajeDeError } from '../admin/autorizacion';
 import { ClienteSesionService } from '../cuenta/cliente-sesion';
 import { MiViaje } from './mi-viaje';
-import { ViajeTaxi, ViajesApi } from './viaje';
+import { ViajeTaxi, ViajesApi, cuandoTexto, fechaLocal, problemaHora, programadoIso } from './viaje';
 import { ColoniasService, clave } from '../colonias/colonias';
 import { Negocio, Producto } from './catalogo.model';
 import { enlaceTelefono, enlaceWhatsapp } from './contacto';
@@ -66,7 +66,7 @@ import { mensajeTaxi } from './taxi';
             @for (n of [1, 2, 3, 4]; track n) { <option [value]="n" [selected]="n === pasajeros()">{{ n }}</option> }
           </select>
         </label>
-        @if (espera.value(); as e) {
+        @if (!programar() && espera.value(); as e) {
           <p class="espera" role="status">
             @if (e.libres === 0) { Ahora no hay taxis libres; la base te asigna uno en cuanto se desocupe. }
             @else {
@@ -84,15 +84,29 @@ import { mensajeTaxi } from './taxi';
           <label class="op"><input type="radio" name="cuando" [checked]="!programar()" (change)="programar.set(false)" /> Ahora</label>
           <label class="op"><input type="radio" name="cuando" [checked]="programar()" (change)="programar.set(true)" /> A una hora</label>
           @if (programar()) {
-            <input class="hora" maxlength="40" [value]="hora()" (input)="hora.set($any($event.target).value)" placeholder="Mañana a las 6:30" aria-label="Día y hora" />
+            @if (conCuenta()) {
+              <span class="fecha-hora">
+                <input type="date" [min]="hoy" [max]="ultimoDia" [value]="fechaP()" (change)="fechaP.set($any($event.target).value)" aria-label="Día" />
+                <input type="time" min="06:00" max="21:59" step="300" [value]="horaP()" (change)="horaP.set($any($event.target).value)" aria-label="Hora" />
+              </span>
+            } @else {
+              <input class="hora" maxlength="40" [value]="hora()" (input)="hora.set($any($event.target).value)" placeholder="Mañana a las 6:30" aria-label="Día y hora" />
+            }
           }
         </fieldset>
+        @if (programar() && conCuenta()) {
+          <p class="nota reglas">De 30 minutos a 7 días antes, entre 6:00 y 22:00. Te recordamos 1 hora antes y la base puede
+            apartarte un chofer. Cancela sin problema hasta 15 minutos antes.</p>
+        }
         @if (tarifaDestino(); as t) {
           <p class="precio">Precio aproximado: <strong>{{ t.precio | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong> · zona {{ t.nombre }}</p>
         }
         @if (falta(); as f) { <p class="falta" role="alert">{{ f }}</p> }
         <div class="acciones">
-          @if (programar()) {
+          @if (programar() && conCuenta()) {
+            <button type="submit" class="btn-app" [disabled]="enviando()">{{ enviando() ? 'Programando…' : 'Programar taxi' }}</button>
+            <button type="button" class="btn-wa sec" (click)="pedir()">Por WhatsApp</button>
+          } @else if (programar()) {
             <button type="button" class="btn-wa" (click)="pedir()">Programar por WhatsApp</button>
           } @else if (conCuenta()) {
             <button type="submit" class="btn-app" [disabled]="enviando()">{{ enviando() ? 'Pidiendo…' : 'Pedir taxi' }}</button>
@@ -104,11 +118,30 @@ import { mensajeTaxi } from './taxi';
           @if (negocio().telefono; as tel) { <a class="btn-tel" [href]="telefono(tel)">Llamar a la base</a> }
         </div>
         <p class="nota">
-          @if (programar()) { Los viajes a una hora se confirman con la base por WhatsApp. }
+          @if (programar() && conCuenta()) { Verás aquí abajo tus viajes programados; 20 minutos antes empieza a buscarse tu taxi. }
+          @else if (programar()) { Los viajes a una hora se confirman con la base por WhatsApp. }
           @else if (conCuenta()) { Verás quién te recoge, su unidad y placas, y podrás escribirle. }
           @else { Con tu cuenta ves quién te recoge, su unidad y placas, y le escribes al chofer. }
         </p>
       </form>
+      @if (listo(); as l) { <p class="listo" role="status">✅ {{ l }}</p> }
+      @if (programados.value()?.length) {
+        <section class="programados" aria-label="Tus viajes programados">
+          <h3>Tus viajes programados</h3>
+          <ul>
+            @for (p of programados.value(); track p.id) {
+              <li>
+                <div>
+                  <strong>{{ cuando(p.programadoPara!) }}</strong>
+                  <span>{{ p.origen }} → {{ p.destino }} · {{ p.pasajeros }} pas.</span>
+                  <small>{{ p.chofer ? 'Te recoge ' + p.chofer.nombre : 'La base te aparta un chofer' }} · {{ p.folio }}</small>
+                </div>
+                <button type="button" class="btn-cancelar" (click)="cancelarProgramado(p)" [disabled]="enviando()">Cancelar</button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
 
       @if (zonas().length) {
         <div class="tarifas">
@@ -148,6 +181,18 @@ import { mensajeTaxi } from './taxi';
     .btn-app:disabled { opacity: .6; }
     select { font: inherit; padding: .55rem .75rem; border: 1px solid var(--linea, #d8cfc4); border-radius: .6rem; background: var(--superficie, #fff); color: inherit; }
     .mapa { grid-column: 1 / -1; }
+    .fecha-hora { display: flex; gap: .5rem; flex-wrap: wrap; }
+    .fecha-hora input { font: inherit; padding: .5rem .6rem; border: 1px solid var(--linea, #d8cfc4); border-radius: .6rem; background: var(--superficie, #fff); color: inherit; }
+    .reglas { grid-column: 1 / -1; margin: -.2rem 0 0; font-size: .85rem; }
+    .listo { grid-column: 1 / -1; margin: 0; padding: .6rem .8rem; border-radius: .6rem; background: #d3f9d8; color: #1b4d2b; font-weight: 600; }
+    .programados { grid-column: 1 / -1; max-width: 36rem; }
+    .programados h3 { margin: .4rem 0; font-size: 1.05rem; }
+    .programados ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+    .programados li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .7rem .8rem;
+      border: 1px solid var(--linea, #e5ddd2); border-left: 5px solid var(--sitio); border-radius: .7rem; background: var(--superficie, #fff); }
+    .programados li div { display: grid; gap: .1rem; }
+    .programados small { color: var(--tinta-suave, #6b6259); }
+    .btn-cancelar { font: inherit; font-weight: 700; padding: .45rem .9rem; border-radius: 999px; border: 1px solid #e03131; color: #c92a2a; background: transparent; cursor: pointer; }
     .espera { grid-column: 1 / -1; margin: 0; padding: .55rem .8rem; border-radius: .6rem; background: color-mix(in srgb, var(--sitio) 10%, transparent); }
     .ubicacion { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: .9rem; margin-top: -.3rem; }
     .link { font: inherit; background: none; border: 0; padding: 0; color: var(--sitio); font-weight: 700; cursor: pointer; text-decoration: underline; }
@@ -184,11 +229,23 @@ export class PedirTaxi {
   protected readonly puntoDestino = signal<{ lat: number; lng: number } | null>(null);
   protected readonly mapaOrigen = signal(false);
   protected readonly mapaDestino = signal(false);
+  protected readonly hoy = fechaLocal();
+  protected readonly ultimoDia = fechaLocal(new Date(Date.now() + 7 * 86_400_000));
+  protected readonly fechaP = signal(fechaLocal(new Date(Date.now() + 86_400_000)));
+  protected readonly horaP = signal('07:00');
+  protected readonly listo = signal<string | null>(null);
+  protected readonly cuando = cuandoTexto;
 
   private readonly sesion = inject(ClienteSesionService);
   private readonly viajes = inject(ViajesApi);
   private readonly router = inject(Router);
   protected readonly conCuenta = computed(() => this.sesion.cliente() !== null);
+
+  /** Viajes programados del pasajero (con cuenta). */
+  protected readonly programados = rxResource({
+    params: () => this.conCuenta(),
+    stream: ({ params }) => (params ? this.viajes.programados() : of([] as ViajeTaxi[])),
+  });
 
   /** Taxis libres y tiempo de llegada del más cercano (con cuenta, mientras no hay viaje). */
   protected readonly espera = rxResource({
@@ -202,7 +259,13 @@ export class PedirTaxi {
       this.viajes.activo().subscribe({ next: (v) => this.viaje.set(v), error: () => undefined });
     }
     const reloj = setInterval(() => {
-      if (this.conCuenta() && !this.viaje()) this.espera.reload();
+      if (!this.conCuenta() || this.viaje()) return;
+      this.espera.reload();
+      // Un programado se activa 20 min antes: entonces aparece como viaje en curso.
+      if (this.programados.value()?.length) {
+        this.programados.reload();
+        this.viajes.activo().subscribe({ next: (v) => v && this.viaje.set(v), error: () => undefined });
+      }
     }, 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(reloj));
   }
@@ -232,10 +295,16 @@ export class PedirTaxi {
 
   /** Pide el taxi desde la app (con cuenta). */
   protected pedirEnApp(): void {
-    if (this.programar() || !this.conCuenta()) return this.pedir();
+    if (!this.conCuenta()) return this.pedir();
     if (!this.origen().trim()) return this.falta.set('Escribe dónde te recogemos.');
     if (!this.destino().trim()) return this.falta.set('Escribe a dónde vas.');
+    const programado = this.programar() ? programadoIso(this.fechaP(), this.horaP()) : null;
+    if (this.programar()) {
+      const problema = problemaHora(programado, this.horaP(), Date.now());
+      if (problema) return this.falta.set(problema);
+    }
     this.falta.set(null);
+    this.listo.set(null);
     this.enviando.set(true);
     const p = this.punto();
     this.viajes.pedir(this.negocio().slug, {
@@ -249,10 +318,16 @@ export class PedirTaxi {
       destinoLng: this.puntoDestino()?.lng ?? null,
       pasajeros: this.pasajeros(),
       notas: null,
+      programadoPara: programado,
     }).subscribe({
       next: (v) => {
         this.enviando.set(false);
-        this.viaje.set(v);
+        if (v.estado === 'PROGRAMADO') {
+          this.listo.set(`Tu taxi quedó programado para ${cuandoTexto(v.programadoPara!)}. Te avisamos 1 hora antes.`);
+          this.programados.reload();
+        } else {
+          this.viaje.set(v);
+        }
       },
       error: (e) => {
         this.enviando.set(false);
@@ -271,13 +346,40 @@ export class PedirTaxi {
     return z ? this.zonas().find((t) => clave(t.nombre) === z) : undefined;
   });
 
+  protected cancelarProgramado(p: ViajeTaxi): void {
+    const tarde = Date.parse(p.programadoPara!) - Date.now() < 15 * 60_000;
+    if (!confirm(`¿Cancelar el taxi de ${cuandoTexto(p.programadoPara!)}?` + (tarde ? ' Faltan menos de 15 minutos: quedará como cancelación tardía.' : ''))) return;
+    this.enviando.set(true);
+    this.viajes.cancelar(p.id, null).subscribe({
+      next: () => {
+        this.enviando.set(false);
+        this.listo.set('Viaje programado cancelado.');
+        this.programados.reload();
+      },
+      error: (e) => {
+        this.enviando.set(false);
+        this.falta.set(mensajeDeError(e));
+      },
+    });
+  }
+
+  /** Texto «Cuándo» del mensaje de WhatsApp. */
+  private cuandoWhatsapp(): string {
+    if (!this.programar()) return 'Ahora';
+    if (this.conCuenta()) {
+      const iso = programadoIso(this.fechaP(), this.horaP());
+      return iso ? cuandoTexto(iso) : '';
+    }
+    return this.hora();
+  }
+
   protected pedir(): void {
     if (!this.origen().trim()) return this.falta.set('Escribe dónde te recogemos.');
     if (!this.destino().trim()) return this.falta.set('Escribe a dónde vas.');
-    if (this.programar() && !this.hora().trim()) return this.falta.set('Escribe el día y la hora.');
+    if (this.programar() && !this.cuandoWhatsapp().trim()) return this.falta.set('Escribe el día y la hora.');
     this.falta.set(null);
     const n = this.negocio();
-    const msg = mensajeTaxi(n.nombre, this.origen(), this.destino(), this.referencia(), this.programar() ? this.hora() : 'Ahora');
+    const msg = mensajeTaxi(n.nombre, this.origen(), this.destino(), this.referencia(), this.cuandoWhatsapp());
     window.open(enlaceWhatsapp(n.whatsapp, msg), '_blank', 'noopener');
   }
 }

@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 import { ChatViaje } from '../catalogo/chat-viaje';
 import { Marca, MapaViaje } from '../mapa/mapa-viaje';
 import { enlaceTelefono } from '../catalogo/contacto';
-import { ESTADOS_VIAJE, RAPIDOS_CHOFER, ViajeTaxi, enlacesNavegacion, minutosDesde } from '../catalogo/viaje';
+import { ESTADOS_VIAJE, RAPIDOS_CHOFER, ViajeTaxi, cuandoTexto, enlacesNavegacion, minutosDesde } from '../catalogo/viaje';
 import { mensajeDeError } from './autorizacion';
 import { MisViajes, TaxisApi } from './taxis.api';
 
@@ -96,6 +96,18 @@ import { MisViajes, TaxisApi } from './taxis.api';
           }
         </section>
       }
+      @if (d.programados.length) {
+        <section class="viaje">
+          <h2>Tus viajes programados</h2>
+          <p class="nota">La base te los apartó. 20 minutos antes se te asignan solos si estás en servicio y libre.</p>
+          <ul class="disponibles">
+            @for (v of d.programados; track v.id) {
+              <li><div><strong>🗓️ {{ cuando(v.programadoPara!) }}</strong>
+                <small>{{ v.origen }}@if (v.origenReferencia) { · {{ v.origenReferencia }} } → {{ v.destino }} · {{ v.pasajero.nombre }} · {{ v.pasajeros }} pas.</small></div></li>
+            }
+          </ul>
+        </section>
+      }
       @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
     }
   `,
@@ -148,6 +160,8 @@ export class ViajesChofer {
     }, 8_000);
     inject(DestroyRef).onDestroy(() => clearInterval(reloj));
   }
+
+  protected readonly cuando = cuandoTexto;
 
   protected minutos(iso: string): number {
     return minutosDesde(iso, this.ahora());
