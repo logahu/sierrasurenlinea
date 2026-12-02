@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { ChoferBreve, UnidadTaxi } from '../admin/taxis.api';
 
-export type EstadoViaje = 'SOLICITADO' | 'ASIGNADO' | 'LLEGO' | 'A_BORDO' | 'TERMINADO' | 'CANCELADO';
+export type EstadoViaje = 'PROGRAMADO' | 'SOLICITADO' | 'ASIGNADO' | 'LLEGO' | 'A_BORDO' | 'TERMINADO' | 'CANCELADO';
 export type QuienEscribe = 'PASAJERO' | 'CHOFER' | 'BASE';
 
 export interface MensajeViaje { id: number; de: QuienEscribe; texto: string; creado: string }
@@ -49,6 +49,10 @@ export interface ViajeTaxi {
   motivoCancelacion: string | null;
   prueba: boolean;
   mensajes: MensajeViaje[];
+  /** Hora pedida (viaje programado); null = ahora. */
+  programadoPara: string | null;
+  /** El pasajero lo canceló a menos de 15 min de la hora. */
+  cancelacionTardia: boolean;
 }
 
 export interface SolicitudViaje {
@@ -62,12 +66,15 @@ export interface SolicitudViaje {
   destinoLng: number | null;
   pasajeros: number;
   notas: string | null;
+  /** ISO; null = ahora. */
+  programadoPara: string | null;
 }
 
 /** Taxis libres ahora y, con la ubicación del pasajero, a cuántos minutos está el más cercano. */
 export interface Espera { libres: number; minutos: number | null; distanciaKm: number | null }
 
 export const ESTADOS_VIAJE: Record<EstadoViaje, { texto: string; clase: string }> = {
+  PROGRAMADO: { texto: 'Programado', clase: 'azul' },
   SOLICITADO: { texto: 'Buscando chofer', clase: 'ambar' },
   ASIGNADO: { texto: 'Chofer en camino', clase: 'azul' },
   LLEGO: { texto: 'El taxi llegó', clase: 'verde' },
@@ -78,6 +85,39 @@ export const ESTADOS_VIAJE: Record<EstadoViaje, { texto: string; clase: string }
 
 /** Los pasos que ve el pasajero, en orden. */
 export const PASOS_VIAJE: EstadoViaje[] = ['SOLICITADO', 'ASIGNADO', 'LLEGO', 'A_BORDO', 'TERMINADO'];
+
+/** «mar 2 de dic, 05:30» en la hora de Miahuatlán. */
+export function cuandoTexto(iso: string): string {
+  const f = new Intl.DateTimeFormat('es-MX', {
+    weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Mexico_City',
+  });
+  return f.format(new Date(iso)).replace(/\./g, '');
+}
+
+/** Fecha «2026-12-02» de hoy (u otro día) en Miahuatlán, para los campos de fecha. */
+export function fechaLocal(d: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(d);
+}
+
+/** Fecha y hora escritas en Miahuatlán (UTC−6 todo el año, sin horario de verano) a ISO. */
+export function programadoIso(fecha: string, hora: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !/^\d{2}:\d{2}$/.test(hora)) return null;
+  const d = new Date(`${fecha}T${hora}:00-06:00`);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+/**
+ * Por qué no se puede programar a esa hora (o null si sí): de 30 min a 7 días y dentro del turno.
+ * El servidor revisa lo mismo con el turno real del sitio.
+ */
+export function problemaHora(iso: string | null, hora: string, ahora: number, inicio = '06:00', fin = '22:00'): string | null {
+  if (!iso) return 'Elige el día y la hora.';
+  const t = Date.parse(iso);
+  if (t < ahora + 30 * 60_000) return 'Pídelo con al menos 30 minutos de anticipación.';
+  if (t > ahora + 7 * 86_400_000) return 'Se puede programar hasta con 7 días de anticipación.';
+  if (hora < inicio || hora >= fin) return `El sitio da servicio de ${inicio} a ${fin}.`;
+  return null;
+}
 
 export function activo(e: EstadoViaje): boolean {
   return e !== 'TERMINADO' && e !== 'CANCELADO';
@@ -135,6 +175,10 @@ export class ViajesApi {
   espera(sitio: string, punto: { lat: number; lng: number } | null): Observable<Espera> {
     const params: Record<string, number> = punto ? { lat: punto.lat, lng: punto.lng } : {};
     return this.http.get<Espera>(`${this.base}/sitios/${encodeURIComponent(sitio)}/espera`, { params });
+  }
+  /** Mis viajes programados que esperan su hora. */
+  programados(): Observable<ViajeTaxi[]> {
+    return this.http.get<ViajeTaxi[]>(`${this.base}/viajes/programados`);
   }
   /** Mi viaje en curso; null si no tengo. */
   activo(): Observable<ViajeTaxi | null> {

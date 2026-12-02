@@ -76,10 +76,20 @@ public class ViajeClienteResource {
     @Path("/viajes/activo")
     @Transactional
     public Response activo() {
+        viajes.procesarProgramados(java.time.Instant.now());
         return Viaje.<Viaje>find("pedido.cliente = ?1 and estado in ?2 order by creado desc", sesion.cliente(), Viaje.ACTIVOS)
                 .firstResultOptional()
                 .map(v -> Response.ok(Viajes.dto(v, true)).build())
                 .orElseGet(() -> Response.noContent().build());
+    }
+
+    /** Mis viajes programados que todavía esperan su hora. */
+    @GET
+    @Path("/viajes/programados")
+    @Transactional
+    public java.util.List<Viajes.ViajeDto> programados() {
+        return Viaje.<Viaje>list("pedido.cliente = ?1 and estado = ?2 order by programadoPara", sesion.cliente(), Viaje.PROGRAMADO)
+                .stream().map(v -> Viajes.dto(v, true)).toList();
     }
 
     @GET

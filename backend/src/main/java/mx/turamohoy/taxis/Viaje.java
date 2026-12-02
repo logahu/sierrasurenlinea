@@ -26,6 +26,8 @@ import java.util.List;
 @Table(name = "taxi_viaje")
 public class Viaje extends PanacheEntityBase {
 
+    /** Espera su hora (viaje programado); 20 min antes se activa. */
+    public static final String PROGRAMADO = "PROGRAMADO";
     public static final String SOLICITADO = "SOLICITADO";
     public static final String ASIGNADO = "ASIGNADO";
     public static final String LLEGO = "LLEGO";
@@ -121,8 +123,21 @@ public class Viaje extends PanacheEntityBase {
     @Column(name = "motivo_cancelacion", length = 200)
     public String motivoCancelacion;
 
+    /** Hora a la que el pasajero quiere el taxi (null = ahora). */
+    @Column(name = "programado_para")
+    public Instant programadoPara;
+
+    /** Ya se le recordó al pasajero (1 h antes). */
+    @Column(nullable = false)
+    public boolean recordatorio;
+
+    /** El pasajero canceló un programado a menos de 15 min de la hora. */
+    @Column(name = "cancelacion_tardia", nullable = false)
+    public boolean cancelacionTardia;
+
+    /** Vivo: programado o en curso (se pueden mandar mensajes y cancelar). */
     public boolean activo() {
-        return ACTIVOS.contains(estado);
+        return PROGRAMADO.equals(estado) || ACTIVOS.contains(estado);
     }
 
     /** El viaje que el chofer trae en curso, si tiene. */

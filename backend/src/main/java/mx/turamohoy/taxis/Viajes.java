@@ -70,7 +70,27 @@ public class Viajes {
             @Size(max = 160, message = "La referencia es muy larga.") String destinoReferencia,
             Double destinoLat, Double destinoLng,
             @Min(value = 1, message = "Al menos 1 pasajero.") @Max(value = 6, message = "Máximo 6 pasajeros.") Integer pasajeros,
-            @Size(max = 300, message = "La nota es muy larga.") String notas) {
+            @Size(max = 300, message = "La nota es muy larga.") String notas,
+            /** Para una hora (null = ahora): de 30 min a 7 días, dentro del turno del sitio. */
+            Instant programadoPara) {
+    }
+
+    /** Anticipación mínima y máxima de un viaje programado; cuándo se activa y se recuerda. */
+    static final java.time.Duration ANTICIPACION_MIN = java.time.Duration.ofMinutes(30);
+    static final java.time.Duration ANTICIPACION_MAX = java.time.Duration.ofDays(7);
+    static final java.time.Duration ACTIVAR_ANTES = java.time.Duration.ofMinutes(20);
+    static final java.time.Duration RECORDAR_ANTES = java.time.Duration.ofMinutes(60);
+    static final java.time.Duration CANCELAR_SIN_PROBLEMA = java.time.Duration.ofMinutes(15);
+    /** Un chofer no puede tener reservados dos viajes con menos de esto entre uno y otro. */
+    static final java.time.Duration SEPARACION_RESERVAS = java.time.Duration.ofMinutes(45);
+    static final int MAX_PROGRAMADOS = 3;
+
+    private static final java.time.format.DateTimeFormatter CUANDO =
+            java.time.format.DateTimeFormatter.ofPattern("EEE d 'de' MMM, HH:mm", new java.util.Locale("es", "MX"));
+
+    /** «mar 2 de dic, 05:30» en la hora de Miahuatlán. */
+    static String cuando(Instant i) {
+        return CUANDO.format(i.atZone(mx.turamohoy.agenda.Agenda.ZONA));
     }
 
     public record Texto(@NotBlank(message = "Escribe el mensaje.") @Size(max = 300, message = "Máximo 300 letras.") String texto) {
@@ -102,7 +122,7 @@ public class Viajes {
                            TaxiPanelResource.UnidadDto unidad, PasajeroDto pasajero, String asignadoPor,
                            Instant creado, Instant asignado, Instant llego, Instant aBordo, Instant terminado,
                            Instant cancelado, String canceladoPor, String motivoCancelacion, boolean prueba,
-                           List<MensajeDto> mensajes) {
+                           List<MensajeDto> mensajes, Instant programadoPara, boolean cancelacionTardia) {
     }
 
     /** Aviso push a un usuario del panel (chofer) o a un cliente, después de guardar. */
@@ -143,7 +163,8 @@ public class Viajes {
                 v.unidad == null ? null : TaxiPanelResource.UnidadDto.de(v.unidad),
                 new PasajeroDto(p.clienteNombre, p.clienteTelefono),
                 v.asignadoPor == null ? null : v.asignadoPor.nombre, v.creado, v.asignado, v.llego, v.aBordo,
-                v.terminado, v.cancelado, v.canceladoPor, v.motivoCancelacion, p.prueba, mensajes);
+                v.terminado, v.cancelado, v.canceladoPor, v.motivoCancelacion, p.prueba, mensajes, v.programadoPara,
+                v.cancelacionTardia);
     }
 
     // ------------------------------------------------------------------ Pedir
@@ -152,8 +173,15 @@ public class Viajes {
         if (!n.esTaxi()) {
             throw Errores.de(Status.NOT_FOUND, n.nombre + " no es un sitio de taxis.");
         }
-        if (Viaje.count("pedido.cliente = ?1 and estado in ?2", c, Viaje.ACTIVOS) > 0) {
+        Instant programado = s.programadoPara();
+        if (programado == null && Viaje.count("pedido.cliente = ?1 and estado in ?2", c, Viaje.ACTIVOS) > 0) {
             throw Errores.de(Status.CONFLICT, "Ya tienes un viaje en curso. Termínalo o cancélalo para pedir otro.");
+        }
+        if (programado != null) {
+            validarHora(n, programado);
+            if (Viaje.count("pedido.cliente = ?1 and estado = ?2", c, Viaje.PROGRAMADO) >= MAX_PROGRAMADOS) {
+                throw Errores.de(Status.CONFLICT, "Ya tienes " + MAX_PROGRAMADOS + " viajes programados. Espera a que pase uno o cancela alguno.");
+            }
         }
         Ubicacion punto = Ubicacion.de(s.lat(), s.lng());
         String origen = limpio(s.origen());
@@ -167,6 +195,12 @@ public class Viajes {
         v.pasajeros = s.pasajeros() == null ? 1 : s.pasajeros();
         v.notas = limpio(s.notas());
         v.estimado = estimado(n, destino);
+        if (programado != null) {
+            v.estado = Viaje.PROGRAMADO;
+            v.programadoPara = programado;
+            // Si falta menos de una hora, la confirmación ya hace de recordatorio.
+            v.recordatorio = programado.isBefore(Instant.now().plus(RECORDAR_ANTES));
+        }
         if (punto != null) {
             v.origenLat = punto.lat();
             v.origenLng = punto.lng();
@@ -187,12 +221,12 @@ public class Viajes {
         p.prueba = c.probador;
         p.entregar = recortar(origen + (v.origenReferencia == null ? "" : " · " + v.origenReferencia), 300);
         p.colonia = origen;
-        p.cuando = "Ahora";
+        p.cuando = programado == null ? "Ahora" : cuando(programado);
         p.notas = v.notas;
         p.totalEstimado = v.estimado;
         p.lat = v.origenLat;
         p.lng = v.origenLng;
-        p.mensaje = recortar("Taxi de " + origen + (v.origenReferencia == null ? "" : " (" + v.origenReferencia + ")")
+        p.mensaje = recortar((programado == null ? "" : "Programado para " + cuando(programado) + " · ") + "Taxi de " + origen + (v.origenReferencia == null ? "" : " (" + v.origenReferencia + ")")
                 + " a " + destino + (v.destinoReferencia == null ? "" : " (" + v.destinoReferencia + ")")
                 + " · " + v.pasajeros + (v.pasajeros == 1 ? " pasajero" : " pasajeros")
                 + (v.notas == null ? "" : " · " + v.notas), 4000);
@@ -203,7 +237,8 @@ public class Viajes {
         v.pedido = p;
         v.creado = p.creado;
         v.persist();
-        Bitacora.anotar(c, n, ENTIDAD, p.id, "Pidió el viaje " + p.folio, origen + " → " + destino);
+        Bitacora.anotar(c, n, ENTIDAD, p.id, programado == null ? "Pidió el viaje " + p.folio
+                : "Programó el viaje " + p.folio + " para " + cuando(programado), origen + " → " + destino);
         nuevo.fire(new ViajeNuevo(p.id));
         return v;
     }
@@ -233,6 +268,121 @@ public class Viajes {
         return Producto.<Producto>list("categoria.negocio = ?1 and lower(nombre) = ?2", n, zona.toLowerCase()).stream()
                 .filter(t -> t.unidadPrecio == null || !t.unidadPrecio.startsWith("extra"))
                 .map(t -> t.precio).findFirst().orElse(null);
+    }
+
+    /** De 30 min a 7 días y dentro del turno del sitio. */
+    static void validarHora(Negocio n, Instant programado) {
+        Instant ahora = Instant.now();
+        if (programado.isBefore(ahora.plus(ANTICIPACION_MIN))) {
+            throw Errores.de(Status.BAD_REQUEST, "Los viajes programados se piden con al menos 30 minutos de anticipación.");
+        }
+        if (programado.isAfter(ahora.plus(ANTICIPACION_MAX))) {
+            throw Errores.de(Status.BAD_REQUEST, "Se pueden programar viajes hasta con 7 días de anticipación.");
+        }
+        TaxiSitio t = TaxiSitio.de(n);
+        java.time.LocalTime hora = programado.atZone(mx.turamohoy.agenda.Agenda.ZONA).toLocalTime();
+        if (hora.isBefore(t.turnoInicio) || !hora.isBefore(t.turnoFin)) {
+            throw Errores.de(Status.BAD_REQUEST, "El sitio da servicio de " + t.turnoInicio + " a " + t.turnoFin + ". Elige una hora en ese horario.");
+        }
+    }
+
+    // ------------------------------------------------------------------ Programados
+
+    /** La base reserva (o quita) el chofer de un viaje programado. */
+    public void reservar(Viaje v, Usuario chofer, Usuario quien) {
+        if (!Viaje.PROGRAMADO.equals(v.estado)) {
+            throw Errores.de(Status.CONFLICT, "Solo se reserva chofer a los viajes programados.");
+        }
+        Usuario antes = v.chofer;
+        if (chofer != null) {
+            if (!chofer.activo) {
+                throw Errores.de(Status.CONFLICT, chofer.nombre + " no tiene acceso.");
+            }
+            Viaje.<Viaje>list("chofer = ?1 and estado = ?2 and id <> ?3", chofer, Viaje.PROGRAMADO, v.id).stream()
+                    .filter(o -> java.time.Duration.between(o.programadoPara, v.programadoPara).abs().compareTo(SEPARACION_RESERVAS) < 0)
+                    .findFirst().ifPresent(o -> {
+                        throw Errores.de(Status.CONFLICT, chofer.nombre + " ya tiene el viaje " + o.pedido.folio + " a las "
+                                + cuando(o.programadoPara) + ".");
+                    });
+        }
+        if (antes != null && chofer != null && antes.id.equals(chofer.id)) {
+            return;
+        }
+        v.chofer = chofer;
+        v.asignadoPor = chofer == null ? null : quien;
+        v.pedido.actualizado = Instant.now();
+        Bitacora.anotar(quien, v.negocio, ENTIDAD, v.id,
+                chofer == null ? "Quitó el chofer reservado del viaje " + v.pedido.folio
+                        : "Reservó el viaje " + v.pedido.folio + " a " + chofer.nombre,
+                cuando(v.programadoPara) + (antes == null ? "" : " · antes: " + antes.nombre));
+        if (chofer != null) {
+            avisos.fire(new Aviso(chofer.id, null, "🗓️ Viaje programado " + v.pedido.folio,
+                    cuando(v.programadoPara) + " · recoger en " + v.origenColonia, "reserva-" + v.id, "/admin/mi-turno"));
+        }
+        if (antes != null) {
+            avisos.fire(new Aviso(antes.id, null, "Viaje " + v.pedido.folio + " reasignado",
+                    "Ya no tienes el viaje de " + cuando(v.programadoPara) + ".", "reserva-" + v.id, "/admin/mi-turno"));
+        }
+    }
+
+    /** Cada minuto: recordatorio 1 h antes y activación 20 min antes de los viajes programados. */
+    @io.quarkus.scheduler.Scheduled(every = "60s", identity = "taxis-programados",
+            concurrentExecution = io.quarkus.scheduler.Scheduled.ConcurrentExecution.SKIP)
+    void cadaMinuto() {
+        try {
+            procesarProgramados(Instant.now());
+        } catch (RuntimeException e) {
+            org.jboss.logging.Logger.getLogger(Viajes.class).warn("Taxis: no se pudieron procesar los programados", e);
+        }
+    }
+
+    /**
+     * Manda los recordatorios que tocan y activa los viajes cuya hora está a 20 min o menos. También
+     * se llama al consultar los viajes, por si el servidor estuvo dormido.
+     */
+    @jakarta.transaction.Transactional
+    public void procesarProgramados(Instant ahora) {
+        List<Viaje> recordar = Viaje.<Viaje>find("estado = ?1 and recordatorio = false and programadoPara <= ?2",
+                Viaje.PROGRAMADO, ahora.plus(RECORDAR_ANTES)).withLock(LockModeType.PESSIMISTIC_WRITE).list();
+        for (Viaje v : recordar) {
+            v.recordatorio = true;
+            String hora = cuando(v.programadoPara);
+            if (v.pedido.cliente != null) {
+                avisos.fire(new Aviso(null, v.pedido.cliente.id, "⏰ Tu taxi de " + hora,
+                        "Te recogemos en " + v.origenColonia + ". " + v.negocio.nombre + " te avisa cuando vaya en camino.",
+                        "recordatorio-" + v.id, "/" + v.negocio.slug));
+            }
+            if (v.chofer != null) {
+                avisos.fire(new Aviso(v.chofer.id, null, "⏰ Viaje programado " + v.pedido.folio,
+                        hora + " · recoger en " + v.origenColonia, "recordatorio-" + v.id, "/admin/mi-turno"));
+            }
+        }
+        List<Viaje> activar = Viaje.<Viaje>find("estado = ?1 and programadoPara <= ?2", Viaje.PROGRAMADO,
+                ahora.plus(ACTIVAR_ANTES)).withLock(LockModeType.PESSIMISTIC_WRITE).list();
+        for (Viaje v : activar) {
+            Usuario reservado = v.chofer;
+            Usuario quien = v.asignadoPor;
+            v.estado = Viaje.SOLICITADO;
+            v.chofer = null;
+            v.asignadoPor = null;
+            v.pedido.actualizado = ahora;
+            String folio = v.pedido.folio;
+            if (reservado != null) {
+                try {
+                    asignar(v, reservado, quien == null ? reservado : quien, true);
+                    continue;
+                } catch (jakarta.ws.rs.WebApplicationException e) {
+                    Bitacora.delSistema(v.negocio, ENTIDAD, v.id, "Viaje programado " + folio + ": " + reservado.nombre
+                            + " no estaba disponible", "Queda libre para otro chofer");
+                    avisos.fire(new Aviso(reservado.id, null, "Viaje " + folio + " pasó a otro chofer",
+                            "No estabas en servicio o libre a la hora del viaje.", "reserva-" + v.id, "/admin/mi-turno"));
+                }
+            } else {
+                Bitacora.delSistema(v.negocio, ENTIDAD, v.id, "Se activó el viaje programado " + folio,
+                        cuando(v.programadoPara) + " · espera chofer");
+            }
+            nuevo.fire(new ViajeNuevo(v.id));
+        }
     }
 
     // ------------------------------------------------------------------ Tiempo de espera
@@ -280,6 +430,11 @@ public class Viajes {
 
     /** La base asigna (o reasigna) el viaje, o el chofer lo toma ({@code quien} = el chofer). */
     public void asignar(Viaje v, Usuario chofer, Usuario quien) {
+        asignar(v, chofer, quien, false);
+    }
+
+    /** {@code sistema}: lo activa el sistema con el chofer reservado (queda así en el historial). */
+    void asignar(Viaje v, Usuario chofer, Usuario quien, boolean sistema) {
         boolean porBase = !quien.id.equals(chofer.id);
         boolean reasignar = porBase && (Viaje.ASIGNADO.equals(v.estado) || Viaje.LLEGO.equals(v.estado));
         if (!Viaje.SOLICITADO.equals(v.estado) && !reasignar) {
@@ -319,7 +474,10 @@ public class Viajes {
         p.estado = Pedido.ACEPTADO;
         p.actualizado = v.asignado;
         String unidad = "unidad " + v.unidad.numero;
-        Bitacora.anotar(quien, v.negocio, ENTIDAD, v.id, porBase
+        if (sistema) {
+            Bitacora.delSistema(v.negocio, ENTIDAD, v.id, "Viaje programado " + p.folio + " asignado a " + chofer.nombre
+                    + " (reservado)", unidad);
+        } else Bitacora.anotar(quien, v.negocio, ENTIDAD, v.id, porBase
                         ? (anterior == null ? "Asignó el viaje " : "Reasignó el viaje ") + p.folio + " a " + chofer.nombre
                         : chofer.nombre + " tomó el viaje " + p.folio,
                 (anterior == null ? "" : anterior.nombre + " → " + chofer.nombre + " · ") + unidad);
@@ -432,8 +590,15 @@ public class Viajes {
         if (m == null && !MensajeViaje.PASAJERO.equals(quien)) {
             throw Errores.de(Status.BAD_REQUEST, "Escribe el motivo de la cancelación.");
         }
+        Instant ahoraC = Instant.now();
+        if (MensajeViaje.PASAJERO.equals(quien) && v.programadoPara != null
+                && ahoraC.isAfter(v.programadoPara.minus(CANCELAR_SIN_PROBLEMA))) {
+            v.cancelacionTardia = true;
+            m = (m == null ? "" : m + " · ") + "cancelación tardía (menos de 15 min antes)";
+        }
+        Usuario reservado = Viaje.PROGRAMADO.equals(v.estado) ? v.chofer : null;
         v.estado = Viaje.CANCELADO;
-        v.cancelado = Instant.now();
+        v.cancelado = ahoraC;
         v.canceladoPor = quien;
         v.motivoCancelacion = m;
         v.pedido.estado = Pedido.CANCELADO;
@@ -444,8 +609,12 @@ public class Viajes {
         } else {
             Bitacora.anotar(usuario, v.negocio, ENTIDAD, v.id, accion, m);
         }
+        if (reservado != null) {
+            avisos.fire(new Aviso(reservado.id, null, "Viaje programado " + v.pedido.folio + " cancelado",
+                    cuando(v.programadoPara) + (m == null ? "" : " · " + m), "reserva-" + v.id, "/admin/mi-turno"));
+        }
         if (MensajeViaje.PASAJERO.equals(quien)) {
-            if (v.chofer != null) {
+            if (v.chofer != null && reservado == null) {
                 avisos.fire(new Aviso(v.chofer.id, null, "Viaje " + v.pedido.folio + " cancelado",
                         "El pasajero canceló el viaje.", "viaje-" + v.id, "/admin/mi-turno"));
             }

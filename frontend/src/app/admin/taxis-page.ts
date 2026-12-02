@@ -9,7 +9,7 @@ import { SesionService } from './sesion';
 import { Avatar } from '../compartido/avatar';
 import { ChatViaje } from '../catalogo/chat-viaje';
 import { enlaceTelefono } from '../catalogo/contacto';
-import { ESTADOS_VIAJE, ViajeTaxi, minutosDesde } from '../catalogo/viaje';
+import { ESTADOS_VIAJE, ViajeTaxi, cuandoTexto, minutosDesde } from '../catalogo/viaje';
 import { Marca, MapaViaje } from '../mapa/mapa-viaje';
 import { km, minutosEnTaxi } from '../mapa/ubicacion';
 import { esFoto } from '../compartido/avatares';
@@ -114,6 +114,41 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                   <li class="ayuda">No hay viajes en curso.</li>
                 }
               </ul>
+              @if (vs.programados.length) {
+                <h3>Programados</h3>
+                <p class="ayuda">Aparta un chofer con anticipación: 20 minutos antes de la hora se le asigna solo si está en
+                  servicio y libre; si no, el viaje queda libre para otro chofer. Al pasajero y al chofer se les recuerda 1 hora antes.</p>
+                <ul class="lista viajes">
+                  @for (v of vs.programados; track v.id) {
+                    <li class="viaje programado">
+                      <div class="cab">
+                        <span class="chip azul">🗓️ {{ cuando(v.programadoPara!) }}</span>
+                        <strong>{{ v.folio }} · {{ v.pasajero.nombre }}</strong>
+                        @if (v.prueba) { <span class="tag">prueba</span> }
+                        <small><a [href]="telefono(v.pasajero.telefono)">{{ v.pasajero.telefono }}</a></small>
+                      </div>
+                      <p class="ruta-b"><b>{{ v.origen }}</b>@if (v.origenReferencia) { ({{ v.origenReferencia }}) } → <b>{{ v.destino }}</b>
+                        · {{ v.pasajeros }} pas.@if (v.estimado != null) { · aprox. {{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }</p>
+                      <div class="fila">
+                        <select #res [attr.aria-label]="'Chofer apartado para ' + v.folio" [disabled]="ocupado()">
+                          <option value="">Sin chofer apartado</option>
+                          @for (c of choferesActivos(); track c.id) {
+                            <option [value]="c.id" [selected]="c.id === v.chofer?.id">{{ c.nombre }}@if (c.unidadTitular) { · unidad {{ c.unidadTitular }} }</option>
+                          }
+                        </select>
+                        <button type="button" class="btn primario" (click)="reservarViaje(v, res.value)" [disabled]="ocupado()">Apartar</button>
+                        <button type="button" class="btn" (click)="chatDe.set(chatDe() === v.id ? null : v.id)">Mensajes ({{ v.mensajes.length }})</button>
+                        <button type="button" class="btn peligro" (click)="cancelarViaje(v)" [disabled]="ocupado()">Cancelar</button>
+                      </div>
+                      @if (chatDe() === v.id) {
+                        <app-chat-viaje class="chat" [mensajes]="v.mensajes" yo="BASE" [rapidos]="rapidosBase" [ocupado]="ocupado()"
+                                        [nombres]="{ PASAJERO: v.pasajero.nombre, CHOFER: v.chofer?.nombre ?? 'Chofer', BASE: 'Base' }"
+                                        (enviar)="escribirViaje(v, $event)" />
+                      }
+                    </li>
+                  }
+                </ul>
+              }
               @if (vs.deHoy.length) {
                 <h3>Terminados y cancelados hoy</h3>
                 <ul class="lista compacta">
@@ -122,7 +157,8 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                       <span>{{ v.creado | date: 'HH:mm' }} · {{ v.folio }} · {{ v.origen }} → {{ v.destino }}
                         @if (v.chofer) { · {{ v.chofer.nombre }} }
                         @if (v.cobrado != null) { · {{ v.cobrado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }
-                        @if (v.motivoCancelacion) { · {{ v.motivoCancelacion }} }</span></li>
+                        @if (v.motivoCancelacion) { · {{ v.motivoCancelacion }} }
+                        @if (v.cancelacionTardia) { <span class="tag tarde">tardía</span> }</span></li>
                   }
                 </ul>
               }
@@ -404,6 +440,8 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
     .viaje .chat { max-width: 34rem; }
     .compacta li { justify-content: flex-start; padding: .4rem .7rem; font-size: .9rem; }
     .leyenda { display: flex; flex-wrap: wrap; gap: .3rem; margin: .6rem 0 0; }
+    .viajes .viaje.programado { border-left: 5px solid #1864ab; }
+    .tag.tarde { background: #ffe3e3; color: #c92a2a; }
     .viaje-tag { background: #d0ebff; color: #1864ab; }
     h3 { font-size: 1rem; margin: .4rem 0; }
     .tag { font-size: .7rem; padding: .05rem .4rem; border-radius: 999px; background: #fff3bf; margin-left: .35rem; }
@@ -588,6 +626,22 @@ export class TaxisPage {
       },
     });
   }
+  protected readonly cuando = cuandoTexto;
+
+  protected reservarViaje(v: ViajeTaxi, choferId: string): void {
+    this.empezar();
+    this.api.reservarViaje(this.slug(), v.id, choferId ? +choferId : null).subscribe({
+      next: (vs) => {
+        this.alViajes(vs);
+        this.aviso.set(choferId ? `Chofer apartado para el viaje ${v.folio}. Le llega el aviso.` : `Viaje ${v.folio} sin chofer apartado.`);
+      },
+      error: (e) => {
+        this.fallo(e);
+        this.viajes.reload();
+      },
+    });
+  }
+
   protected cancelarViaje(v: ViajeTaxi): void {
     const motivo = prompt(`¿Por qué se cancela el viaje ${v.folio}? El pasajero lo verá.`);
     if (!motivo?.trim()) return;

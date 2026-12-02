@@ -135,7 +135,11 @@ public class TaxiPanelResource {
     }
 
     /** Viajes del sitio: los que están en curso y los que terminaron o se cancelaron hoy. */
-    public record ViajesSitio(List<Viajes.ViajeDto> activos, List<Viajes.ViajeDto> deHoy) {
+    public record ViajesSitio(List<Viajes.ViajeDto> activos, List<Viajes.ViajeDto> programados,
+                              List<Viajes.ViajeDto> deHoy) {
+    }
+
+    public record Reserva(Long choferId) {
     }
 
     public record MovimientoNuevo(
@@ -578,7 +582,9 @@ public class TaxiPanelResource {
     @Path("/viajes")
     @Transactional
     public ViajesSitio viajes(@PathParam("slug") String slug) {
-        return viajesDe(sitio(slug));
+        Negocio n = sitio(slug);
+        viajes.procesarProgramados(Instant.now());
+        return viajesDe(n);
     }
 
     private static ViajesSitio viajesDe(Negocio n) {
@@ -587,7 +593,9 @@ public class TaxiPanelResource {
         Instant inicio = hoy().atStartOfDay(Agenda.ZONA).toInstant();
         List<Viajes.ViajeDto> deHoy = Viaje.<Viaje>list("negocio = ?1 and estado not in ?2 and creado >= ?3 order by creado desc",
                 n, Viaje.ACTIVOS, inicio).stream().map(v -> Viajes.dto(v, false)).toList();
-        return new ViajesSitio(activos, deHoy);
+        List<Viajes.ViajeDto> programados = Viaje.<Viaje>list("negocio = ?1 and estado = ?2 order by programadoPara",
+                n, Viaje.PROGRAMADO).stream().map(v -> Viajes.dto(v, false)).toList();
+        return new ViajesSitio(activos, programados, deHoy);
     }
 
     /** La base asigna (o reasigna) el viaje a un chofer en servicio. */
@@ -601,6 +609,16 @@ public class TaxiPanelResource {
             throw Errores.de(Status.BAD_REQUEST, "Elige el chofer.");
         }
         viajes.asignar(v, chofer(n, a.choferId()), sesion.usuario());
+        return viajesDe(n);
+    }
+
+    /** Reserva (o quita, con choferId null) el chofer de un viaje programado. */
+    @PUT
+    @Path("/viajes/{id}/reserva")
+    @Transactional
+    public ViajesSitio reservar(@PathParam("slug") String slug, @PathParam("id") Long id, @NotNull Reserva r) {
+        Negocio n = sitio(slug);
+        viajes.reservar(delSitio(n, id), r.choferId() == null ? null : chofer(n, r.choferId()), sesion.usuario());
         return viajesDe(n);
     }
 

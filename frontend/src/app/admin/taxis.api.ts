@@ -42,7 +42,7 @@ export interface FilaLista {
   enViaje: string | null;
 }
 
-export interface ViajesSitio { activos: ViajeTaxi[]; deHoy: ViajeTaxi[] }
+export interface ViajesSitio { activos: ViajeTaxi[]; programados: ViajeTaxi[]; deHoy: ViajeTaxi[] }
 
 /** Un taxi en el mapa de la base; {@code vigente}: ubicación de los últimos 3 min. */
 export interface TaxiMapa {
@@ -59,7 +59,7 @@ export interface TaxiMapa {
 
 /** Lo que manda el celular del chofer. */
 export interface MiUbicacion { lat: number; lng: number; precision: number | null; rumbo: number | null; velocidad: number | null }
-export interface MisViajes { enCurso: ViajeTaxi | null; disponibles: ViajeTaxi[]; puedeTomar: boolean }
+export interface MisViajes { enCurso: ViajeTaxi | null; disponibles: ViajeTaxi[]; puedeTomar: boolean; programados: ViajeTaxi[] }
 
 export interface UnidadTaxi {
   id: number;
@@ -209,6 +209,10 @@ export class TaxisApi {
   }
   asignarViaje(slug: string, id: number, choferId: number): Observable<ViajesSitio> {
     return this.http.put<ViajesSitio>(this.url(slug, `/viajes/${id}/chofer`), { choferId });
+  }
+  /** Reserva (o quita con null) el chofer de un viaje programado. */
+  reservarViaje(slug: string, id: number, choferId: number | null): Observable<ViajesSitio> {
+    return this.http.put<ViajesSitio>(this.url(slug, `/viajes/${id}/reserva`), { choferId });
   }
   cancelarViaje(slug: string, id: number, motivo: string): Observable<ViajesSitio> {
     return this.http.post<ViajesSitio>(this.url(slug, `/viajes/${id}/cancelar`), { motivo });
