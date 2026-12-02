@@ -86,6 +86,11 @@ public class Bitacora extends PanacheEntityBase {
         nuevo("SISTEMA", null, "Sistema", null, entidad, entidadId, accion, detalle);
     }
 
+    /** Algo que hizo el sistema solo en un negocio (p. ej. activar un viaje programado). */
+    public static void delSistema(Negocio negocio, String entidad, Long entidadId, String accion, String detalle) {
+        nuevo("SISTEMA", null, "Sistema", negocio, entidad, entidadId, accion, detalle);
+    }
+
     private static void nuevo(String tipo, Long actorId, String nombre, Negocio negocio, String entidad,
                               Long entidadId, String accion, String detalle) {
         Bitacora b = new Bitacora();

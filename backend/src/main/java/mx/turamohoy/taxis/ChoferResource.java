@@ -116,7 +116,8 @@ public class ChoferResource {
     // ------------------------------------------------------------------ Viajes
 
     /** Mi viaje en curso y, si estoy en servicio y libre, los viajes que esperan chofer. */
-    public record MisViajes(Viajes.ViajeDto enCurso, List<Viajes.ViajeDto> disponibles, boolean puedeTomar) {
+    public record MisViajes(Viajes.ViajeDto enCurso, List<Viajes.ViajeDto> disponibles, boolean puedeTomar,
+                            List<Viajes.ViajeDto> programados) {
     }
 
     public record Avance(@NotNull String estado, java.math.BigDecimal cobrado) {
@@ -129,6 +130,7 @@ public class ChoferResource {
     @Path("/viajes")
     @Transactional
     public MisViajes viajes() {
+        viajes.procesarProgramados(Instant.now());
         return misViajes(sesion.usuario());
     }
 
@@ -202,7 +204,9 @@ public class ChoferResource {
                 ? Viaje.<Viaje>list("negocio = ?1 and estado = ?2 order by creado", u.negocio, Viaje.SOLICITADO)
                         .stream().map(v -> Viajes.dto(v, false)).toList()
                 : List.of();
-        return new MisViajes(enCurso == null ? null : Viajes.dto(enCurso, false), disponibles, puede);
+        List<Viajes.ViajeDto> programados = Viaje.<Viaje>list("chofer = ?1 and estado = ?2 order by programadoPara",
+                u, Viaje.PROGRAMADO).stream().map(v -> Viajes.dto(v, false)).toList();
+        return new MisViajes(enCurso == null ? null : Viajes.dto(enCurso, false), disponibles, puede, programados);
     }
 
     private static ChoferDia delDia(Usuario u) {
