@@ -174,7 +174,7 @@ import { mensajeTaxi } from './taxi';
     .precio { margin: 0; padding: .55rem .75rem; border-radius: .6rem; background: color-mix(in srgb, var(--sitio) 12%, #fff); }
     .falta { margin: 0; color: #c92a2a; }
     .acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .btn-wa, .btn-tel { flex: 1 1 10rem; text-align: center; font: inherit; font-weight: 700; padding: .75rem 1rem; border-radius: 999px; cursor: pointer; text-decoration: none; }
+    .btn-wa, .btn-tel, .btn-app { flex: 1 1 10rem; text-align: center; font: inherit; font-weight: 700; padding: .75rem 1rem; border-radius: 999px; cursor: pointer; text-decoration: none; }
     .btn-wa { border: 0; background: #25d366; color: #fff; }
     .btn-wa.sec { background: transparent; color: #128c4a; border: 2px solid #25d366; }
     .btn-app { flex: 2 1 12rem; border: 0; background: var(--sitio); color: #fff; font-size: 1.05rem; }
