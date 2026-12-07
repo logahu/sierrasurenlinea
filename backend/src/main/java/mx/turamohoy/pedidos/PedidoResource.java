@@ -262,7 +262,7 @@ public class PedidoResource {
         Ubicacion punto = Ubicacion.de(req.lat(), req.lng());
         PedidoRegistrado r = QuarkusTransaction.requiringNew().call(() -> {
             Negocio n = Negocio.visiblePorSlug(req.negocio(), s.probador())
-                    .filter(x -> x.modoPedido() != null)
+                    .filter(x -> ModoPedido.conCarrito(x.modoPedido()))
                     .orElseThrow(() -> Errores.de(Status.BAD_REQUEST, "Ese negocio no recibe pedidos con carrito."));
             String modo = n.modoPedido();
             if (n.soloMayoresEdad && !req.mayorDeEdad()) {

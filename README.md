@@ -11,6 +11,7 @@ Cada negocio tiene su página, su color, su catálogo y su WhatsApp:
 | Vinatería | `/vinateria` | Venta, solo mayores de 18 |
 | Autos de la Sierra (nombre provisional) | `/autos` | Venta de autos usados y reparados, con galería de fotos |
 | Encarguitos | `/encarguitos` | Servicio: mandados y viajes en moto con formulario ("lista del mandado") y tarifas por zona |
+| Super Tapicería | `/super-tapiceria` | Cotización: trabajos con fotos de antes y después; el cliente pide precio por WhatsApp mandando fotos (`modo_pedido = COTIZA`, sin carrito) |
 
 ```
 turamohoy/

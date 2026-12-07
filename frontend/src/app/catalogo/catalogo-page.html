@@ -55,6 +55,10 @@
     <!-- Negocios de servicio (Encarguitos): formulario en lugar de catálogo; sus productos son tarifas. -->
     <app-encargo-form [negocio]="n!" [tarifas]="productos.value() ?? []" />
   } @else {
+  @if (n && cotiza()) {
+    <!-- Cotización (tapicería): sin carrito; el cliente manda fotos por WhatsApp. -->
+    <app-cotizar-whatsapp [negocio]="n" />
+  }
   @if (n && n.categorias.length > 1) {
     <nav class="chips" aria-label="Categorías">
       <a class="chip" [routerLink]="['/', n.slug]" [class.active]="!categoria()">Todo</a>
@@ -77,7 +81,7 @@
   } @else {
     @let lista = productos.value() ?? [];
     @if (lista.length === 0) {
-      <p class="estado">Por ahora no hay productos en esta categoría.</p>
+      <p class="estado">Por ahora no hay {{ cotiza() ? 'trabajos' : 'productos' }} en esta categoría.</p>
     } @else {
       <ul class="grid">
         @for (p of lista; track p.id) {
@@ -85,7 +89,7 @@
             <a class="card" [routerLink]="['/', p.negocioSlug, 'producto', p.id]">
               <div class="img">
                 <img [src]="p.imagenUrl" [alt]="p.nombre" loading="lazy" width="400" height="400" />
-                @if (p.destacado) { <span class="badge">{{ p.negocioSlug === 'autos' ? 'Recomendado' : 'Favorito' }}</span> }
+                @if (p.destacado) { <span class="badge">{{ p.negocioSlug === 'autos' ? 'Recomendado' : cotiza() ? 'Destacado' : 'Favorito' }}</span> }
               </div>
               <div class="body">
                 <span class="cat">{{ p.categoriaNombre }}</span>
@@ -93,7 +97,7 @@
                 @if (p.caracteristicas.length) {
                   <span class="dato">{{ p.caracteristicas.slice(0, p.negocioSlug === 'autos' ? 2 : 1).join(' · ') }}</span>
                 }
-                <span class="precio">{{ precio(p) }}</span>
+                <span class="precio">{{ cotiza() ? precioCotizacion(p) : precio(p) }}</span>
               </div>
             </a>
             @if (modo() && modo() !== 'CITA') {

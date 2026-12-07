@@ -11,8 +11,18 @@ public final class ModoPedido {
     public static final String RENTA = "RENTA";
     /** Cita: el cliente pide ver el producto en persona (autos). */
     public static final String CITA = "CITA";
+    /**
+     * Cotización: sin carrito. El negocio muestra sus trabajos (galería de fotos) y el cliente
+     * pide precio por WhatsApp mandando fotos de lo que quiere arreglar (tapicería).
+     */
+    public static final String COTIZA = "COTIZA";
 
-    public static final Set<String> TODOS = Set.of(COMPRA, RENTA, CITA);
+    public static final Set<String> TODOS = Set.of(COMPRA, RENTA, CITA, COTIZA);
+
+    /** Modos que reciben pedidos con carrito en el sitio (todos menos la cotización). */
+    public static boolean conCarrito(String modo) {
+        return modo != null && !COTIZA.equals(modo);
+    }
 
     private ModoPedido() {
     }

@@ -4,7 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, of } from 'rxjs';
-import { precioConUnidad } from '../catalogo/contacto';
+import { precioConUnidad, precioCotizacion } from '../catalogo/contacto';
 import { ProductoAdmin, ProductoEdicion } from './admin.model';
 import { AdminApi } from './admin.api';
 import { mensajeDeError } from './autorizacion';
@@ -144,7 +144,7 @@ export class ProductoForm {
     stream: ({ params }) =>
       params.id === 'nuevo' ? of(undefined) : this.api.producto(params.slug, Number(params.id)),
   });
-  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value())));
+  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value()), this.negocio.value()?.modoPedido === 'COTIZA'));
 
   protected readonly form = inject(FormBuilder).group({
     nombre: ['', [Validators.required, Validators.maxLength(120)]],
@@ -181,7 +181,10 @@ export class ProductoForm {
     const v = this.valores();
     return v.precio === null || v.precio === undefined || `${v.precio}` === ''
       ? '$—'
-      : precioConUnidad({ precio: Number(v.precio), unidadPrecio: v.unidadPrecio?.trim() || null });
+      : (this.negocio.value()?.modoPedido === 'COTIZA' ? precioCotizacion : precioConUnidad)({
+          precio: Number(v.precio),
+          unidadPrecio: v.unidadPrecio?.trim() || null,
+        });
   });
 
   constructor() {

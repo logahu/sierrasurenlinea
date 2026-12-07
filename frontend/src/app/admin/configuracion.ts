@@ -20,7 +20,7 @@ export interface PasoConfiguracion {
  * descripción) no cuenta: solo lo que el cliente nota si falta.
  */
 export function pasosDe(n: NegocioAdmin): PasoConfiguracion[] {
-  const textos = textosCatalogo(n.tipo, esTaxi(n));
+  const textos = textosCatalogo(n.tipo, esTaxi(n), n.modoPedido === 'COTIZA');
   const color = colorSeVe(n.colorPrimario);
   const pasos: PasoConfiguracion[] = [
     {

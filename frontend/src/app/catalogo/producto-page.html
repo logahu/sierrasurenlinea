@@ -37,7 +37,7 @@
         {{ p.categoriaNombre }}
       </a>
       <h1>{{ p.nombre }}</h1>
-      <p class="precio">{{ precio(p) }}</p>
+      <p class="precio">{{ cotiza() ? precioCotizacion(p) : precio(p) }}</p>
       @if (p.descripcion) { <p class="desc">{{ p.descripcion }}</p> }
 
       @if (p.caracteristicas.length) {
@@ -67,6 +67,11 @@
             <a [routerLink]="['/', p.negocioSlug, 'pedido']">{{ textos()?.ver }}</a>
           </p>
         }
+      }
+
+      @if (cotiza() && negocio.value(); as n) {
+        <!-- Cotización (tapicería): el cliente manda fotos de lo suyo por WhatsApp. -->
+        <app-cotizar-whatsapp [negocio]="n" [producto]="p" />
       }
 
       <div class="acciones">

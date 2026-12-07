@@ -79,6 +79,7 @@ export function tipoDe(n: Pick<Negocio, 'tipo' | 'modoPedido'> & { giro?: Negoci
   if (n.giro?.slug === 'tianguis') return 'Compra-venta y servicios';
   if (n.giro?.slug === 'transporte') return 'Taxis';
   if (n.tipo === 'SERVICIO') return 'Servicio';
+  if (n.modoPedido === 'COTIZA') return 'Cotización';
   if (n.modoPedido === 'CITA') return 'Citas';
   if (n.modoPedido === 'RENTA' || n.tipo === 'RENTA') return 'Renta';
   return 'Venta';

@@ -1,0 +1,114 @@
+// Super Tapicería (tapicería automotriz, de motos y de muebles)
+// Idea: su logo, el sello de costura. Turquesa con hilo dorado, crema de vinil y la
+// costura punteada como firma: en el encabezado, en las fichas y alrededor de las fotos.
+
+$turquesa: #0a7482;
+$turquesa-oscuro: #075a65;
+$dorado: #e8c468;
+$dorado-texto: #8a6514;
+$crema: #f6f1e7;
+$tinta: #17282b;
+
+// Línea de costura: puntadas cortas de hilo.
+@mixin costura($color: $dorado, $grosor: 2px) {
+  border: $grosor dashed $color;
+}
+
+@mixin tokens {
+  --t-fondo: #{$crema};
+  --t-superficie: #ffffff;
+  --t-tinta: #{$tinta};
+  --t-tinta-suave: #50605f;
+  --t-linea: #e2d9c6;
+  --t-acento-texto: #{$turquesa};
+  --t-sobre-acento: #fff;
+  --t-img-fondo: #efe8da;
+  --t-caja: #ffffff;
+  --t-fuente-titulo: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --t-fuente-texto: 'Barlow', system-ui, sans-serif;
+  --t-peso-titulo: 700;
+  --t-radio-card: .9rem;
+  --t-radio-chip: 999px;
+  --t-radio-contacto: .9rem;
+  --t-borde-card: 1px solid var(--t-linea);
+  --t-sombra-card: 0 1px 2px rgba(23, 40, 43, .06);
+  --acento: #{$turquesa} !important;
+}
+
+@mixin catalogo {
+  @include tokens;
+
+  .encabezado {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-top: 1rem;
+    padding: 1.5rem 1.25rem 2rem;
+    border-radius: 1.25rem;
+    background: $turquesa;
+    color: #fff;
+    // Costura dorada por dentro del encabezado, como el sello.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: .55rem;
+      border-radius: .9rem;
+      @include costura(rgba($dorado, .85));
+      pointer-events: none;
+    }
+    .volver { order: -1; align-self: flex-start; color: #d4ecee; z-index: 1; &:hover { color: $dorado; } }
+    h1 {
+      text-transform: uppercase;
+      font-size: clamp(2.6rem, 9vw, 4.4rem);
+      line-height: .95;
+      letter-spacing: .02em;
+      color: #fff;
+      margin-inline: auto;
+    }
+    .eslogan { color: $dorado; text-transform: uppercase; letter-spacing: .08em; font-size: .95rem; margin-inline: auto; }
+    .lead { color: #e3f1f2; margin-inline: auto; max-width: 36rem; }
+    .como-pedir { color: $dorado; position: relative; }
+    .franja-ubicacion { color: #fff; background: rgba(255, 255, 255, .12); justify-content: center; a { color: $dorado; margin-left: 0; } }
+  }
+  // El sello «ST» corona el encabezado.
+  .adorno {
+    display: block;
+    position: relative;
+    width: 7.5rem;
+    aspect-ratio: 1;
+    margin: 0 auto .5rem;
+    background: url('/img/super-tapiceria/logo.webp') center / contain no-repeat;
+  }
+
+  .chips { justify-content: safe center; }
+  .chip {
+    background: #fff;
+    border: 1px solid var(--t-linea);
+    font-weight: 600;
+    &.active { background: $turquesa; border-color: $turquesa; color: #fff; }
+  }
+  .section-title { text-align: center; text-transform: uppercase; letter-spacing: .04em; }
+
+  .card {
+    overflow: hidden;
+    .img { aspect-ratio: 1; }
+    .cat { color: $dorado-texto; text-transform: uppercase; letter-spacing: .06em; font-size: .72rem; font-weight: 700; }
+    h3 { font-size: 1.3rem; text-transform: uppercase; line-height: 1.05; }
+    .precio { color: $turquesa; font-weight: 600; padding-right: 0; }
+    &:hover .img { outline: 2px dashed $dorado; outline-offset: -.5rem; }
+  }
+  .badge { background: $dorado; color: $tinta; border-radius: 999px; text-transform: uppercase; font-weight: 700; letter-spacing: .05em; font-size: .7rem; }
+}
+
+@mixin producto {
+  @include tokens;
+  .foto { border-radius: .9rem; overflow: hidden; border: 1px solid var(--t-linea); }
+  .info {
+    .cat { color: $dorado-texto; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+    h1 { text-transform: uppercase; font-size: clamp(2.2rem, 6vw, 3.2rem); line-height: .98; }
+    .precio { color: $turquesa; font-weight: 600; }
+  }
+  .caracteristicas { border: 0; background: #fff; border-radius: .9rem; outline: 2px dashed rgba($dorado, .9); outline-offset: -.4rem; }
+  .miniaturas button[aria-current='true'] { outline-color: $turquesa; }
+}

@@ -3,6 +3,8 @@ export type TipoNegocio = 'VENTA' | 'RENTA' | 'SERVICIO';
 export type EstadoNegocio = 'PUBLICO' | 'PRUEBAS' | 'OCULTO';
 /** COMPRA: domicilio o recoger · RENTA: fecha del evento · CITA: ver el producto en persona. */
 export type ModoPedido = 'COMPRA' | 'RENTA' | 'CITA';
+/** Cómo se pide en un negocio: con carrito (ModoPedido) o COTIZA (trabajos con fotos y precio por WhatsApp). */
+export type ModoNegocio = ModoPedido | 'COTIZA';
 
 /** Giro de un negocio = una calle de la portada (Flores y regalos, Belleza…). */
 export interface GiroResumen {
@@ -75,7 +77,7 @@ export interface Negocio {
   /** PUBLICO; o PRUEBAS si quien lo ve es un probador (el público no lo recibe). */
   estado?: EstadoNegocio;
   /** Cómo se piden sus productos en línea; null en servicios (Encarguitos). */
-  modoPedido?: ModoPedido | null;
+  modoPedido?: ModoNegocio | null;
   /** Solo servicios: cuánto adelanta el repartidor, en MXN. */
   topeAdelanto?: number | null;
   /** Su giro en la portada. */

@@ -9,7 +9,16 @@ export interface TextosCatalogo {
   ayudaUnidad: string;
 }
 
-export function textosCatalogo(tipo: TipoNegocio | undefined, taxi = false): TextosCatalogo {
+export function textosCatalogo(tipo: TipoNegocio | undefined, taxi = false, cotiza = false): TextosCatalogo {
+  if (cotiza) {
+    // Tapicería: el catálogo son trabajos con fotos de antes y después; el precio se cotiza.
+    return {
+      plural: 'Trabajos',
+      singular: 'trabajo',
+      unidades: [],
+      ayudaUnidad: 'Deja el precio en 0 para que diga «Precio a cotizar». Si pones un precio, se muestra como «Desde $…».',
+    };
+  }
   if (taxi) {
     return {
       plural: 'Tarifas',
@@ -56,4 +65,5 @@ export function renglones(texto: string): string[] {
 export const PLANTILLAS_CARACTERISTICAS: Record<string, string[]> = {
   autos: ['Año: ', 'Kilometraje:  km', 'Transmisión: ', 'Combustible: ', 'Motor: ', 'Color: ', 'Reparaciones: '],
   'estudio-melgarejo': ['Duración: 1 hora', 'Incluye: ', 'Incluye: '],
+  'super-tapiceria': ['Antes y después en las fotos'],
 };

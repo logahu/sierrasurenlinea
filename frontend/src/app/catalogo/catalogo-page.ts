@@ -11,18 +11,19 @@ import { EncargoForm } from './encargo-form';
 import { BarraCarrito } from './barra-carrito';
 import { CarritoService, modoDe, textosDe } from './carrito';
 import { Producto } from './catalogo.model';
-import { precioConUnidad } from './contacto';
+import { esCotizacion, precioCotizacion, precioConUnidad } from './contacto';
 import { direccionCorta, horarioCorto } from './ubicacion-negocio';
 import { acentoLegible } from '../color';
 import { AvisoLealtad } from '../lealtad/aviso-lealtad';
 import { PedirTaxi } from './pedir-taxi';
 import { esTaxi } from './taxi';
+import { CotizarWhatsapp } from './cotizar-whatsapp';
 
 /** Catálogo de un negocio: /turamohoy, /inflables?categoria=brincolines, etc. */
 @Component({
   selector: 'app-catalogo-page',
   providers: [DatosEstructurados],
-  imports: [RouterLink, ContactoNegocio, EncargoForm, BarraCarrito, AvisoLealtad, PedirTaxi],
+  imports: [RouterLink, ContactoNegocio, EncargoForm, BarraCarrito, AvisoLealtad, PedirTaxi, CotizarWhatsapp],
   templateUrl: './catalogo-page.html',
   styleUrl: './catalogo-page.scss',
   host: {
@@ -74,11 +75,14 @@ export class CatalogoPage {
 
   readonly titulo = computed(() => {
     const slug = this.categoria();
-    if (!slug) return 'Todo el catálogo';
+    if (!slug) return this.cotiza() ? 'Nuestros trabajos' : 'Todo el catálogo';
     return this.negocio.value()?.categorias.find((c) => c.slug === slug)?.nombre ?? 'Catálogo';
   });
 
   protected readonly precio = precioConUnidad;
+  protected readonly precioCotizacion = precioCotizacion;
+  /** Negocio de cotización (tapicería): trabajos con fotos y precio por WhatsApp, sin carrito. */
+  protected readonly cotiza = computed(() => esCotizacion(this.negocio.value()));
 
   // --- Carrito ---------------------------------------------------------------------
   private readonly carrito = inject(CarritoService);

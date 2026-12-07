@@ -27,7 +27,7 @@ export function seccionesDe(
   n: (Pick<NegocioAdmin, 'tipo' | 'modoPedido'> & { giro?: string | null }) | undefined,
 ): { titulo: string | null; enlaces: Enlace[] }[] {
   const taxi = esTaxi(n);
-  const textos = textosCatalogo(n?.tipo, taxi);
+  const textos = textosCatalogo(n?.tipo, taxi, n?.modoPedido === 'COTIZA');
   // Mandados (Encarguitos); los sitios de taxis también son servicio, pero sin lista del mandado ni comida.
   const servicio = n?.tipo === 'SERVICIO' && !taxi;
   const grupos: { titulo: string | null; enlaces: Enlace[] }[] = [
