@@ -8,13 +8,14 @@ import { ModoPedido, Producto } from './catalogo.model';
 import { CatalogoService } from './catalogo.service';
 import { soloEnWeb } from '../modo-app';
 import { ContactoNegocio } from './contacto-negocio';
-import { enlaceTelefono, enlaceWhatsapp, mensajeProducto, precioConUnidad } from './contacto';
+import { enlaceTelefono, enlaceWhatsapp, esCotizacion, mensajeProducto, precioConUnidad, precioCotizacion } from './contacto';
+import { CotizarWhatsapp } from './cotizar-whatsapp';
 import { acentoLegible } from '../color';
 
 /** Detalle de un producto: /turamohoy/producto/5 */
 @Component({
   selector: 'app-producto-page',
-  imports: [RouterLink, ContactoNegocio, BarraCarrito],
+  imports: [RouterLink, ContactoNegocio, BarraCarrito, CotizarWhatsapp],
   templateUrl: './producto-page.html',
   styleUrl: './producto-page.scss',
   host: {
@@ -50,7 +51,8 @@ export class ProductoPage {
   readonly whatsapp = computed(() => {
     const p = this.producto.value();
     const n = this.negocio.value();
-    return p && n && n.slug === p.negocioSlug ? enlaceWhatsapp(n.whatsapp, mensajeProducto(n, p)) : null;
+    // En cotización el botón de WhatsApp va en «Cotiza un trabajo así».
+    return p && n && n.slug === p.negocioSlug && !esCotizacion(n) ? enlaceWhatsapp(n.whatsapp, mensajeProducto(n, p)) : null;
   });
 
   readonly telefono = computed(() => {
@@ -59,6 +61,13 @@ export class ProductoPage {
   });
 
   protected readonly precio = precioConUnidad;
+  protected readonly precioCotizacion = precioCotizacion;
+  /** Negocio de cotización (tapicería): sin carrito, se pide precio por WhatsApp con fotos. */
+  protected readonly cotiza = computed(() => {
+    const p = this.producto.value();
+    const n = this.negocio.value();
+    return !!p && !!n && n.slug === p.negocioSlug && esCotizacion(n);
+  });
 
   // --- Carrito ---------------------------------------------------------------------
   private readonly carrito = inject(CarritoService);

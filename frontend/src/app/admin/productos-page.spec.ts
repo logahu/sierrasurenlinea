@@ -21,4 +21,10 @@ describe('catálogo en el panel', () => {
     expect(textosCatalogo('RENTA').unidades).toContain('por día');
     expect(textosCatalogo('VENTA').unidades).toEqual([]);
   });
+
+  it('en tapicería (cotización) el catálogo se llama trabajos y el precio 0 se cotiza', () => {
+    const t = textosCatalogo('VENTA', false, true);
+    expect(t.plural).toBe('Trabajos');
+    expect(t.ayudaUnidad).toContain('Precio a cotizar');
+  });
 });

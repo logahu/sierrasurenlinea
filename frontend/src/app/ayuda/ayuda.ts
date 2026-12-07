@@ -136,6 +136,9 @@ const CONSEJOS: Record<string, string[]> = {
     'Cada paquete dura una hora. Atendemos de lunes a sábado de 10:00 a 19:00; los domingos está cerrado.',
     'Si buscas un corte o peinado en particular, escríbelo en "Notas" o trae una foto de referencia.',
   ],
+  'super-tapiceria': [
+    'Atendemos de lunes a sábado de 8:00 a 19:00. Para muebles grandes pregunta si pasamos por ellos.',
+  ],
   autos: [
     'Revisa las fotos y características de cada vehículo antes de agendar.',
     'Puedes agregar varios vehículos a la misma visita para verlos el mismo día.',
@@ -189,6 +192,22 @@ export function guiaDe(
       consejos: [
         'La tarifa de cada zona aparece en la página de Encarguitos; el total de la compra se paga aparte al recibir.',
         'Tus datos y tu dirección habitual se llenan solos si iniciaste sesión.',
+        ...base.consejos,
+      ],
+    };
+  }
+  if (n.modoPedido === 'COTIZA') {
+    return {
+      ...base,
+      resumen: 'Mira los trabajos con fotos de antes y después, y pide tu cotización por WhatsApp.',
+      pasos: [
+        { titulo: 'Mira los trabajos', detalle: 'Usa las categorías y abre cada trabajo para ver las fotos de cómo llegó y cómo quedó.' },
+        { titulo: 'Toca "Cotizar por WhatsApp"', detalle: 'Se abre WhatsApp con el mensaje ya escrito; si vienes de un trabajo, el mensaje lo menciona.' },
+        { titulo: 'Manda fotos', detalle: 'En el chat manda fotos de tu asiento, volante o mueble: de frente, de lado y de cerca donde esté dañado.' },
+        { titulo: 'Recibe tu precio', detalle: 'El negocio te contesta con el costo, el material y cuándo puedes llevarlo.' },
+      ],
+      consejos: [
+        'Si quieres otro color o material, dilo en el mensaje o manda una foto de referencia.',
         ...base.consejos,
       ],
     };

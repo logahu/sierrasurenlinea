@@ -5,6 +5,7 @@
 @use './temas/encarguitos' as encarguitos;
 @use './temas/autos' as autos;
 @use './temas/estudio-melgarejo' as estudio;
+@use './temas/super-tapiceria' as tapiceria;
 
 // Catálogo de un negocio. Todo lo visual sale de tokens --t-*; cada negocio los
 // redefine (y ajusta piezas concretas) en src/temas/. Estos son los valores base,
@@ -235,6 +236,7 @@ h1, h2, h3 { font-family: var(--t-fuente-titulo); font-weight: var(--t-peso-titu
 :host([data-tema='encarguitos']) { @include encarguitos.catalogo; }
 :host([data-tema='autos']) { @include autos.catalogo; }
 :host([data-tema='estudio-melgarejo']) { @include estudio.catalogo; }
+:host([data-tema='super-tapiceria']) { @include tapiceria.catalogo; }
 
 .franja-ubicacion {
   position: relative;

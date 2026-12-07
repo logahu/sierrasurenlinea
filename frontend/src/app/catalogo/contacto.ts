@@ -29,9 +29,29 @@ export function mensajeProducto(negocio: Pick<Negocio, 'tipo'>, p: Producto): st
     : `Hola, me interesa "${p.nombre}" (${precio}) que vi en Sierra Sur en Línea. ¿Está disponible?`;
 }
 
-/** Mensaje para el botón general del negocio. */
-export function mensajeNegocio(negocio: Pick<Negocio, 'nombre'>): string {
+/** Mensaje para el botón general del negocio (en los de cotización, ya pide precio). */
+export function mensajeNegocio(negocio: Pick<Negocio, 'nombre'> & Partial<Pick<Negocio, 'modoPedido'>>): string {
+  if (esCotizacion(negocio)) return mensajeCotizacion(negocio);
   return `Hola, vi ${negocio.nombre} en Sierra Sur en Línea y quiero más información.`;
+}
+
+/** Negocios que no venden con carrito: muestran sus trabajos y cotizan por WhatsApp (tapicería). */
+export function esCotizacion(n: Partial<Pick<Negocio, 'modoPedido'>> | null | undefined): boolean {
+  return n?.modoPedido === 'COTIZA';
+}
+
+/** Precio de un trabajo en un negocio de cotización: 0 = «Precio a cotizar»; si no, «Desde $X». */
+export function precioCotizacion(p: Pick<Producto, 'precio' | 'unidadPrecio'>): string {
+  return p.precio > 0 ? `Desde ${precioConUnidad(p)}` : 'Precio a cotizar';
+}
+
+/**
+ * Mensaje para pedir cotización por WhatsApp. Las fotos no viajan en el enlace: el mensaje
+ * le recuerda al cliente mandarlas en el chat.
+ */
+export function mensajeCotizacion(negocio: Pick<Negocio, 'nombre'>, p?: Pick<Producto, 'nombre'> | null): string {
+  const que = p ? ` un trabajo como «${p.nombre}»` : ' un trabajo de tapicería';
+  return `Hola ${negocio.nombre}, los vi en Sierra Sur en Línea. Quiero cotizar${que}. Les mando fotos de lo que quiero arreglar.`;
 }
 
 /** Enlace tel: a partir de un teléfono escrito con espacios o guiones. */
