@@ -54,13 +54,18 @@ class SuperTapiceriaTest {
                 .body("lat", notNullValue())
                 .body("lng", notNullValue())
                 .body("googleMapsUrl", containsString("maps.google.com"))
-                .body("categorias.slug", hasItem("muebles"));
+                .body("categorias.slug", hasItem("muebles"))
+                .body("videoPresentacion", equalTo("aMSvIW2byac"))
+                .body("videoInicio", equalTo(21))
+                .body("videoFin", equalTo(31))
+                .body("videosProceso", hasItem("JLoxk6vEe-0"));
     }
 
     @Test
     void susTrabajosTraenFotosDeAntesYDespuesYSeCotizan() {
         como(probador()).when().get("/api/negocios/super-tapiceria/productos").then().statusCode(200)
-                .body("$", hasSize(9))
+                .body("$", hasSize(21))
+                .body("find { it.nombre == 'Cabecera y base de cama' }.caracteristicas", hasItem("Trabajo terminado"))
                 .body("precio", everyItem(equalTo(0f)))
                 .body("find { it.nombre == 'Asiento de camioneta' }.galeria", hasSize(2))
                 .body("find { it.nombre == 'Asiento de camioneta' }.galeria[0]", containsString("antes"));

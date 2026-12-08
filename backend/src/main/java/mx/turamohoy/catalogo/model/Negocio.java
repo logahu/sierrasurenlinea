@@ -107,6 +107,20 @@ public class Negocio extends PanacheEntityBase {
     @Column(name = "google_resenas_url", length = 300)
     public String googleResenasUrl;
 
+    /** Video de presentación en YouTube (solo el id) y el fragmento que se repite en silencio arriba. */
+    @Column(name = "video_presentacion", length = 11)
+    public String videoPresentacion;
+
+    @Column(name = "video_inicio")
+    public Integer videoInicio;
+
+    @Column(name = "video_fin")
+    public Integer videoFin;
+
+    /** Videos de «Así trabajamos»: ids de YouTube separados por «|». */
+    @Column(name = "videos_proceso", length = 100)
+    public String videosProceso;
+
     /** Si es true, el sitio muestra el aviso de venta solo a mayores de 18 años. */
     @Column(name = "solo_mayores_edad", nullable = false)
     public boolean soloMayoresEdad;

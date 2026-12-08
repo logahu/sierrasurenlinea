@@ -78,7 +78,7 @@ export function seccionesDe(
       enlaces: [
         { texto: 'Identidad y apariencia', ruta: ['datos', 'identidad'], seccion: 'identidad' },
         { texto: servicio ? 'Contacto y mandados' : taxi ? 'Contacto y base' : 'Contacto y ubicación', ruta: ['datos', 'contacto'], seccion: 'contacto' },
-        { texto: 'Google', ruta: ['datos', 'google'], seccion: 'google' },
+        { texto: 'Google y videos', ruta: ['datos', 'google'], seccion: 'google' },
       ],
     },
   ];

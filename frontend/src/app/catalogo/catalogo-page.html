@@ -55,9 +55,16 @@
     <!-- Negocios de servicio (Encarguitos): formulario en lugar de catálogo; sus productos son tarifas. -->
     <app-encargo-form [negocio]="n!" [tarifas]="productos.value() ?? []" />
   } @else {
+  @if (n?.videoPresentacion && !categoria()) {
+    <!-- Video de presentación (YouTube): fragmento en silencio y el completo con sonido. -->
+    <app-video-presentacion [id]="n!.videoPresentacion!" [inicio]="n!.videoInicio" [fin]="n!.videoFin" [nombre]="n!.nombre" />
+  }
   @if (n && cotiza()) {
     <!-- Cotización (tapicería): sin carrito; el cliente manda fotos por WhatsApp. -->
     <app-cotizar-whatsapp [negocio]="n" />
+  }
+  @if (n?.videosProceso?.length && !categoria()) {
+    <app-videos-proceso [ids]="n!.videosProceso" />
   }
   @if (n && n.categorias.length > 1) {
     <nav class="chips" aria-label="Categorías">
