@@ -43,6 +43,9 @@
   }
 </header>
 
+<!-- Adorno de temporada (Navidad, Reyes…): cuelga bajo la barra y se va al bajar. No sale en el panel. -->
+@if (!enPanel()) { <app-papel-picado class="adorno-temporada" /> }
+
 @if (ultimoPedido.actual(); as p) {
   @if (!enPanel() && !enCuenta()) {
     <div class="aviso-pedido" role="status">

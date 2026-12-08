@@ -9,6 +9,8 @@ import { precioConUnidad } from './contacto';
 import { ORDENES, OrdenDirectorio, chipsDeGiro, filtrar, filtrosDeUrl, ordenar, urlDeFiltros } from './directorio';
 import { IconoGiro } from './icono-giro';
 import { TarjetaNegocio } from './tarjeta-negocio';
+import { Pinata } from '../temporadas/adornos';
+import { TemporadaService } from '../temporadas/temporada';
 
 /** Espera al escribir antes de buscar. */
 const PAUSA_BUSQUEDA_MS = 200;
@@ -19,13 +21,15 @@ const PAUSA_BUSQUEDA_MS = 200;
  */
 @Component({
   selector: 'app-inicio-page',
-  imports: [RouterLink, AvisoObra, BannerPublicidad, IconoGiro, TarjetaNegocio],
+  imports: [RouterLink, AvisoObra, BannerPublicidad, IconoGiro, TarjetaNegocio, Pinata],
   templateUrl: './inicio-page.html',
   styleUrl: './inicio-page.scss',
 })
 export class InicioPage {
   private readonly api = inject(CatalogoService);
   private readonly router = inject(Router);
+  /** Temporada del año (Navidad, Reyes…): saludo y adorno de la portada. */
+  protected readonly temporada = inject(TemporadaService);
 
   /** Parámetros de la URL. */
   readonly giro = input<string>();

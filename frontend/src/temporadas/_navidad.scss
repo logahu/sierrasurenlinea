@@ -1,0 +1,22 @@
+// Navidad (1 al 25 de diciembre) · calendario en src/app/temporadas/temporada.ts
+// Idea: posada en Miahuatlán, no nieve. Rojo nochebuena, verde pino y dorado de piñata;
+// los adornos (papel picado y piñata) toman estos colores.
+
+@mixin tokens {
+  --rosa: #b3132b;        // rojo nochebuena
+  --rosa-oscuro: #8a0f22;
+  --cempasuchil: #e2a21b; // dorado de piñata
+  --follaje: #1f5c3f;     // verde pino
+  --fondo: #fcf7f0;
+  --fondo-alt: #f5ebdf;
+}
+
+// En modo oscuro se repiten los fondos oscuros: el selector de temporada pesa más que el de :root.
+@mixin tokens-oscuro {
+  --fondo: #1a1412;
+  --fondo-alt: #261d19;
+  --rosa: #ef5a6f;
+  --rosa-oscuro: #f58b9a;
+  --cempasuchil: #f0b43c;
+  --follaje: #5fb58a;
+}

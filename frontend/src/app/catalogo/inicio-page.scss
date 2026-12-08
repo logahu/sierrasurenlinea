@@ -29,8 +29,30 @@ app-aviso-obra {
 .banner { display: block; margin-bottom: clamp(1.25rem, 3vw, 1.75rem); }
 
 .intro {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 1rem;
+  > * { grid-column: 1; }
   h1 { font-size: clamp(1.65rem, 4.2vw, 2.5rem); line-height: 1.08; max-width: 24ch; }
   p { margin: .45rem 0 0; color: var(--tinta-suave); }
+
+  // Saludo de temporada (src/app/temporadas/): una línea con el color de la temporada.
+  .saludo {
+    margin-top: .7rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.05rem;
+    color: var(--rosa-oscuro);
+    max-width: 46ch;
+  }
+
+  // La piñata cuelga junto al título, a la derecha del título.
+  .pinata {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: start;
+    --tam: clamp(4.5rem, 12vw, 7.5rem);
+  }
 }
 
 .conocenos { color: inherit; font-weight: 700; white-space: nowrap; text-underline-offset: .2em; }
