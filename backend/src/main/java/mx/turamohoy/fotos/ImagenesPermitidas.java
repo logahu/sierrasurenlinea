@@ -8,7 +8,7 @@ import mx.turamohoy.catalogo.model.Negocio;
 
 /**
  * Qué imágenes se pueden asignar a un producto o portada: las de ejemplo del sitio
- * ({@code img/...}) o fotos subidas a R2 para ese mismo negocio. Así nadie puede
+ * ({@code img/...}, también en una subcarpeta) o fotos subidas a R2 para ese mismo negocio. Así nadie puede
  * poner una imagen de otro sitio ni la de otro negocio.
  */
 @ApplicationScoped
@@ -22,7 +22,8 @@ public class ImagenesPermitidas {
             return null;
         }
         String u = url.trim();
-        boolean deEjemplo = u.matches("img/[a-z0-9-]+\\.(svg|jpg|jpeg|png|webp)");
+        // Imágenes del sitio: img/foto.webp o en la carpeta del negocio, img/super-tapiceria/foto.webp.
+        boolean deEjemplo = u.matches("img/(?:[a-z0-9-]+/)?[a-z0-9-]+\\.(svg|jpg|jpeg|png|webp)");
         boolean subida = almacen.configurado()
                 && u.matches(java.util.regex.Pattern.quote(almacen.urlPublica() + "/negocios/" + n.slug + "/")
                 + "[0-9a-f-]{36}\\.(webp|jpg)");

@@ -72,6 +72,31 @@ class SuperTapiceriaTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void elPanelGuardaSusDatosAunqueSuPortadaEsteEnSuCarpetaDeImagenes() {
+        // Su portada es img/super-tapiceria/logo.webp: guardar sin cambiarla no debe rechazarse.
+        String dueno = Sesiones.dueno();
+        Map<String, Object> m = new java.util.HashMap<>(como(dueno).when().get("/api/admin/negocios/super-tapiceria")
+                .then().statusCode(200).body("portadaUrl", equalTo("img/super-tapiceria/logo.webp"))
+                .extract().as(Map.class));
+        Object inicio = m.get("videoInicio"), fin = m.get("videoFin");
+        try {
+            m.put("videoInicio", 53);
+            m.put("videoFin", 70);
+            como(dueno).body(m).when().put("/api/admin/negocios/super-tapiceria").then().statusCode(200)
+                    .body("videoInicio", equalTo(53)).body("videoFin", equalTo(70));
+            // Pero no una imagen de fuera ni con «..».
+            Map<String, Object> x = new java.util.HashMap<>(m);
+            x.put("portadaUrl", "img/../secreto.png");
+            como(dueno).body(x).when().put("/api/admin/negocios/super-tapiceria").then().statusCode(400);
+        } finally {
+            m.put("videoInicio", inicio);
+            m.put("videoFin", fin);
+            como(dueno).body(m).when().put("/api/admin/negocios/super-tapiceria").then().statusCode(200);
+        }
+    }
+
+    @Test
     void noRecibePedidosConCarrito() {
         String probador = probador();
         int producto = como(probador).when().get("/api/negocios/super-tapiceria/productos").then()
