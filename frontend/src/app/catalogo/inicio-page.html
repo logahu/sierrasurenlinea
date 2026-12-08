@@ -5,6 +5,10 @@
   <header class="intro">
     <h1 id="titulo-directorio">Los negocios de Miahuatlán, a un mensaje de distancia</h1>
     <p>Busca, elige y pide directo por WhatsApp. <a class="conocenos" routerLink="/conocenos">Conócenos →</a></p>
+    @if (temporada.actual(); as t) {
+      <p class="saludo">{{ t.saludo }}</p>
+      @if (t.slug === 'navidad') { <app-pinata class="pinata" /> }
+    }
   </header>
 
   <form class="buscador" role="search" (submit)="$event.preventDefault()">

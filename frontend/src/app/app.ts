@@ -11,10 +11,12 @@ import { UltimoPedido } from './cuenta/ultimo-pedido';
 import { Avatar } from './compartido/avatar';
 import { VisitasService, esRutaDelPanel, folio, rutaDeUrl } from './visitas';
 import { acentoLegible } from './color';
+import { PapelPicado } from './temporadas/adornos';
+import { TemporadaService } from './temporadas/temporada';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, PapelPicado],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -39,6 +41,8 @@ export class App {
   protected readonly enCuenta = signal(false);
 
   constructor() {
+    // Paleta y adornos de temporada (Navidad, Reyes…) según la fecha; nunca en el panel.
+    const temporada = inject(TemporadaService);
     const visitas = inject(VisitasService);
     inject(Router)
       .events.pipe(
@@ -47,6 +51,7 @@ export class App {
         tap((ruta) => {
           this.folio.set(null);
           this.enPanel.set(esRutaDelPanel(ruta));
+          temporada.mostrar(!esRutaDelPanel(ruta));
           // En Mi cuenta y en la confirmación del pedido ya se ve el seguimiento.
           this.enCuenta.set(ruta === '/cuenta' || ruta.endsWith('/pedido'));
         }),
