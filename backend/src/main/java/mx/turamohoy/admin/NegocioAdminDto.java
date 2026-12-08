@@ -25,6 +25,10 @@ public record NegocioAdminDto(
         java.math.BigDecimal lng,
         String googleMapsUrl,
         String googleResenasUrl,
+        String videoPresentacion,
+        Integer videoInicio,
+        Integer videoFin,
+        java.util.List<String> videosProceso,
         boolean soloMayoresEdad,
         /** true solo si es público (se conserva para compatibilidad). */
         boolean visible,
@@ -48,7 +52,9 @@ public record NegocioAdminDto(
         return new NegocioAdminDto(n.id, n.slug, n.nombre, n.eslogan, n.descripcion, n.tipo,
                 n.colorPrimario, n.portadaUrl, n.whatsapp, n.telefono, n.direccion, n.horario,
                 n.atencionEnLocal, n.colonia, n.referencias, n.lat, n.lng,
-                n.googleMapsUrl, n.googleResenasUrl, n.soloMayoresEdad, n.publico(), n.estado, n.visibleApp, n.topeAdelanto, n.orden, productosActivos, encargado,
+                n.googleMapsUrl, n.googleResenasUrl,
+                n.videoPresentacion, n.videoInicio, n.videoFin,
+                mx.turamohoy.catalogo.model.VideosYoutube.separar(n.videosProceso), n.soloMayoresEdad, n.publico(), n.estado, n.visibleApp, n.topeAdelanto, n.orden, productosActivos, encargado,
                 n.modoPedido(), n.agendaActiva, n.giro == null ? null : n.giro.slug,
                 n.minutosCita);
     }

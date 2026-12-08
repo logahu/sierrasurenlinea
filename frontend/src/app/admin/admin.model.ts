@@ -233,6 +233,11 @@ export interface NegocioAdmin {
   /** Perfil de Google Maps y enlace para reseñas (opcionales). */
   googleMapsUrl?: string | null;
   googleResenasUrl?: string | null;
+  /** Videos de YouTube (el panel recibe ids y acepta enlaces): presentación, fragmento en segundos y proceso. */
+  videoPresentacion?: string | null;
+  videoInicio?: number | null;
+  videoFin?: number | null;
+  videosProceso?: string[];
   lat?: number | null;
   lng?: number | null;
   soloMayoresEdad: boolean;
@@ -259,7 +264,7 @@ export interface NegocioAdmin {
 /** Lo que se manda al guardar un negocio. */
 export type NegocioEdicion = Pick<
   NegocioAdmin,
-  'nombre' | 'eslogan' | 'descripcion' | 'whatsapp' | 'telefono' | 'direccion' | 'horario' | 'atencionEnLocal' | 'colonia' | 'referencias' | 'googleMapsUrl' | 'googleResenasUrl' | 'lat' | 'lng' | 'colorPrimario' | 'topeAdelanto' | 'portadaUrl' | 'giro'
+  'nombre' | 'eslogan' | 'descripcion' | 'whatsapp' | 'telefono' | 'direccion' | 'horario' | 'atencionEnLocal' | 'colonia' | 'referencias' | 'googleMapsUrl' | 'googleResenasUrl' | 'videoPresentacion' | 'videoInicio' | 'videoFin' | 'videosProceso' | 'lat' | 'lng' | 'colorPrimario' | 'topeAdelanto' | 'portadaUrl' | 'giro'
 >;
 
 export interface CategoriaAdmin {

@@ -34,6 +34,11 @@ public record NegocioDto(
         /** Perfil en Google Maps y enlace para dejar reseña (opcionales). */
         String googleMapsUrl,
         String googleResenasUrl,
+        /** Videos de YouTube (ids): presentación con su fragmento (segundos) y los de «Así trabajamos». */
+        String videoPresentacion,
+        Integer videoInicio,
+        Integer videoFin,
+        List<String> videosProceso,
         boolean soloMayoresEdad,
         /** Si se muestra dentro de la app de Google Play. */
         boolean visibleApp,
@@ -71,6 +76,8 @@ public record NegocioDto(
                 n.atencionEnLocal, n.agendaActiva, n.minutosCita, n.atencionEnLocal ? n.colonia : null, n.atencionEnLocal ? n.referencias : null,
                 n.atencionEnLocal ? n.lat : null, n.atencionEnLocal ? n.lng : null,
                 n.googleMapsUrl, n.googleResenasUrl,
+                n.videoPresentacion, n.videoInicio, n.videoFin,
+                mx.turamohoy.catalogo.model.VideosYoutube.separar(n.videosProceso),
                 n.soloMayoresEdad, n.visibleApp, n.estado, n.topeAdelanto, n.modoPedido(), GiroDto.Resumen.de(n.giro),
                 n.creadoEn, patrocinado, categorias, tiposEncargo);
     }

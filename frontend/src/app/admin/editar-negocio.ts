@@ -41,6 +41,7 @@ export function whatsappValido(texto: string): boolean {
     .campo-mapa { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
     .campo-mapa small { font-weight: 400; color: var(--tinta-suave); }
     .nota-atencion { margin: .2rem 0 0; color: var(--tinta-suave); font-size: .92rem; }
+    .fila-fragmento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
     .campo-color { border: 0; padding: 0; margin: 0; display: grid; gap: .5rem; min-width: 0; }
     .campo-color legend { font-weight: 600; font-size: .92rem; padding: 0; margin-bottom: .4rem; }
     .colores { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
@@ -148,6 +149,30 @@ export function whatsappValido(texto: string): boolean {
             <span>Enlace para reseñas <span class="opcional">(opcional)</span></span>
             <input formControlName="googleResenasUrl" type="url" inputmode="url" maxlength="300" placeholder="https://g.page/r/…/review" />
             <small>En tu Perfil de Negocio de Google → «Pedir reseñas» → copia el enlace. Muestra «Déjanos tu reseña».</small>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>Videos de YouTube</legend>
+          <label>
+            <span>Video de presentación <span class="opcional">(opcional)</span></span>
+            <input formControlName="videoPresentacion" type="url" inputmode="url" maxlength="300" placeholder="https://youtube.com/watch?v=…" />
+            <small>En YouTube toca «Compartir» → «Copiar». Arriba de la página del negocio se repite en silencio un fragmento y el botón «Ver presentación» abre el video completo.</small>
+          </label>
+          <div class="fila-fragmento">
+            <label>
+              <span>El fragmento empieza en</span>
+              <input formControlName="videoInicio" inputmode="numeric" maxlength="5" placeholder="0:21" />
+            </label>
+            <label>
+              <span>y termina en</span>
+              <input formControlName="videoFin" inputmode="numeric" maxlength="5" placeholder="0:31" />
+            </label>
+          </div>
+          <small>Minutos y segundos del video (por ejemplo 0:21 y 0:31). Hasta 30 segundos; mejor una parte sin nadie hablando, porque se ve sin sonido. Vacíos: los primeros 10 segundos.</small>
+          <label>
+            <span>Videos de «Así trabajamos» <span class="opcional">(opcional)</span></span>
+            <textarea formControlName="videosProceso" rows="3" placeholder="https://youtube.com/shorts/…"></textarea>
+            <small>Un enlace por renglón, hasta 6. Funcionan mejor los Shorts (videos verticales).</small>
           </label>
         </fieldset>
           }
@@ -280,6 +305,10 @@ export class EditarNegocio {
     referencias: [''],
     googleMapsUrl: [''],
     googleResenasUrl: [''],
+    videoPresentacion: [''],
+    videoInicio: [''],
+    videoFin: [''],
+    videosProceso: [''],
     colorPrimario: ['#000000'],
     giro: [''],
     topeAdelanto: [null as number | null],
@@ -345,6 +374,10 @@ export class EditarNegocio {
       referencias: n.referencias ?? '',
       googleMapsUrl: n.googleMapsUrl ?? '',
       googleResenasUrl: n.googleResenasUrl ?? '',
+      videoPresentacion: n.videoPresentacion ? `https://youtu.be/${n.videoPresentacion}` : '',
+      videoInicio: n.videoFin != null ? minutos(n.videoInicio ?? 0) : '',
+      videoFin: n.videoFin != null ? minutos(n.videoFin) : '',
+      videosProceso: (n.videosProceso ?? []).map((id) => `https://youtube.com/shorts/${id}`).join('\n'),
       colorPrimario: n.colorPrimario,
       giro: n.giro ?? '',
       topeAdelanto: n.topeAdelanto,
@@ -361,6 +394,12 @@ export class EditarNegocio {
     if (v.topeAdelanto !== null && (!Number.isFinite(Number(v.topeAdelanto)) || Number(v.topeAdelanto) < 0)) {
       return this.error.set('El tope debe ser 0 o más.');
     }
+    const inicio = segundos(v.videoInicio);
+    const fin = segundos(v.videoFin);
+    if (Number.isNaN(inicio) || Number.isNaN(fin)) return this.error.set('Escribe el fragmento del video como 0:21 o en segundos.');
+    if ((inicio !== null || fin !== null) && (fin === null || fin <= (inicio ?? 0) || fin - (inicio ?? 0) > 30)) {
+      return this.error.set('El fragmento del video debe terminar después de donde empieza y durar hasta 30 segundos.');
+    }
     this.error.set(null);
     this.guardando.set(true);
     const p = this.punto();
@@ -370,6 +409,10 @@ export class EditarNegocio {
       referencias: v.referencias.trim() || null,
       googleMapsUrl: v.googleMapsUrl.trim() || null,
       googleResenasUrl: v.googleResenasUrl.trim() || null,
+      videoPresentacion: v.videoPresentacion.trim(),
+      videoInicio: fin === null ? null : (inicio ?? 0),
+      videoFin: fin,
+      videosProceso: v.videosProceso.split('\n').map((x) => x.trim()).filter(Boolean),
       lat: p?.lat ?? null,
       lng: p?.lng ?? null,
       portadaUrl: this.portada() ?? n.portadaUrl,
@@ -386,4 +429,20 @@ export class EditarNegocio {
         error: (e) => this.error.set(mensajeDeError(e)),
       });
   }
+}
+
+/** 81 → «1:21». */
+export function minutos(s: number): string {
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** «1:21», «81» o vacío → segundos (null si está vacío, NaN si no se entiende). */
+export function segundos(texto: string): number | null {
+  const t = texto.trim();
+  if (!t) return null;
+  const m = /^(?:(\d{1,2}):)?(\d{1,3})$/.exec(t);
+  if (!m) return NaN;
+  const s = Number(m[2]);
+  if (m[1] !== undefined && s > 59) return NaN;
+  return Number(m[1] ?? 0) * 60 + s;
 }

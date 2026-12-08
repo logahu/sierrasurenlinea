@@ -18,12 +18,14 @@ import { AvisoLealtad } from '../lealtad/aviso-lealtad';
 import { PedirTaxi } from './pedir-taxi';
 import { esTaxi } from './taxi';
 import { CotizarWhatsapp } from './cotizar-whatsapp';
+import { VideoPresentacion } from './video-presentacion';
+import { VideosProceso } from './videos-proceso';
 
 /** Catálogo de un negocio: /turamohoy, /inflables?categoria=brincolines, etc. */
 @Component({
   selector: 'app-catalogo-page',
   providers: [DatosEstructurados],
-  imports: [RouterLink, ContactoNegocio, EncargoForm, BarraCarrito, AvisoLealtad, PedirTaxi, CotizarWhatsapp],
+  imports: [RouterLink, ContactoNegocio, EncargoForm, BarraCarrito, AvisoLealtad, PedirTaxi, CotizarWhatsapp, VideoPresentacion, VideosProceso],
   templateUrl: './catalogo-page.html',
   styleUrl: './catalogo-page.scss',
   host: {

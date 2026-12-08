@@ -25,6 +25,7 @@ import mx.turamohoy.historial.Bitacora;
 import mx.turamohoy.historial.Cambios;
 import mx.turamohoy.catalogo.model.Producto;
 import mx.turamohoy.catalogo.model.TipoNegocio;
+import mx.turamohoy.catalogo.model.VideosYoutube;
 import mx.turamohoy.fotos.ImagenesPermitidas;
 
 import java.util.List;
@@ -67,6 +68,11 @@ public class AdminNegocioResource {
             /** Perfil de Google Maps y enlace para reseñas; vacíos los quitan. */
             String googleMapsUrl,
             String googleResenasUrl,
+            /** Videos de YouTube: null = no cambian; vacío quita. Fragmento en segundos (hasta 30). */
+            String videoPresentacion,
+            Integer videoInicio,
+            Integer videoFin,
+            java.util.List<String> videosProceso,
             @Pattern(regexp = "#[0-9a-fA-F]{6}", message = "El color va en formato #rrggbb.") String colorPrimario,
             /** Compatibilidad: true = PUBLICO, false = OCULTO. Mejor usar {@code estado}. */
             Boolean visible,
@@ -127,6 +133,17 @@ public class AdminNegocioResource {
         String mapsAntes = n.googleMapsUrl, resenasAntes = n.googleResenasUrl;
         n.googleMapsUrl = mx.turamohoy.catalogo.model.EnlacesGoogle.validar(e.googleMapsUrl(), "Enlace de Google Maps");
         n.googleResenasUrl = mx.turamohoy.catalogo.model.EnlacesGoogle.validar(e.googleResenasUrl(), "Enlace para reseñas");
+        String videoAntes = n.videoPresentacion, procesoAntes = n.videosProceso;
+        String fragmentoAntes = fragmento(n.videoInicio, n.videoFin);
+        if (e.videoPresentacion() != null) {
+            n.videoPresentacion = VideosYoutube.id(e.videoPresentacion(), "Video de presentación");
+            VideosYoutube.validarFragmento(e.videoInicio(), e.videoFin());
+            n.videoInicio = e.videoFin() == null ? null : (e.videoInicio() == null ? 0 : e.videoInicio());
+            n.videoFin = e.videoFin();
+        }
+        if (e.videosProceso() != null) {
+            n.videosProceso = VideosYoutube.lista(e.videosProceso());
+        }
         String portada = imagenes.validar(n, e.portadaUrl());
         if (portada != null) {
             n.portadaUrl = portada;
@@ -158,7 +175,10 @@ public class AdminNegocioResource {
                 .largo("Portada", portadaAntes, n.portadaUrl).campo("Color", color, n.colorPrimario)
                 .campo("Tope de adelanto", tope, n.topeAdelanto).campo("Visibilidad", nombreEstado(estado), nombreEstado(n.estado))
                 .campo("Giro", giro, n.giro == null ? null : n.giro.nombre)
-                .campo("Google Maps", mapsAntes, n.googleMapsUrl).campo("Reseñas de Google", resenasAntes, n.googleResenasUrl);
+                .campo("Google Maps", mapsAntes, n.googleMapsUrl).campo("Reseñas de Google", resenasAntes, n.googleResenasUrl)
+                .campo("Video de presentación", videoAntes, n.videoPresentacion)
+                .campo("Fragmento del video", fragmentoAntes, fragmento(n.videoInicio, n.videoFin))
+                .campo("Videos de «Así trabajamos»", procesoAntes, n.videosProceso);
         if (c.hay()) {
             Bitacora.anotar(sesion.usuario(), n, Bitacora.NEGOCIO, n.id, "Editó los datos de " + n.nombre, c.toString());
         }
@@ -258,5 +278,9 @@ public class AdminNegocioResource {
             }
             return digitos;
         }
+    }
+
+    private static String fragmento(Integer inicio, Integer fin) {
+        return fin == null ? null : (inicio == null ? 0 : inicio) + "–" + fin + " s";
     }
 }

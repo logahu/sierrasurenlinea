@@ -78,6 +78,11 @@ export interface Negocio {
   estado?: EstadoNegocio;
   /** Cómo se piden sus productos en línea; null en servicios (Encarguitos). */
   modoPedido?: ModoNegocio | null;
+  /** Videos de YouTube (ids): presentación con el fragmento que se repite (segundos) y «Así trabajamos». */
+  videoPresentacion?: string | null;
+  videoInicio?: number | null;
+  videoFin?: number | null;
+  videosProceso?: string[];
   /** Solo servicios: cuánto adelanta el repartidor, en MXN. */
   topeAdelanto?: number | null;
   /** Su giro en la portada. */
