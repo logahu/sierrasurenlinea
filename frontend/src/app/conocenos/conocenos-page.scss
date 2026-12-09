@@ -69,6 +69,7 @@ blockquote {
   background: color-mix(in srgb, var(--follaje) 10%, var(--superficie));
   border: 1px solid color-mix(in srgb, var(--follaje) 25%, transparent);
   p { margin: 0 0 1.1rem; max-width: 40rem; }
+  .acciones { display: flex; flex-wrap: wrap; gap: .6rem; }
 }
 .boton {
   display: inline-block;
@@ -79,6 +80,14 @@ blockquote {
   font-weight: 700;
   text-decoration: none;
 }
+
+.boton.secundario {
+  background: transparent;
+  color: var(--follaje);
+  border: 2px solid var(--follaje);
+  padding: calc(.75rem - 2px) calc(1.3rem - 2px);
+}
+.historia a { color: var(--follaje); font-weight: 600; }
 
 .contacto { margin-bottom: 1rem; p { margin: 0 0 .5rem; } a { color: var(--follaje); font-weight: 600; } }
 .nota { color: var(--tinta-suave); font-size: .9rem; }

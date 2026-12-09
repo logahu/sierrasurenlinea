@@ -17,6 +17,10 @@
     Somos una plataforma local hecha por y para la Sierra Sur. Aquí puedes conocer los productos de cada negocio, ver sus
     precios y hacer tu pedido en minutos; el negocio te atiende directamente, como siempre, pero con más orden y rapidez.
   </p>
+  <p>
+    El sitio lo desarrolla y lo opera <a routerLink="/consultoria">SSL Tech</a>, un equipo de desarrolladores de la región
+    que también crea páginas, apps y automatizaciones para los negocios que quieren ir más lejos.
+  </p>
   <blockquote>
     Nuestra misión es impulsar el comercio local de la Sierra Sur de Oaxaca, acercando a sus negocios con las personas a
     través de una herramienta sencilla, confiable y hecha aquí.
@@ -62,10 +66,14 @@
 <section class="bloque sumate" aria-labelledby="titulo-sumate">
   <h2 id="titulo-sumate">¿Tienes un negocio en la región?</h2>
   <p>
-    Súmate a Sierra Sur en Línea. Te ayudamos a crear tu catálogo con fotos y precios, a recibir pedidos ordenados con
-    folio y a llegar a más clientes de Miahuatlán y sus alrededores.
+    Súmate a Sierra Sur en Línea. Te ayudamos a crear tu catálogo con fotos y precios, a recibir pedidos, citas y
+    cotizaciones ordenados con folio, y a llegar a más clientes de Miahuatlán y sus alrededores. Los planes los ofrece
+    SSL Tech, sin contratos forzosos.
   </p>
-  <a class="boton" [href]="sumarNegocio" target="_blank" rel="noopener">Quiero sumar mi negocio</a>
+  <div class="acciones">
+    <a class="boton" [href]="sumarNegocio" target="_blank" rel="noopener">Quiero sumar mi negocio</a>
+    <a class="boton secundario" routerLink="/consultoria" fragment="planes">Ver planes</a>
+  </div>
 </section>
 
 <section class="bloque contacto" aria-labelledby="titulo-contacto">

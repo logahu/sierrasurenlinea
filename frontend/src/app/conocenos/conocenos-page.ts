@@ -41,7 +41,7 @@ export class ConocenosPage {
     {
       icono: '💬',
       titulo: 'Pedir es sencillo',
-      texto: 'Eliges, confirmas y tu pedido llega al negocio con folio por WhatsApp. Sin aplicaciones complicadas ni pagos en línea.',
+      texto: 'Haz tu pedido, aparta tu cita en el salón o pide una cotización: llega al negocio con folio y se abre WhatsApp con todo ya escrito.',
     },
     {
       icono: '🛵',

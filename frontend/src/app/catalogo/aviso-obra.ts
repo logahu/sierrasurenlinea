@@ -1,12 +1,15 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 /**
- * Letrero de "Sitio en construcción" de la portada: una valla de obra pintada a mano,
- * con su lámpara que parpadea, al estilo de la calle de los rótulos.
- * Para quitarlo cuando el sitio esté completo: borrar <app-aviso-obra /> de inicio-page.html.
+ * Letrero de obra de la portada: una valla pintada a mano, con su lámpara que parpadea,
+ * al estilo de la calle de los rótulos. Avisa que el sitio ya funciona pero sigue creciendo.
+ * Para quitarlo cuando todos los negocios tengan sus fotos reales: borrar <app-aviso-obra />
+ * de inicio-page.html.
  */
 @Component({
   selector: 'app-aviso-obra',
+  imports: [RouterLink],
   template: `
     <aside class="obra" aria-labelledby="titulo-obra">
       <svg class="valla" viewBox="0 0 160 120" aria-hidden="true">
@@ -32,10 +35,11 @@ import { Component } from '@angular/core';
       </svg>
       <div>
         <p class="etiqueta">Aviso</p>
-        <h2 id="titulo-obra">Sitio en construcción</h2>
+        <h2 id="titulo-obra">Seguimos sumando negocios</h2>
         <p>
-          Estamos estrenando: algunos negocios todavía muestran imágenes de ejemplo y cada semana sumamos más.
-          <strong>Pronto podrás pedir por WhatsApp.</strong>
+          <strong>Ya puedes pedir, apartar citas y cotizar desde aquí.</strong>
+          Algunos negocios todavía muestran fotos de ejemplo mientras suben las suyas.
+          ¿Tienes un negocio en Miahuatlán? <a routerLink="/conocenos" fragment="titulo-sumate">Súmate</a>.
         </p>
       </div>
     </aside>
@@ -74,6 +78,8 @@ import { Component } from '@angular/core';
     }
     p { margin: 0; line-height: 1.45; font-size: .95rem; color: var(--anil-suave, #4a5585); }
     strong { color: var(--anil, #1e2a5a); }
+    a { color: #c2410c; font-weight: 700; text-underline-offset: .2em; }
+    a:focus-visible { outline: 3px solid #c2410c; outline-offset: 2px; border-radius: 2px; }
     .foco { animation: parpadeo 1.6s steps(1) infinite; }
     .halo { animation: halo 1.6s steps(1) infinite; }
     @keyframes parpadeo { 50% { fill: #8a6d1f; } }
