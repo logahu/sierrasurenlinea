@@ -1,3 +1,4 @@
+import { ViewportScroller } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -41,6 +42,8 @@ export class App {
   protected readonly enCuenta = signal(false);
 
   constructor() {
+    // Los enlaces con #ancla (p. ej. /consultoria#planes) no deben quedar bajo la barra fija.
+    inject(ViewportScroller).setOffset(() => [0, (document.querySelector('header.barra')?.clientHeight ?? 0) + 16]);
     // Paleta y adornos de temporada (Navidad, Reyes…) según la fecha; nunca en el panel.
     const temporada = inject(TemporadaService);
     const visitas = inject(VisitasService);
