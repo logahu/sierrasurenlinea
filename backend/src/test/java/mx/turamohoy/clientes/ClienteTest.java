@@ -27,7 +27,7 @@ class ClienteTest {
         String token = Clientes.registrar("Rosa", tel, "clave-cliente-1");
         // Mismo teléfono, otra cuenta: no.
         given().contentType(ContentType.JSON)
-                .body(Map.of("nombre", "Otra", "telefono", tel, "contrasena", "clave-cliente-1", "aceptaPrivacidad", true))
+                .body(Map.of("nombre", "Otra", "telefono", tel, "contrasena", "clave-cliente-1", "aceptaPrivacidad", true, "aceptaTerminos", true))
                 .when().post("/api/clientes/registro").then().statusCode(409);
 
         given().contentType(ContentType.JSON).body(Map.of("telefono", tel, "contrasena", "mala-clave-99"))

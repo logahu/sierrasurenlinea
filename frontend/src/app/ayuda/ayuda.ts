@@ -64,7 +64,7 @@ export const PREGUNTAS: { tema: string; preguntas: Pregunta[] }[] = [
       {
         pregunta: '¿Cómo pago mi pedido?',
         respuesta:
-          'El pago se acuerda directamente con cada negocio por WhatsApp (efectivo al recibir, transferencia u otra forma que el negocio acepte). Sierra Sur en Línea no cobra en línea ni pide datos de tarjetas.',
+          'El pago es directo al negocio: efectivo al recibir, transferencia u otra forma que el negocio acepte. Algunos negocios aceptan pago en línea con Mercado Pago; en ese caso pagas en la página de Mercado Pago, el dinero va a la cuenta del negocio y Sierra Sur en Línea nunca ve ni guarda los datos de tu tarjeta.',
       },
       {
         pregunta: '¿Cuánto cuesta el envío?',
@@ -104,7 +104,12 @@ export const PREGUNTAS: { tema: string; preguntas: Pregunta[] }[] = [
       {
         pregunta: '¿Mis datos están seguros?',
         respuesta:
-          'Solo usamos tus datos para atender tus pedidos y los compartimos únicamente con el negocio y el repartidor que los entregan. Tu contraseña se guarda cifrada. Consulta el [Aviso de privacidad](/privacidad).',
+          'Solo usamos tus datos para atender tus pedidos y los compartimos únicamente con el negocio y el repartidor que los entregan. Tu contraseña se guarda cifrada. Las promociones solo te llegan si tú lo permites. Consulta el [Aviso de privacidad](/privacidad).',
+      },
+      {
+        pregunta: '¿Puedo descargar mis datos o borrar mi cuenta?',
+        respuesta:
+          'Sí. En [Mi cuenta](/cuenta) toca "Descargar mis datos" para obtener una copia, o "Borrar mi cuenta" para eliminar tus datos personales. Tus pedidos pasados se conservan para los registros de cada negocio, pero sin tus datos.',
       },
     ],
   },

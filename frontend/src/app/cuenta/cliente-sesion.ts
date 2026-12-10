@@ -72,6 +72,21 @@ export class ClienteSesionService {
     return this.http.put<Cliente>(`${this.base}/yo`, datos).pipe(tap((c) => this.actualizar(c)));
   }
 
+  /** Permiso aparte para promociones: se da o se quita en cualquier momento. */
+  promociones(acepta: boolean): Observable<Cliente> {
+    return this.http.put<Cliente>(`${this.base}/yo/promociones`, { acepta }).pipe(tap((c) => this.actualizar(c)));
+  }
+
+  /** Todo lo que el sitio guarda de mí, como archivo JSON. */
+  descargarDatos(): Observable<Blob> {
+    return this.http.get(`${this.base}/yo/datos`, { responseType: 'blob' });
+  }
+
+  /** Borra mi cuenta (mis datos personales se anonimizan) y cierra la sesión. */
+  borrarCuenta(contrasena: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/yo/baja`, { contrasena }).pipe(tap(() => this.salir()));
+  }
+
   cambiarContrasena(actual: string, nueva: string): Observable<void> {
     return this.http.put<void>(`${this.base}/contrasena`, { actual, nueva });
   }

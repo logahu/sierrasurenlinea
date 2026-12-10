@@ -47,8 +47,16 @@ import { destinoSeguro } from './destino';
         <label class="casilla">
           <input type="checkbox" formControlName="aceptaPrivacidad" />
           <span>
-            He leído y acepto el <a routerLink="/privacidad" target="_blank">Aviso de privacidad</a>, que explica cómo
-            usamos y protegemos mis datos personales.
+            He leído y acepto los <a routerLink="/terminos" target="_blank">Términos y condiciones</a> y el
+            <a routerLink="/privacidad" target="_blank">Aviso de privacidad</a>, que explica cómo usamos y protegemos
+            mis datos personales.
+          </span>
+        </label>
+        <label class="casilla">
+          <input type="checkbox" formControlName="aceptaPromociones" />
+          <span>
+            Quiero recibir promociones y novedades de los negocios por WhatsApp o correo <small>(opcional)</small>.
+            Puedes cambiarlo cuando quieras en Mi cuenta.
           </span>
         </label>
         @if (error(); as e) {
@@ -82,6 +90,8 @@ export class RegistroPage {
     correo: ['', Validators.email],
     contrasena: ['', [Validators.required, Validators.minLength(MINIMO_CONTRASENA)]],
     aceptaPrivacidad: [false],
+    // Permiso aparte para promociones: nunca premarcado.
+    aceptaPromociones: [false],
   });
   protected readonly enviando = signal(false);
   protected readonly despertando = signal(false);
@@ -102,7 +112,7 @@ export class RegistroPage {
           : d.contrasena.length < MINIMO_CONTRASENA
             ? `La contraseña debe tener al menos ${MINIMO_CONTRASENA} caracteres.`
             : !d.aceptaPrivacidad
-              ? 'Para crear tu cuenta es necesario aceptar el Aviso de privacidad.'
+              ? 'Para crear tu cuenta es necesario aceptar los Términos y condiciones y el Aviso de privacidad.'
               : null;
     if (falta) {
       this.error.set(falta);
@@ -113,7 +123,13 @@ export class RegistroPage {
     const aviso = setTimeout(() => this.despertando.set(true), 5000);
     this.destroyRef.onDestroy(() => clearTimeout(aviso));
     this.sesion
-      .registrar({ ...d, nombre: d.nombre.trim(), correo: d.correo.trim() || null })
+      .registrar({
+        ...d,
+        nombre: d.nombre.trim(),
+        correo: d.correo.trim() || null,
+        // Una sola casilla registra ambas aceptaciones (con fecha y versión en el servidor).
+        aceptaTerminos: d.aceptaPrivacidad,
+      })
       .pipe(
         finalize(() => {
           clearTimeout(aviso);

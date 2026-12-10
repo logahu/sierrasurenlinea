@@ -153,6 +153,7 @@ h3 { font-size: 1.3rem; margin: 0; }
 }
 
 .aclaracion { color: var(--ssl-suave); font-size: .82rem; margin-top: 1.5rem; }
+.condiciones { list-style: none; margin: 1rem auto 0; padding: 0; max-width: 44rem; display: grid; gap: .45rem; color: var(--ssl-suave); font-size: .88rem; text-align: center; strong { color: inherit; font-weight: 600; } }
 
 .proyectos {
   margin-top: 2rem;

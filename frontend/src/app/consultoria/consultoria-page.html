@@ -32,7 +32,7 @@
       @for (p of planes; track p.id) {
         <li class="plan" [class.destacado]="p.destacado">
           @if (p.destacado) {
-            <span class="insignia">✦ Más popular</span>
+            <span class="insignia">✦ Recomendado</span>
           }
           <h3>{{ p.nombre }}</h3>
           <p class="resumen">{{ p.resumen }}</p>
@@ -52,6 +52,11 @@
       }
     </ul>
     <p class="aclaracion centrado">Precios de referencia en pesos mexicanos. Te confirmamos el precio final en tu propuesta.</p>
+    <ul class="condiciones">
+      <li><strong>Sin cargos ocultos:</strong> tu propuesta por escrito indica el total a pagar, con impuestos incluidos si los hay.</li>
+      <li><strong>Aviso de renovación:</strong> te avisamos por WhatsApp al menos 7 días antes de cada renovación, con el monto.</li>
+      <li><strong>Cancelar es tan fácil como contratar:</strong> nos mandas un WhatsApp y no se cobra el siguiente periodo.</li>
+    </ul>
   </section>
 
   <section class="bloque" aria-labelledby="titulo-proyectos">
