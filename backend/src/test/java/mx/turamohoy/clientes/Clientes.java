@@ -27,7 +27,7 @@ public final class Clientes {
     public static String registrar(String nombre, String telefono, String contrasena) {
         return given().contentType(ContentType.JSON)
                 .body(Map.of("nombre", nombre, "telefono", telefono, "contrasena", contrasena,
-                        "aceptaPrivacidad", true))
+                        "aceptaPrivacidad", true, "aceptaTerminos", true))
                 .when().post("/api/clientes/registro")
                 .then().statusCode(201)
                 .extract().path("token");

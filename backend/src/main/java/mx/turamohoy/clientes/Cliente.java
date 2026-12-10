@@ -74,6 +74,24 @@ public class Cliente extends PanacheEntityBase {
     @Column(name = "privacidad_version", nullable = false, length = 20)
     public String privacidadVersion;
 
+    /** Cuándo aceptó los términos y condiciones y qué versión (null en cuentas anteriores o de WhatsApp). */
+    @Column(name = "terminos_aceptados")
+    public Instant terminosAceptados;
+
+    @Column(name = "terminos_version", length = 20)
+    public String terminosVersion;
+
+    /** Permiso aparte para recibir promociones y novedades; nunca viene marcado. */
+    @Column(name = "acepta_promociones", nullable = false)
+    public boolean aceptaPromociones;
+
+    @Column(name = "promociones_cambio")
+    public Instant promocionesCambio;
+
+    /** Cuándo borró su cuenta (sus datos personales ya se anonimizaron); null si está vigente. */
+    @Column
+    public Instant eliminado;
+
     @Column(nullable = false)
     public Instant creado = Instant.now();
 

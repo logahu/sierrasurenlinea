@@ -167,7 +167,7 @@ class CitasRecepcionTest {
                 .when().post("/api/clientes/entrar").then().statusCode(401);
         String token = Clientes.registrar("Lucía Web", tel, "clave-cliente-1");
         given().contentType(ContentType.JSON).body(Map.of("nombre", "Otra", "telefono", tel, "contrasena", "clave-cliente-2",
-                "aceptaPrivacidad", true)).when().post("/api/clientes/registro").then().statusCode(409);
+                "aceptaPrivacidad", true, "aceptaTerminos", true)).when().post("/api/clientes/registro").then().statusCode(409);
         QuarkusTransaction.requiringNew().run(() -> {
             Cliente c = Cliente.porTelefono(tel).orElseThrow();
             assertTrue(c.tieneContrasena());

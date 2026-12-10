@@ -14,6 +14,8 @@ export interface Cliente {
   probador: boolean;
   /** «avatar:flor», URL de su foto o null (iniciales). */
   avatar?: string | null;
+  /** Dio permiso aparte para recibir promociones y novedades. */
+  aceptaPromociones?: boolean;
 }
 
 export interface SesionCliente {
@@ -29,6 +31,9 @@ export interface Registro {
   contrasena: string;
   correo: string | null;
   aceptaPrivacidad: boolean;
+  aceptaTerminos: boolean;
+  /** Opcional y nunca premarcado. */
+  aceptaPromociones: boolean;
 }
 
 export interface MiPedido {

@@ -23,7 +23,7 @@ import { RouterLink } from '@angular/router';
   template: `
     <article>
       <h1>Aviso de privacidad</h1>
-      <p class="vigencia">Versión 2026-11 · Última actualización: noviembre de 2026</p>
+      <p class="vigencia">Versión 2026-12 · Última actualización: diciembre de 2026</p>
 
       <h2>1. Responsable de tus datos personales</h2>
       <p>
@@ -39,10 +39,13 @@ import { RouterLink } from '@angular/router';
         <li>Datos de contacto: número de teléfono celular y, de forma opcional, correo electrónico.</li>
         <li>Datos de entrega: dirección, referencias y, si decides marcarlo, el punto de entrega en el mapa (tu ubicación).</li>
         <li>Datos de tus pedidos: productos o servicios solicitados, fechas, montos estimados y su estado.</li>
+        <li>De forma opcional: tu foto de perfil.</li>
+        <li>Tus permisos: cuándo aceptaste este aviso y los términos (y qué versión), y si aceptaste recibir promociones.</li>
       </ul>
       <p>
-        No recabamos datos personales sensibles ni datos financieros. Los pagos se acuerdan directamente con cada
-        negocio. Tu contraseña se guarda cifrada y nadie, ni siquiera nuestro personal, puede leerla.
+        Solo pedimos los datos necesarios para atenderte. No recabamos datos personales sensibles ni datos de tarjetas:
+        si un negocio acepta pago en línea, pagas en la página de Mercado Pago y nosotros solo recibimos el estado del
+        pago, la forma de pago y, en su caso, el número de meses. Tu contraseña se guarda cifrada y nadie, ni siquiera nuestro personal, puede leerla.
       </p>
 
       <h2>3. Finalidades del tratamiento</h2>
@@ -54,14 +57,15 @@ import { RouterLink } from '@angular/router';
         <li>Contactarte por teléfono o WhatsApp para confirmar, aclarar o dar seguimiento a tus pedidos.</li>
         <li>Atender tus dudas, quejas y aclaraciones.</li>
       </ul>
-      <p>De manera adicional, y solo si no te opones, podremos usar tus datos para:</p>
+      <p>De manera adicional, <strong>solo si nos das tu permiso</strong> con la casilla de promociones (que nunca
+        viene marcada), usaremos tu teléfono o correo para:</p>
       <ul>
         <li>Enviarte promociones, novedades y avisos de los negocios de Sierra Sur en Línea.</li>
-        <li>Realizar encuestas de satisfacción para mejorar nuestro servicio.</li>
+        <li>Invitarte a encuestas de satisfacción para mejorar nuestro servicio.</li>
       </ul>
       <p>
-        Si no deseas que tus datos se usen para estas finalidades adicionales, escríbenos a <mark>[CORREO]</mark>. Tu
-        negativa no será motivo para negarte el servicio.
+        Puedes quitar ese permiso cuando quieras en <a routerLink="/cuenta">Mi cuenta</a>, y cada promoción que te
+        enviemos dirá cómo darte de baja. Negarte o darte de baja no afecta tus pedidos ni sus avisos.
       </p>
 
       <h2>4. ¿Con quién compartimos tus datos?</h2>
@@ -70,6 +74,11 @@ import { RouterLink } from '@angular/router';
         con su personal de reparto, para cumplir con las finalidades necesarias descritas. También los resguardan
         proveedores de tecnología (alojamiento web y base de datos) que actúan por nuestra cuenta y bajo obligaciones
         de confidencialidad. No vendemos ni rentamos tus datos personales a terceros.
+      </p>
+      <p>
+        Si pagas en línea, Mercado Pago trata tus datos de pago conforme a su propio aviso de privacidad. Si un negocio
+        usa nuestra recepcionista automática de WhatsApp, tus mensajes se procesan con un proveedor de inteligencia
+        artificial solo para contestarte y agendar tu cita.
       </p>
       <p>
         Cuando eliges enviar tu pedido por WhatsApp, la conversación se rige además por las políticas de privacidad de
@@ -84,24 +93,28 @@ import { RouterLink } from '@angular/router';
         (Oposición). También puedes revocar el consentimiento que nos diste.
       </p>
       <p>
-        Para ejercer cualquiera de estos derechos, envía tu solicitud a <mark>[CORREO]</mark> con tu nombre, el teléfono
-        de tu cuenta, una descripción clara de lo que solicitas y, en su caso, el documento que acredite tu identidad.
-        Te responderemos en un plazo máximo de 20 días hábiles. Puedes actualizar tu nombre, correo y dirección en
-        cualquier momento desde <a routerLink="/cuenta">Mi cuenta</a>.
+        Desde <a routerLink="/cuenta">Mi cuenta</a> puedes hacerlo tú mismo en cualquier momento: corregir tu nombre,
+        correo y dirección; <strong>descargar una copia de tus datos</strong>; quitar el permiso para promociones; y
+        <strong>borrar tu cuenta</strong>. Para cualquier otra solicitud escribe a <mark>[CORREO]</mark> con tu nombre,
+        el teléfono de tu cuenta, una descripción clara de lo que solicitas y, en su caso, el documento que acredite tu
+        identidad. Te responderemos en un plazo máximo de 20 días hábiles.
       </p>
 
       <h2>6. Conservación de la información</h2>
       <p>
         Conservamos tus datos mientras tu cuenta esté activa y, después, solo durante el tiempo necesario para cumplir
-        obligaciones legales y atender aclaraciones sobre pedidos realizados. El historial de pedidos se mantiene como
-        registro de las operaciones.
+        obligaciones legales y atender aclaraciones sobre pedidos realizados. Si borras tu cuenta, en ese momento
+        eliminamos tu nombre, teléfono, correo, dirección, ubicación, foto y permisos; tus pedidos pasados se conservan
+        como registro de las operaciones de cada negocio, pero sin tus datos personales.
       </p>
 
       <h2>7. Uso de almacenamiento en tu navegador</h2>
       <p>
-        Guardamos en tu navegador tu sesión para que no tengas que iniciarla en cada visita, y contamos visitas de
-        forma anónima. No usamos cookies de publicidad ni herramientas de rastreo de terceros. Al cerrar sesión se
-        elimina la información de tu sesión de este dispositivo.
+        Solo guardamos en tu navegador lo indispensable para que el sitio funcione: tu sesión (para que no tengas que
+        iniciarla en cada visita), tu carrito y tus preferencias de avisos. Contamos visitas por página en nuestro
+        propio servidor, de forma anónima y sin identificarte. No usamos cookies de publicidad ni herramientas de
+        analítica o rastreo de terceros; si algún día las usamos, te pediremos permiso antes de activarlas. Al cerrar
+        sesión se elimina la información de tu sesión de este dispositivo.
       </p>
 
       <h2>8. Cambios a este aviso</h2>

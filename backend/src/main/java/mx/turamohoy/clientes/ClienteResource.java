@@ -50,7 +50,9 @@ public class ClienteResource {
     mx.turamohoy.fotos.Avatares avatares;
 
     /** Versión vigente del aviso de privacidad (cámbiala si cambias el texto del aviso). */
-    public static final String VERSION_PRIVACIDAD = "2026-11";
+    public static final String VERSION_PRIVACIDAD = "2026-12";
+    /** Versión vigente de los términos y condiciones (cámbiala si cambias su texto). */
+    public static final String VERSION_TERMINOS = "2026-12";
     static final Duration DURACION_SESION = Duration.ofDays(30);
     static final int INTENTOS_MAXIMOS = 5;
     static final Duration ESPERA = Duration.ofMinutes(15);
@@ -64,7 +66,10 @@ public class ClienteResource {
             @NotBlank(message = "Escribe tu teléfono.") String telefono,
             @NotBlank(message = "Escribe una contraseña.") String contrasena,
             @Email(message = "El correo no es válido.") @Size(max = 120) String correo,
-            @AssertTrue(message = "Para crear tu cuenta debes aceptar el aviso de privacidad.") boolean aceptaPrivacidad) {
+            @AssertTrue(message = "Para crear tu cuenta debes aceptar el aviso de privacidad.") boolean aceptaPrivacidad,
+            @AssertTrue(message = "Para crear tu cuenta debes aceptar los términos y condiciones.") boolean aceptaTerminos,
+            /** Permiso aparte (opcional) para recibir promociones y novedades. */
+            boolean aceptaPromociones) {
     }
 
     public record Entrar(@NotBlank String telefono, @NotBlank String contrasena) {
@@ -111,6 +116,7 @@ public class ClienteResource {
                 existente.contrasenaHash = Contrasenas.cifrar(r.contrasena());
                 existente.privacidadAceptada = Instant.now();
                 existente.privacidadVersion = VERSION_PRIVACIDAD;
+                aceptar(existente, r);
                 existente.ultimoAcceso = Instant.now();
                 mx.turamohoy.historial.Bitacora.anotar(existente, null, mx.turamohoy.historial.Bitacora.CLIENTE, existente.id,
                         "Creó su contraseña (ya era cliente por WhatsApp)", null);
@@ -123,10 +129,13 @@ public class ClienteResource {
             n.contrasenaHash = Contrasenas.cifrar(r.contrasena());
             n.privacidadAceptada = Instant.now();
             n.privacidadVersion = VERSION_PRIVACIDAD;
+            aceptar(n, r);
             n.creado = Instant.now();
             n.ultimoAcceso = n.creado;
             n.persist();
-            mx.turamohoy.historial.Bitacora.anotar(n, null, mx.turamohoy.historial.Bitacora.CLIENTE, n.id, "Creó su cuenta", null);
+            mx.turamohoy.historial.Bitacora.anotar(n, null, mx.turamohoy.historial.Bitacora.CLIENTE, n.id, "Creó su cuenta",
+                    "Aceptó aviso de privacidad " + VERSION_PRIVACIDAD + " y términos " + VERSION_TERMINOS
+                            + (n.aceptaPromociones ? "; aceptó recibir promociones" : ""));
             return n;
         });
         return Response.status(Status.CREATED).entity(sesionDe(c)).build();
@@ -306,6 +315,14 @@ public class ClienteResource {
                 .expiresAt(expira)
                 .sign();
         return new SesionDto(token, expira, ClienteDto.de(c));
+    }
+
+    /** Términos aceptados con fecha y versión; promociones solo si marcó su casilla. */
+    private static void aceptar(Cliente c, Registro r) {
+        c.terminosAceptados = Instant.now();
+        c.terminosVersion = VERSION_TERMINOS;
+        c.aceptaPromociones = r.aceptaPromociones();
+        c.promocionesCambio = r.aceptaPromociones() ? c.terminosAceptados : null;
     }
 
     static String limpio(String s) {

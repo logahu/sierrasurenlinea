@@ -35,6 +35,10 @@ import { MINIMO_CONTRASENA, estadoParaCliente } from './cuenta.model';
     details { margin-top: 1.5rem; }
     summary { cursor: pointer; font-weight: 600; }
     details form { margin-top: .9rem; }
+    .zona-baja { border: 1px solid color-mix(in srgb, #c92a2a 35%, transparent); border-radius: .85rem; padding: .8rem 1rem; }
+    .zona-baja summary { color: #c92a2a; }
+    .zona-baja .nota { margin-top: .6rem; }
+    .btn.peligro { background: #c92a2a; color: #fff; }
   `,
   template: `
     @if (sesion.cliente(); as c) {
@@ -131,8 +135,49 @@ import { MINIMO_CONTRASENA, estadoParaCliente } from './cuenta.model';
           </form>
         </details>
 
+        <h2>Promociones</h2>
+        <label class="casilla">
+          <input type="checkbox" role="switch" [checked]="c.aceptaPromociones ?? false" [disabled]="ocupadoPromo()"
+                 (change)="cambiarPromociones($any($event.target).checked)" />
+          <span>
+            Quiero recibir promociones y novedades de los negocios por WhatsApp o correo.
+            <small>Los avisos de tus pedidos te llegan aunque lo apagues.</small>
+          </span>
+        </label>
+        @if (avisoPromo(); as a) { <p class="exito" role="status">{{ a }}</p> }
+        @if (errorPromo(); as e) { <p class="error" role="alert">{{ e }}</p> }
+
+        <h2>Tus datos son tuyos</h2>
+        <p class="nota">Descarga una copia de todo lo que guardamos de ti: tu cuenta, tus permisos, tus pedidos y tus
+          tarjetas de lealtad.</p>
+        <p><button type="button" class="btn secundario" [disabled]="descargando()" (click)="descargar()">
+          {{ descargando() ? 'Preparando tu archivo…' : '⬇️ Descargar mis datos' }}</button></p>
+        @if (errorDescarga(); as e) { <p class="error" role="alert">{{ e }}</p> }
+
+        <details class="zona-baja">
+          <summary>Borrar mi cuenta</summary>
+          <p class="nota">
+            Se borran tu nombre, teléfono, correo, dirección, ubicación, foto y permisos, y ya no podrás entrar. Tus
+            pedidos pasados se conservan para los registros de cada negocio, pero sin tus datos personales. No se puede
+            mientras tengas pedidos en curso. Esta acción no se puede deshacer.
+          </p>
+          <form [formGroup]="baja" (ngSubmit)="borrarCuenta()" novalidate>
+            <label>
+              Escribe tu contraseña para confirmar
+              <input type="password" verContrasena formControlName="contrasena" autocomplete="current-password" />
+            </label>
+            <label class="casilla">
+              <input type="checkbox" formControlName="entiendo" />
+              <span>Entiendo que mi cuenta se borra para siempre.</span>
+            </label>
+            @if (errorBaja(); as e) { <p class="error" role="alert">{{ e }}</p> }
+            <button class="btn peligro" type="submit" [disabled]="ocupado()">Borrar mi cuenta</button>
+          </form>
+        </details>
+
         <p class="nota" style="margin-top: 1.5rem">
-          Consulta nuestro <a routerLink="/privacidad">Aviso de privacidad</a>.
+          Consulta nuestro <a routerLink="/privacidad">Aviso de privacidad</a> y los
+          <a routerLink="/terminos">Términos y condiciones</a>.
         </p>
       </section>
     }
@@ -160,6 +205,7 @@ export class MiCuentaPage {
     direccion: [this.sesion.cliente()?.direccion ?? ''],
   });
   protected readonly claves = this.fb.group({ actual: [''], nueva: [''] });
+  protected readonly baja = this.fb.group({ contrasena: [''], entiendo: [false] });
   protected readonly punto = signal<Punto | null>(puntoDe(this.sesion.cliente()?.lat, this.sesion.cliente()?.lng));
 
   protected readonly ocupado = signal(false);
@@ -171,6 +217,12 @@ export class MiCuentaPage {
   protected readonly errorDatos = signal<string | null>(null);
   protected readonly avisoClave = signal<string | null>(null);
   protected readonly errorClave = signal<string | null>(null);
+  protected readonly ocupadoPromo = signal(false);
+  protected readonly avisoPromo = signal<string | null>(null);
+  protected readonly errorPromo = signal<string | null>(null);
+  protected readonly descargando = signal(false);
+  protected readonly errorDescarga = signal<string | null>(null);
+  protected readonly errorBaja = signal<string | null>(null);
 
   constructor() {
     // Mientras haya pedidos en curso, el estado se actualiza solo cada 30 segundos.
@@ -248,6 +300,54 @@ export class MiCuentaPage {
           this.avisoClave.set('Listo: tu contraseña se actualizó.');
         },
         error: (e) => this.errorClave.set(mensajeDeError(e)),
+      });
+  }
+
+  protected cambiarPromociones(acepta: boolean): void {
+    this.avisoPromo.set(null);
+    this.errorPromo.set(null);
+    this.ocupadoPromo.set(true);
+    this.sesion
+      .promociones(acepta)
+      .pipe(finalize(() => this.ocupadoPromo.set(false)))
+      .subscribe({
+        next: () => this.avisoPromo.set(acepta ? 'Listo: te avisaremos de promociones.' : 'Listo: ya no te enviaremos promociones.'),
+        error: (e) => this.errorPromo.set(mensajeDeError(e)),
+      });
+  }
+
+  protected descargar(): void {
+    this.errorDescarga.set(null);
+    this.descargando.set(true);
+    this.sesion
+      .descargarDatos()
+      .pipe(finalize(() => this.descargando.set(false)))
+      .subscribe({
+        next: (archivo) => {
+          const url = URL.createObjectURL(archivo);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `mis-datos-sierrasurenlinea-${this.sesion.cliente()?.telefono ?? 'cuenta'}.json`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        },
+        error: (e) => this.errorDescarga.set(mensajeDeError(e)),
+      });
+  }
+
+  protected borrarCuenta(): void {
+    const { contrasena, entiendo } = this.baja.getRawValue();
+    if (!contrasena) return this.errorBaja.set('Escribe tu contraseña para confirmar.');
+    if (!entiendo) return this.errorBaja.set('Marca la casilla para confirmar que quieres borrar tu cuenta.');
+    this.errorBaja.set(null);
+    this.ocupado.set(true);
+    // El servidor borra también los avisos de todos sus dispositivos.
+    this.sesion
+      .borrarCuenta(contrasena)
+      .pipe(finalize(() => this.ocupado.set(false)))
+      .subscribe({
+        next: () => void this.router.navigateByUrl('/'),
+        error: (e) => this.errorBaja.set(mensajeDeError(e)),
       });
   }
 

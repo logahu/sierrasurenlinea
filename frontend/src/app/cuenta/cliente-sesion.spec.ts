@@ -8,6 +8,10 @@ describe('cuenta del cliente', () => {
   it('manda el token solo a su cuenta y al envío de pedidos', () => {
     expect(esPeticionDelCliente('GET', `${api}/clientes/yo`)).toBe(true);
     expect(esPeticionDelCliente('GET', `${api}/clientes/pedidos`)).toBe(true);
+    // Mis datos: descargar, promociones y baja van con la sesión.
+    expect(esPeticionDelCliente('GET', `${api}/clientes/yo/datos`)).toBe(true);
+    expect(esPeticionDelCliente('PUT', `${api}/clientes/yo/promociones`)).toBe(true);
+    expect(esPeticionDelCliente('POST', `${api}/clientes/yo/baja`)).toBe(true);
     expect(esPeticionDelCliente('POST', `${api}/pedidos`)).toBe(true);
     expect(esPeticionDelCliente('POST', `${api}/pedidos/carrito`)).toBe(true);
     expect(esPeticionDelCliente('POST', `${api}/clientes/entrar`)).toBe(false);

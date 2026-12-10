@@ -29,6 +29,11 @@ export const routes: Routes = [
     loadComponent: () => import('./ayuda/ayuda-page').then((m) => m.AyudaPage),
   },
   {
+    path: 'terminos',
+    title: 'Términos y condiciones · Sierra Sur en Línea',
+    loadComponent: () => import('./cuenta/terminos-page').then((m) => m.TerminosPage),
+  },
+  {
     path: 'privacidad',
     title: 'Aviso de privacidad · Sierra Sur en Línea',
     loadComponent: () => import('./cuenta/privacidad-page').then((m) => m.PrivacidadPage),
