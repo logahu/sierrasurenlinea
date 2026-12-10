@@ -2,8 +2,8 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 /**
- * Aviso de privacidad integral. Los datos marcados entre corchetes ([NOMBRE],
- * [DOMICILIO], [CORREO]) están pendientes de llenar con los datos del responsable.
+ * Aviso de privacidad integral. Responsable: SSL Tech. Correo para datos personales:
+ * protecciondedatos@sierrasurenlinea.com.mx. Pendiente: [DOMICILIO] del responsable.
  * Si cambias el contenido, sube también VERSION_PRIVACIDAD en ClienteResource (backend)
  * y la fecha de abajo: así queda registro de qué versión aceptó cada cliente.
  */
@@ -23,13 +23,18 @@ import { RouterLink } from '@angular/router';
   template: `
     <article>
       <h1>Aviso de privacidad</h1>
-      <p class="vigencia">Versión 2026-12 · Última actualización: diciembre de 2026</p>
+      <p class="vigencia">Versión 2026-12-10 · Última actualización: 10 de diciembre de 2026</p>
 
       <h2>1. Responsable de tus datos personales</h2>
       <p>
-        <mark>[NOMBRE]</mark>, con domicilio en <mark>[DOMICILIO]</mark> (en adelante, “Sierra Sur en Línea”), es
-        responsable del uso y protección de tus datos personales, conforme a la Ley Federal de Protección de Datos
+        <strong>SSL Tech</strong>, propietario y encargado de Sierra Sur en Línea, con domicilio en
+        <mark>[DOMICILIO]</mark> (en adelante, “Sierra Sur en Línea”), es responsable del uso y protección de tus
+        datos personales, conforme a la Ley Federal de Protección de Datos
         Personales en Posesión de los Particulares y demás normativa aplicable.
+      </p>
+      <p>
+        Para cualquier asunto sobre tus datos personales escribe a
+        <a href="mailto:protecciondedatos@sierrasurenlinea.com.mx">protecciondedatos&#64;sierrasurenlinea.com.mx</a>.
       </p>
 
       <h2>2. Datos personales que recabamos</h2>
@@ -95,7 +100,8 @@ import { RouterLink } from '@angular/router';
       <p>
         Desde <a routerLink="/cuenta">Mi cuenta</a> puedes hacerlo tú mismo en cualquier momento: corregir tu nombre,
         correo y dirección; <strong>descargar una copia de tus datos</strong>; quitar el permiso para promociones; y
-        <strong>borrar tu cuenta</strong>. Para cualquier otra solicitud escribe a <mark>[CORREO]</mark> con tu nombre,
+        <strong>borrar tu cuenta</strong>. Para cualquier otra solicitud escribe a
+        <a href="mailto:protecciondedatos@sierrasurenlinea.com.mx">protecciondedatos&#64;sierrasurenlinea.com.mx</a> con tu nombre,
         el teléfono de tu cuenta, una descripción clara de lo que solicitas y, en su caso, el documento que acredite tu
         identidad. Te responderemos en un plazo máximo de 20 días hábiles.
       </p>

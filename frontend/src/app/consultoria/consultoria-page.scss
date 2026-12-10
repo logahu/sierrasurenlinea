@@ -191,4 +191,6 @@ h3 { font-size: 1.3rem; margin: 0; }
   border-radius: 1.5rem;
   background: radial-gradient(ellipse at top, rgba(59, 108, 255, .18), transparent 70%), var(--ssl-tarjeta);
   p { color: var(--ssl-suave); margin: 0 0 1.5rem; }
+  .boton + p { margin: 1.25rem 0 0; }
+  p a { color: inherit; text-decoration: underline; }
 }

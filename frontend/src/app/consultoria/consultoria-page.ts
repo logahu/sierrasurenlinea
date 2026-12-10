@@ -1,4 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { enlaceWhatsapp } from '../catalogo/contacto';
 
 /** WhatsApp de contacto de SSL Tech (por ahora el mismo de Sierra Sur en Línea). */
@@ -31,6 +32,7 @@ interface Proyecto {
  */
 @Component({
   selector: 'app-consultoria-page',
+  imports: [RouterLink],
   templateUrl: './consultoria-page.html',
   styleUrl: './consultoria-page.scss',
 })

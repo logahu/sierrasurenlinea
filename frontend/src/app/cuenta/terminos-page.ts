@@ -2,8 +2,8 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 /**
- * Términos y condiciones de uso. Los datos entre corchetes ([NOMBRE], [CORREO]) están
- * pendientes de llenar con los datos del responsable (los mismos del Aviso de privacidad).
+ * Términos y condiciones de uso. Responsable: SSL Tech (el mismo del Aviso de privacidad).
+ * Contacto: ventas@sierrasurenlinea.com.mx; datos personales: protecciondedatos@sierrasurenlinea.com.mx.
  * Si cambias el contenido, sube también VERSION_TERMINOS en ClienteResource (backend) y la
  * fecha de abajo: así queda registro de qué versión aceptó cada cliente.
  */
@@ -23,11 +23,11 @@ import { RouterLink } from '@angular/router';
   template: `
     <article>
       <h1>Términos y condiciones</h1>
-      <p class="vigencia">Versión 2026-12 · Última actualización: diciembre de 2026</p>
+      <p class="vigencia">Versión 2026-12-10 · Última actualización: 10 de diciembre de 2026</p>
 
       <h2>1. Qué es Sierra Sur en Línea</h2>
       <p>
-        Sierra Sur en Línea (sierrasurenlinea.com.mx y su app), operado por <mark>[NOMBRE]</mark>, es un directorio
+        Sierra Sur en Línea (sierrasurenlinea.com.mx y su app), propiedad de <strong>SSL Tech</strong>, que lo opera y administra, es un directorio
         en línea donde los negocios de la región muestran sus productos y servicios y reciben pedidos, citas y
         solicitudes. Al crear una cuenta o usar el sitio aceptas estos términos y el
         <a routerLink="/privacidad">Aviso de privacidad</a>.
@@ -53,7 +53,8 @@ import { RouterLink } from '@angular/router';
       <p>
         Para cancelar o cambiar un pedido o una cita, escríbele al negocio con tu folio lo antes posible. Los
         reembolsos de pagos en línea los hace el negocio por el mismo medio. Si no llegas a un acuerdo con el negocio,
-        escríbenos a <mark>[CORREO]</mark> y te ayudamos. Conservas tus derechos como consumidor ante la Procuraduría
+        escríbenos a
+        <a href="mailto:ventas@sierrasurenlinea.com.mx">ventas&#64;sierrasurenlinea.com.mx</a> y te ayudamos. Conservas tus derechos como consumidor ante la Procuraduría
         Federal del Consumidor (Profeco).
       </p>
 
@@ -88,7 +89,11 @@ import { RouterLink } from '@angular/router';
 
       <h2>9. Contacto y leyes aplicables</h2>
       <p>
-        Para cualquier duda escríbenos a <mark>[CORREO]</mark>. Estos términos se rigen por las leyes de los Estados
+        Para cualquier duda escríbenos a
+        <a href="mailto:ventas@sierrasurenlinea.com.mx">ventas&#64;sierrasurenlinea.com.mx</a>. Para asuntos de tus
+        datos personales escribe a
+        <a href="mailto:protecciondedatos@sierrasurenlinea.com.mx">protecciondedatos&#64;sierrasurenlinea.com.mx</a>.
+        Estos términos se rigen por las leyes de los Estados
         Unidos Mexicanos.
       </p>
     </article>
