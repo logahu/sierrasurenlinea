@@ -1,0 +1,91 @@
+# Plan: refactor del backend a monolito modular
+
+Fecha: 10 de diciembre de 2026. Base revisada: `main` en `d7ce53b` (PR #45).
+Objetivo: que agregar un negocio nuevo, con sus propias tablas y servicios, no obligue a tocar
+los demás módulos ni a desplegar para darlo de alta; y que cualquier módulo pueda separarse
+después como servicio propio si su carga lo pide.
+
+**Decisión:** se queda un solo backend Quarkus (monolito modular). No se pasa a microservicios:
+cada servicio extra en Render cuesta $7 USD/mes y agrega operación. Se extrae un servicio solo
+cuando un módulo tenga carga o ritmo distinto (candidatos: `taxis`, `whatsapp` + `recepcion`).
+
+## Diagnóstico (10/dic/2026)
+
+| # | Problema | Evidencia | Efecto al crecer |
+|---|---|---|---|
+| 1 | Ciclos entre módulos | `admin ↔ catalogo`, `admin ↔ historial`, `clientes ↔ pedidos`, `pedidos ↔ agenda`, `pedidos ↔ cobros`; el núcleo importa funciones (`clientes → pedidos`, `clientes → lealtad`, `colonias → pedidos`) | Cada negocio nuevo toca código de los demás; no se puede separar ni probar un módulo solo |
+| 2 | `Negocio` acumula columnas por función | `agendaActiva`, `botActivo`, `waPhoneNumberId`, `horarioCitas`, `minutosCita`, `video*`, `videosProceso`, `topeAdelanto`, `soloMayoresEdad`, `modoPedido`; `esTaxi()` decide por el slug del giro | Cada requisito nuevo es otra columna en la tabla que usan todos |
+| 3 | Altas de negocios por migración | `V4`, `V11`, `V26`, `V34`, `V39`, `V45` hacen `INSERT INTO negocio` | Dar de alta un cliente exige un despliegue; datos y esquema mezclados |
+| 4 | Lógica en los Resources | `TaxiPanelResource` 742 líneas, `PedidoResource` 493 | No se reutiliza desde scheduler, WhatsApp u otro servicio |
+| 5 | Nombres heredados | paquete `mx.turamohoy`, artefacto `turamohoy-backend`, servicio `turamohoy-api` | Confusión; renombrar sale más caro cada mes |
+| 6 | Panel del frontend en una sola carpeta | `frontend/src/app/admin/` con 72 archivos de todos los módulos | Mismo acoplamiento que en el backend |
+
+## Estructura objetivo
+
+```
+mx.sierrasurenlinea
+├── plataforma/   núcleo: negocio, giro, usuarios/auth, clientes, fotos, bitácora, colonias, ajustes
+│                 (no importa nada de modulos/)
+└── modulos/      cada uno depende solo de plataforma/
+    ├── pedidos/  agenda/  cobros/  lealtad/  publicidad/  tablero/
+    ├── taxis/    tianguis/  whatsapp/  recepcion/
+    └── <nuevo>/
+```
+
+Reglas:
+- **Núcleo → módulos: prohibido.** Si el núcleo necesita avisar algo, publica un evento CDI.
+- **Módulo → módulo: prohibido.** Se comunican por eventos (`Event<PedidoCreado>`, `@Observes`)
+  o por una interfaz que vive en el núcleo y que el módulo implementa.
+- **Resources = solo HTTP** (validación, DTOs, códigos). La lógica va en servicios `@ApplicationScoped`.
+- **Funciones por negocio** en `negocio_modulo (negocio_id, modulo, activo, config JSONB)` o en
+  tablas de configuración del propio módulo (`agenda_config`, `whatsapp_config`…).
+  `Negocio` queda con identidad, contacto y apariencia.
+- **Datos por módulo:** un schema de PostgreSQL por módulo en la misma base de Neon
+  (`taxis.*`, `tianguis.*`…), cada uno con su carpeta de Flyway. Separar la base después es
+  mover un schema, no desenredar tablas.
+- **Altas de negocios desde el panel.** Las migraciones solo cambian el esquema; los datos de
+  ejemplo van en una semilla de desarrollo.
+
+## Pasos
+
+Cada paso es una rama `refactor/paso-N-…` con su PR; CI en verde antes del merge. Ningún paso
+cambia el comportamiento para los visitantes.
+
+1. **Medir y congelar (ArchUnit).** `ArquitecturaTest` con 4 reglas congeladas: sin ciclos entre
+   paquetes, el núcleo no depende de los módulos, los módulos no dependen entre sí y nadie llama
+   a un Resource. Las violaciones actuales quedan en `backend/src/test/resources/archunit_store`
+   como línea base; una violación nueva rompe el CI. Cada paso siguiente debe **achicar** ese registro.
+2. **Renombrar y reacomodar paquetes.** `mx.turamohoy` → `mx.sierrasurenlinea.plataforma.*` y
+   `mx.sierrasurenlinea.modulos.*`; artefacto `sierrasurenlinea-backend`. Separar en `admin` lo que
+   es auth/usuarios (núcleo) de las pantallas de catálogo y comida (van con su módulo).
+   El servicio de Render conserva su nombre y URL para no romper la app ni el webhook de Meta.
+   Actualizar las reglas de ArchUnit a los paquetes nuevos y regenerar el registro en el mismo PR.
+3. **Romper los ciclos con eventos.** Primero `clientes ↔ pedidos`, `pedidos ↔ agenda`,
+   `pedidos ↔ cobros`; luego `catalogo → clientes` y `colonias → pedidos`.
+4. **Capa de servicios.** Sacar la lógica de `TaxiPanelResource`, `PedidoResource`,
+   `TianguisResource` y los `Admin*Resource` más grandes a servicios, con pruebas unitarias.
+5. **`negocio_modulo` y configuración por módulo** (migración V47+). Mover las columnas de
+   funciones de `Negocio`, reemplazar `esTaxi()` y los flags por "módulo activo". Mantener la
+   lectura de las columnas viejas una versión y borrarlas en una migración posterior.
+6. **Schemas por módulo.** Empezar con `taxis` y `tianguis` (los más aislados). Flyway con una
+   ubicación por módulo. Probar en H2 (modo PostgreSQL) y en el job `pg` del CI.
+7. **Altas desde el panel.** Formulario de "nuevo negocio" con módulos activables; las semillas
+   de negocios salen de las migraciones nuevas (las viejas no se tocan: ya están aplicadas en Neon).
+8. **Frontend.** Partir `admin/` por módulo (`admin/pedidos`, `admin/taxis`…) con rutas lazy, y el
+   menú del panel armado según los módulos activos del negocio.
+
+Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
+
+## Cómo se mide el avance
+
+- Número de violaciones por regla en `archunit_store` (debe bajar en cada PR; meta: 0).
+- Columnas de funciones en `negocio` (meta: 0).
+- Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
+
+## Riesgos
+
+- **Migraciones ya aplicadas:** nunca editar `V1`–`V46`; todo cambio es una migración nueva.
+- **Renombre de paquete:** las clases de Panache y los `@Path` no cambian de URL; revisar
+  referencias por nombre de clase en `application.properties` y en el OpenAPI.
+- **Despliegue en Render:** cada paso toca `backend/`, así que redespliega; hacer merge en horario
+  de poco tráfico y revisar los logs de Flyway.
