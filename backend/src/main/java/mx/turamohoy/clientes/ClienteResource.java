@@ -50,9 +50,9 @@ public class ClienteResource {
     mx.turamohoy.fotos.Avatares avatares;
 
     /** Versión vigente del aviso de privacidad (cámbiala si cambias el texto del aviso). */
-    public static final String VERSION_PRIVACIDAD = "2026-12";
+    public static final String VERSION_PRIVACIDAD = "2026-12-10";
     /** Versión vigente de los términos y condiciones (cámbiala si cambias su texto). */
-    public static final String VERSION_TERMINOS = "2026-12";
+    public static final String VERSION_TERMINOS = "2026-12-10";
     static final Duration DURACION_SESION = Duration.ofDays(30);
     static final int INTENTOS_MAXIMOS = 5;
     static final Duration ESPERA = Duration.ofMinutes(15);
