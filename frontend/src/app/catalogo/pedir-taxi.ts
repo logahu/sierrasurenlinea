@@ -3,11 +3,12 @@ import { Component, DestroyRef, computed, inject, input, signal } from '@angular
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import { MapaUbicacion } from '../mapa/mapa-ubicacion';
+import { MapaViaje } from '../mapa/mapa-viaje';
 import { Router } from '@angular/router';
 import { mensajeDeError } from '../admin/autorizacion';
 import { ClienteSesionService } from '../cuenta/cliente-sesion';
 import { MiViaje } from './mi-viaje';
-import { ViajeTaxi, ViajesApi, cuandoTexto, fechaLocal, problemaHora, programadoIso } from './viaje';
+import { ViajeTaxi, ViajesApi, cuandoTexto, fechaLocal, marcasLibres, problemaHora, programadoIso } from './viaje';
 import { ColoniasService, clave } from '../colonias/colonias';
 import { Negocio, Producto } from './catalogo.model';
 import { enlaceTelefono, enlaceWhatsapp } from './contacto';
@@ -20,7 +21,7 @@ import { mensajeTaxi } from './taxi';
  */
 @Component({
   selector: 'app-pedir-taxi',
-  imports: [CurrencyPipe, MiViaje, MapaUbicacion],
+  imports: [CurrencyPipe, MiViaje, MapaUbicacion, MapaViaje],
   template: `
     <section class="taxi" [style.--sitio]="negocio().colorPrimario" aria-labelledby="t-pedir">
       <h2 id="t-pedir">{{ viaje() ? 'Tu viaje' : 'Pide tu taxi' }}</h2>
@@ -143,6 +144,27 @@ import { mensajeTaxi } from './taxi';
         </section>
       }
 
+      @if (libres.value()?.sitios?.length) {
+        <section class="libres" aria-labelledby="t-libres">
+          <div class="libres-cab">
+            <h3 id="t-libres">Taxis libres ahora</h3>
+            <label>Ver
+              <select (change)="filtroSitio.set($any($event.target).value)" aria-label="Filtrar por sitio">
+                <option value="" [selected]="filtroSitio() === ''">Todos los sitios</option>
+                @for (s of libres.value()!.sitios; track s.slug) {
+                  <option [value]="s.slug" [selected]="filtroSitio() === s.slug">{{ s.nombre }} ({{ s.libres }})</option>
+                }
+              </select>
+            </label>
+          </div>
+          <app-mapa-viaje [marcas]="marcasLibres()" alto="18rem" descripcion="Mapa con los taxis libres, en ubicación aproximada" />
+          <p class="nota">
+            @if (marcasLibres().length === 0) { Ahora no hay taxis libres en el mapa. }
+            Solo aparecen taxis en servicio y libres. La ubicación es aproximada (unos {{ libres.value()!.metros }} m) y se actualiza sola.
+          </p>
+        </section>
+      }
+
       @if (zonas().length) {
         <div class="tarifas">
           <h3>Tarifas por zona</h3>
@@ -197,6 +219,10 @@ import { mensajeTaxi } from './taxi';
     .ubicacion { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: .9rem; margin-top: -.3rem; }
     .link { font: inherit; background: none; border: 0; padding: 0; color: var(--sitio); font-weight: 700; cursor: pointer; text-decoration: underline; }
     .otro-sitio { grid-column: 1 / -1; }
+    .libres { grid-column: 1 / -1; background: var(--superficie, #fff); border: 1px solid var(--linea, #e5ddd2); border-top: 5px solid var(--sitio); border-radius: 1rem; padding: 1rem; display: grid; gap: .6rem; }
+    .libres-cab { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
+    .libres h3 { margin: 0; }
+    .libres label { display: flex; gap: .4rem; align-items: center; }
     app-mi-viaje { grid-column: 1 / -1; max-width: 36rem; width: 100%; }
     .btn-tel { border: 2px solid var(--sitio); color: var(--sitio); background: transparent; }
     .nota { margin: 0; font-size: .85rem; color: var(--tinta-suave, #6b6259); }
@@ -253,6 +279,15 @@ export class PedirTaxi {
     stream: ({ params }) => (params.activo ? this.viajes.espera(params.slug, params.punto) : of(null)),
   });
 
+  /** Mapa de taxis libres de los sitios que lo tienen activo (con cuenta, mientras no hay viaje). */
+  protected readonly libres = rxResource({
+    params: () => this.conCuenta() && !this.viaje(),
+    stream: ({ params }) => (params ? this.viajes.disponibles() : of(null)),
+  });
+  /** '' = todos los sitios. */
+  protected readonly filtroSitio = signal('');
+  protected readonly marcasLibres = computed(() => marcasLibres(this.libres.value(), this.filtroSitio()));
+
   constructor() {
     // Si ya tiene un viaje en curso, se muestra en lugar del formulario.
     if (this.sesion.activa()) {
@@ -261,6 +296,7 @@ export class PedirTaxi {
     const reloj = setInterval(() => {
       if (!this.conCuenta() || this.viaje()) return;
       this.espera.reload();
+      this.libres.reload();
       // Un programado se activa 20 min antes: entonces aparece como viaje en curso.
       if (this.programados.value()?.length) {
         this.programados.reload();

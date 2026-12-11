@@ -72,7 +72,7 @@ public class TaxiPanelResource {
 
     public record Resumen(String slug, String nombre, String color, String turnoInicio, String turnoFin,
                           LocalDate hoy, boolean enTurno, boolean esPresidente, long unidades, long choferes,
-                          long conChoferHoy, List<UnidadHoy> unidadesHoy) {
+                          long conChoferHoy, List<UnidadHoy> unidadesHoy, boolean mapaPasajero) {
     }
 
     /** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o vacío. */
@@ -188,7 +188,7 @@ public class TaxiPanelResource {
                 enTurno, u.esDueno() || Rol.ENCARGADO.equals(u.rol),
                 TaxiUnidad.count("negocio = ?1 and activa = true", n),
                 Usuario.count("negocio = ?1 and rol = ?2 and activo = true", n, Rol.CHOFER),
-                hoy.stream().filter(UnidadHoy::confirmado).count(), hoy);
+                hoy.stream().filter(UnidadHoy::confirmado).count(), hoy, t.mapaPasajero);
     }
 
     /** El turno lo cambian el administrador y el presidente; la base no. */
@@ -738,5 +738,32 @@ public class TaxiPanelResource {
             sb.append(LETRAS.charAt(AZAR.nextInt(LETRAS.length())));
         }
         return sb.toString();
+    }
+
+    public record EdicionMapaPasajero(boolean activo) {
+    }
+
+    /**
+     * Si los taxis libres del sitio aparecen en el mapa del pasajero (en ubicación aproximada). Solo lo
+     * cambia el administrador de la plataforma.
+     */
+    @PUT
+    @Path("/mapa-pasajero")
+    @Transactional
+    public Resumen mapaPasajero(@PathParam("slug") String slug, @NotNull EdicionMapaPasajero e) {
+        Negocio n = sitio(slug);
+        Usuario u = sesion.usuario();
+        if (!u.esDueno()) {
+            throw Errores.de(Status.FORBIDDEN, "El mapa de taxis para pasajeros solo lo activa el administrador.");
+        }
+        TaxiSitio t = TaxiSitio.de(n);
+        if (t.mapaPasajero != e.activo()) {
+            t.mapaPasajero = e.activo();
+            t.actualizado = Instant.now();
+            Bitacora.anotar(u, n, "NEGOCIO", n.id,
+                    e.activo() ? "Activó el mapa de taxis libres para pasajeros" : "Apagó el mapa de taxis libres para pasajeros",
+                    e.activo() ? "Apagado → Activo" : "Activo → Apagado");
+        }
+        return resumen(slug);
     }
 }

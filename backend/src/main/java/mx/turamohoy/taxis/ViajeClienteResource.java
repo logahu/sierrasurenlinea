@@ -125,4 +125,15 @@ public class ViajeClienteResource {
         }
         return v;
     }
+
+    /**
+     * Taxis libres en el mapa, en ubicación aproximada, de los sitios donde el administrador lo activó.
+     * {@code sitio} filtra a uno; sin él salen todos.
+     */
+    @GET
+    @Path("/disponibles")
+    @Transactional
+    public Viajes.Disponibles disponibles(@jakarta.ws.rs.QueryParam("sitio") String sitio) {
+        return Viajes.disponibles(sesion.cliente().probador, sitio);
+    }
 }

@@ -11,6 +11,14 @@ public final class Geo {
     static final double FACTOR_CALLES = 1.35;
     static final double KMH = 22.0;
 
+    /**
+     * Tamaño de la cuadrícula del mapa del pasajero, en grados (unos 250 m en Miahuatlán). El pasajero
+     * ve el centro del cuadro donde está el taxi, no su posición exacta.
+     */
+    public static final double CELDA_APROX = 0.0025;
+    /** Lo que se le dice al pasajero: «ubicación aproximada, ± N m». */
+    public static final int METROS_APROX = 250;
+
     private Geo() {
     }
 
@@ -36,5 +44,11 @@ public final class Geo {
     /** Kilómetros con un decimal, para mostrar. */
     public static double redondo(double km) {
         return Math.round(km * 10) / 10.0;
+    }
+
+    /** El centro del cuadro de {@link #CELDA_APROX} donde cae la coordenada, con 6 decimales. */
+    public static double aproximada(double grados) {
+        double centro = (Math.floor(grados / CELDA_APROX) + 0.5) * CELDA_APROX;
+        return Math.round(centro * 1_000_000) / 1_000_000.0;
     }
 }

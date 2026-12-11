@@ -73,6 +73,35 @@ export interface SolicitudViaje {
 /** Taxis libres ahora y, con la ubicación del pasajero, a cuántos minutos está el más cercano. */
 export interface Espera { libres: number; minutos: number | null; distanciaKm: number | null }
 
+/** Un sitio que muestra sus taxis libres en el mapa del pasajero. */
+export interface SitioMapa { slug: string; nombre: string; color: string; libres: number }
+/** Taxis libres de un sitio en un mismo cuadro del mapa (ubicación aproximada). */
+export interface TaxiLibre { sitio: string; lat: number; lng: number; taxis: number }
+/** Mapa de taxis libres: solo aparecen los sitios donde el administrador lo activó. */
+export interface Disponibles { sitios: SitioMapa[]; taxis: TaxiLibre[]; metros: number }
+
+/** Marcas del mapa de taxis libres; {@code sitio} vacío = todos los sitios. */
+export function marcasLibres(d: Disponibles | null | undefined, sitio: string): {
+  id: string; lat: number; lng: number; tipo: 'taxi'; etiqueta?: string; detalle: string; color: string;
+}[] {
+  if (!d) return [];
+  const porSlug = new Map(d.sitios.map((s) => [s.slug, s]));
+  return d.taxis
+    .filter((t) => !sitio || t.sitio === sitio)
+    .map((t) => {
+      const s = porSlug.get(t.sitio);
+      return {
+        id: `${t.sitio}:${t.lat},${t.lng}`,
+        lat: t.lat,
+        lng: t.lng,
+        tipo: 'taxi' as const,
+        etiqueta: t.taxis > 1 ? `×${t.taxis}` : undefined,
+        detalle: `${s?.nombre ?? t.sitio} · ${t.taxis === 1 ? '1 taxi libre' : t.taxis + ' taxis libres'} por aquí`,
+        color: s?.color ?? '#1864ab',
+      };
+    });
+}
+
 export const ESTADOS_VIAJE: Record<EstadoViaje, { texto: string; clase: string }> = {
   PROGRAMADO: { texto: 'Programado', clase: 'azul' },
   SOLICITADO: { texto: 'Buscando chofer', clase: 'ambar' },
@@ -175,6 +204,10 @@ export class ViajesApi {
   espera(sitio: string, punto: { lat: number; lng: number } | null): Observable<Espera> {
     const params: Record<string, number> = punto ? { lat: punto.lat, lng: punto.lng } : {};
     return this.http.get<Espera>(`${this.base}/sitios/${encodeURIComponent(sitio)}/espera`, { params });
+  }
+  /** Taxis libres (aproximados) de los sitios que los muestran en el mapa. */
+  disponibles(): Observable<Disponibles> {
+    return this.http.get<Disponibles>(`${this.base}/disponibles`);
   }
   /** Mis viajes programados que esperan su hora. */
   programados(): Observable<ViajeTaxi[]> {
