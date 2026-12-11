@@ -79,6 +79,14 @@ Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
 ## Cómo se mide el avance
 
 - Número de violaciones por regla en `archunit_store` (debe bajar en cada PR; meta: 0).
+  Línea base del 11/dic/2026 (PR #47):
+
+  | Regla | Violaciones |
+  |---|---|
+  | Ciclos directos entre paquetes | 1095 (los mayores: `admin ↔ catalogo` 413, `clientes ↔ pedidos` 105, `taxis ↔ pedidos` 99, `admin ↔ historial` 81, `agenda ↔ pedidos` 58) |
+  | Núcleo → módulos funcionales | 124 |
+  | Módulos funcionales entre sí | 309 líneas del registro |
+  | Clases que usan un Resource | 22 |
 - Columnas de funciones en `negocio` (meta: 0).
 - Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
 
