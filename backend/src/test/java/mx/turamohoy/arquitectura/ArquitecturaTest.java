@@ -1,17 +1,24 @@
 package mx.turamohoy.arquitectura;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
 
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.Set;
 
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.dependencies.SliceAssignment;
 import com.tngtech.archunit.library.dependencies.SliceIdentifier;
 
@@ -43,12 +50,17 @@ class ArquitecturaTest {
             "agenda", "cobros", "lealtad", "pedidos", "publicidad", "recepcion",
             "tablero", "taxis", "tianguis", "whatsapp");
 
-    /** 1. No hay ciclos entre paquetes de primer nivel (p. ej. clientes → pedidos → clientes). */
+    /**
+     * 1. No hay ciclos directos entre paquetes de primer nivel (A usa B y B usa A).
+     *
+     * <p>No se usa {@code slices().beFreeOfCycles()}: corta en 100 ciclos y su orden no es fijo,
+     * así que no sirve como línea base congelada. Esta versión reporta cada dependencia que forma
+     * parte de un par A ↔ B, siempre igual. Los ciclos más largos los atrapan las reglas 2 y 3.
+     */
     @ArchTest
     static final ArchRule sin_ciclos_entre_modulos = freeze(
-            slices().matching(RAIZ + ".(*)..")
-                    .namingSlices("$1")
-                    .should().beFreeOfCycles()
+            classes().that().resideInAPackage(RAIZ + "..")
+                    .should(new SinCiclosDirectos())
                     .because("los ciclos impiden separar, probar o reemplazar un módulo sin tocar los demás"));
 
     /** 2. El núcleo no conoce a los módulos funcionales. */
@@ -93,18 +105,58 @@ class ArquitecturaTest {
         return dolar < 0 ? simple : simple.substring(0, dolar);
     }
 
+    /** Paquete de primer nivel bajo la raíz ("pedidos" para mx.turamohoy.pedidos.dto), o null. */
+    static String modulo(JavaClass c) {
+        String pkg = c.getPackageName();
+        if (!pkg.startsWith(RAIZ + ".")) {
+            return null;
+        }
+        String resto = pkg.substring(RAIZ.length() + 1);
+        int punto = resto.indexOf('.');
+        return punto < 0 ? resto : resto.substring(0, punto);
+    }
+
+    /** Reporta cada dependencia A → B cuando también existe alguna dependencia B → A. */
+    static final class SinCiclosDirectos extends ArchCondition<JavaClass> {
+        private final Set<String> aristas = new HashSet<>();
+
+        SinCiclosDirectos() {
+            super("no formar ciclos directos entre paquetes de primer nivel");
+        }
+
+        @Override
+        public void init(Collection<JavaClass> todas) {
+            for (JavaClass c : todas) {
+                String origen = modulo(c);
+                for (Dependency d : c.getDirectDependenciesFromSelf()) {
+                    String destino = modulo(d.getTargetClass());
+                    if (origen != null && destino != null && !origen.equals(destino)) {
+                        aristas.add(origen + ">" + destino);
+                    }
+                }
+            }
+        }
+
+        @Override
+        public void check(JavaClass c, ConditionEvents eventos) {
+            String origen = modulo(c);
+            for (Dependency d : c.getDirectDependenciesFromSelf()) {
+                String destino = modulo(d.getTargetClass());
+                if (origen != null && destino != null && !origen.equals(destino)
+                        && aristas.contains(destino + ">" + origen)) {
+                    eventos.add(SimpleConditionEvent.violated(d,
+                            "ciclo " + origen + " <-> " + destino + ": " + d.getDescription()));
+                }
+            }
+        }
+    }
+
     /** Asigna cada clase a su módulo funcional; el núcleo y lo demás se ignoran. */
     static final class SoloModulos implements SliceAssignment {
         @Override
         public SliceIdentifier getIdentifierOf(JavaClass c) {
-            String pkg = c.getPackageName();
-            if (!pkg.startsWith(RAIZ + ".")) {
-                return SliceIdentifier.ignore();
-            }
-            String resto = pkg.substring(RAIZ.length() + 1);
-            int punto = resto.indexOf('.');
-            String modulo = punto < 0 ? resto : resto.substring(0, punto);
-            return MODULOS.contains(modulo) ? SliceIdentifier.of(modulo) : SliceIdentifier.ignore();
+            String modulo = modulo(c);
+            return modulo != null && MODULOS.contains(modulo) ? SliceIdentifier.of(modulo) : SliceIdentifier.ignore();
         }
 
         @Override
