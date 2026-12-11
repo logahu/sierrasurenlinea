@@ -75,9 +75,6 @@ public class TaxiPanelResource {
                           long conChoferHoy, List<UnidadHoy> unidadesHoy, boolean mapaPasajero) {
     }
 
-    public record EdicionMapaPasajero(boolean activo) {
-    }
-
     /** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o vacío. */
     public record ChoferBreve(Long id, String nombre, String telefono, String avatar) {
         static ChoferBreve de(Usuario u) {
@@ -220,30 +217,6 @@ public class TaxiPanelResource {
         t.turnoFin = fin;
         t.actualizado = Instant.now();
         Bitacora.anotar(u, n, TURNO, n.id, "Cambió el turno del sitio", antes + " → " + inicio + "–" + fin);
-        return resumen(slug);
-    }
-
-    /**
-     * Si los taxis libres del sitio aparecen en el mapa del pasajero (en ubicación aproximada). Solo lo
-     * cambia el administrador de la plataforma.
-     */
-    @PUT
-    @Path("/mapa-pasajero")
-    @Transactional
-    public Resumen mapaPasajero(@PathParam("slug") String slug, @NotNull EdicionMapaPasajero e) {
-        Negocio n = sitio(slug);
-        Usuario u = sesion.usuario();
-        if (!u.esDueno()) {
-            throw Errores.de(Status.FORBIDDEN, "El mapa de taxis para pasajeros solo lo activa el administrador.");
-        }
-        TaxiSitio t = TaxiSitio.de(n);
-        if (t.mapaPasajero != e.activo()) {
-            t.mapaPasajero = e.activo();
-            t.actualizado = Instant.now();
-            Bitacora.anotar(u, n, "NEGOCIO", n.id,
-                    e.activo() ? "Activó el mapa de taxis libres para pasajeros" : "Apagó el mapa de taxis libres para pasajeros",
-                    e.activo() ? "Apagado → Activo" : "Activo → Apagado");
-        }
         return resumen(slug);
     }
 
@@ -765,5 +738,32 @@ public class TaxiPanelResource {
             sb.append(LETRAS.charAt(AZAR.nextInt(LETRAS.length())));
         }
         return sb.toString();
+    }
+
+    public record EdicionMapaPasajero(boolean activo) {
+    }
+
+    /**
+     * Si los taxis libres del sitio aparecen en el mapa del pasajero (en ubicación aproximada). Solo lo
+     * cambia el administrador de la plataforma.
+     */
+    @PUT
+    @Path("/mapa-pasajero")
+    @Transactional
+    public Resumen mapaPasajero(@PathParam("slug") String slug, @NotNull EdicionMapaPasajero e) {
+        Negocio n = sitio(slug);
+        Usuario u = sesion.usuario();
+        if (!u.esDueno()) {
+            throw Errores.de(Status.FORBIDDEN, "El mapa de taxis para pasajeros solo lo activa el administrador.");
+        }
+        TaxiSitio t = TaxiSitio.de(n);
+        if (t.mapaPasajero != e.activo()) {
+            t.mapaPasajero = e.activo();
+            t.actualizado = Instant.now();
+            Bitacora.anotar(u, n, "NEGOCIO", n.id,
+                    e.activo() ? "Activó el mapa de taxis libres para pasajeros" : "Apagó el mapa de taxis libres para pasajeros",
+                    e.activo() ? "Apagado → Activo" : "Activo → Apagado");
+        }
+        return resumen(slug);
     }
 }
