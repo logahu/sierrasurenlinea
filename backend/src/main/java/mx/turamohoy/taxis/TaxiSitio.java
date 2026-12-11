@@ -10,7 +10,10 @@ import mx.turamohoy.catalogo.model.Negocio;
 import java.time.Instant;
 import java.time.LocalTime;
 
-/** Datos propios de un sitio de taxis: su turno (hora local de Miahuatlán). */
+/**
+ * Datos propios de un sitio de taxis: su turno (hora local de Miahuatlán) y si sus taxis libres
+ * aparecen en el mapa del pasajero.
+ */
 @Entity
 @Table(name = "taxi_sitio")
 public class TaxiSitio extends PanacheEntityBase {
@@ -27,6 +30,10 @@ public class TaxiSitio extends PanacheEntityBase {
 
     @Column(name = "turno_fin", nullable = false)
     public LocalTime turnoFin = FIN;
+
+    /** Sus taxis libres aparecen (en ubicación aproximada) en el mapa del pasajero. Solo lo cambia el administrador. */
+    @Column(name = "mapa_pasajero", nullable = false)
+    public boolean mapaPasajero;
 
     @Column(nullable = false)
     public Instant actualizado = Instant.now();

@@ -417,6 +417,45 @@ public class Viajes {
                 .orElse(new ViajeClienteResource.Espera(libres.size(), null, null));
     }
 
+    /**
+     * Taxis libres para el mapa del pasajero: de los sitios donde el administrador lo activó y que esta
+     * persona puede ver. Solo cuentan los choferes en servicio, sin viaje y con ubicación reciente; no
+     * se dice quién es ni qué unidad, y la posición es el centro de un cuadro de unos 250 m
+     * ({@link Geo#aproximada}). Los taxis de un mismo sitio en el mismo cuadro salen juntos.
+     * {@code sitio} (opcional) filtra a un solo sitio.
+     */
+    public static ViajeClienteResource.Disponibles disponibles(boolean probador, String sitio) {
+        Instant ahora = Instant.now();
+        List<String> visibles = Negocio.estadosVisibles(probador);
+        List<ViajeClienteResource.SitioMapa> sitios = new java.util.ArrayList<>();
+        List<ViajeClienteResource.TaxiLibre> taxis = new java.util.ArrayList<>();
+        for (TaxiSitio t : TaxiSitio.<TaxiSitio>list("mapaPasajero = true")) {
+            Negocio n = Negocio.findById(t.negocioId);
+            if (n == null || !n.esTaxi() || !visibles.contains(n.estado)) {
+                continue;
+            }
+            List<Usuario> libres = libres(n);
+            java.util.Set<Long> ids = new java.util.HashSet<>(libres.stream().map(c -> c.id).toList());
+            java.util.Map<String, int[]> celdas = new java.util.TreeMap<>();
+            UbicacionChofer.<UbicacionChofer>list("negocio", n).stream()
+                    .filter(u -> ids.contains(u.choferId) && u.vigente(ahora))
+                    .forEach(u -> celdas.computeIfAbsent(
+                            Geo.aproximada(u.lat.doubleValue()) + "," + Geo.aproximada(u.lng.doubleValue()),
+                            k -> new int[1])[0]++);
+            int enMapa = celdas.values().stream().mapToInt(c -> c[0]).sum();
+            sitios.add(new ViajeClienteResource.SitioMapa(n.slug, n.nombre, n.colorPrimario, enMapa));
+            if (sitio != null && !sitio.isBlank() && !sitio.equals(n.slug)) {
+                continue;
+            }
+            celdas.forEach((k, c) -> {
+                String[] p = k.split(",");
+                taxis.add(new ViajeClienteResource.TaxiLibre(n.slug, Double.parseDouble(p[0]), Double.parseDouble(p[1]), c[0]));
+            });
+        }
+        sitios.sort(java.util.Comparator.comparing(ViajeClienteResource.SitioMapa::nombre));
+        return new ViajeClienteResource.Disponibles(sitios, taxis, Geo.METROS_APROX);
+    }
+
     // ------------------------------------------------------------------ Asignar
 
     /** El viaje bloqueado para cambiarlo (dos choferes no pueden tomar el mismo). */

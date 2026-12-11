@@ -20,6 +20,8 @@ import mx.turamohoy.clientes.Cliente;
 import mx.turamohoy.clientes.SesionCliente;
 import mx.turamohoy.pedidos.LimitePedidos;
 
+import java.util.List;
+
 /**
  * El pasajero (cliente con cuenta): pide un taxi a un sitio, sigue su viaje, le escribe al chofer
  * y puede cancelar antes de subir.
@@ -69,6 +71,29 @@ public class ViajeClienteResource {
         Negocio n = Negocio.visiblePorSlug(slug, c.probador)
                 .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe ese sitio."));
         return Viajes.espera(n, mx.turamohoy.pedidos.Ubicacion.de(lat, lng));
+    }
+
+    /** Un sitio que muestra sus taxis libres en el mapa; {@code libres}: cuántos hay ahora en el mapa. */
+    public record SitioMapa(String slug, String nombre, String color, int libres) {
+    }
+
+    /** Uno o más taxis libres de un sitio en un mismo cuadro del mapa (posición aproximada). */
+    public record TaxiLibre(String sitio, double lat, double lng, int taxis) {
+    }
+
+    /** {@code metros}: qué tan aproximada es la posición (lado del cuadro). */
+    public record Disponibles(List<SitioMapa> sitios, List<TaxiLibre> taxis, int metros) {
+    }
+
+    /**
+     * Taxis libres en el mapa, en ubicación aproximada, de los sitios donde el administrador lo activó.
+     * {@code sitio} filtra a uno; sin él salen todos.
+     */
+    @GET
+    @Path("/disponibles")
+    @Transactional
+    public Disponibles disponibles(@jakarta.ws.rs.QueryParam("sitio") String sitio) {
+        return Viajes.disponibles(sesion.cliente().probador, sitio);
     }
 
     /** Mi viaje en curso (o 204 si no tengo). */

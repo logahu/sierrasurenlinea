@@ -1,4 +1,4 @@
-import { activo, cuandoTexto, describirUnidad, enlacesNavegacion, minutosDesde, pasoDe, problemaHora, programadoIso } from './viaje';
+import { Disponibles, activo, cuandoTexto, describirUnidad, enlacesNavegacion, marcasLibres, minutosDesde, pasoDe, problemaHora, programadoIso } from './viaje';
 
 describe('viajes en taxi', () => {
   it('avance del viaje', () => {
@@ -32,5 +32,29 @@ describe('viajes en taxi', () => {
     expect(problemaHora(programadoIso('2026-12-09', '10:00'), '10:00', ahora)).toContain('7 días');
     expect(activo('PROGRAMADO')).toBe(true);
     expect(pasoDe('PROGRAMADO')).toBe(-1);
+  });
+
+  it('mapa de taxis libres: filtro por sitio y color de cada sitio', () => {
+    const d: Disponibles = {
+      metros: 250,
+      sitios: [
+        { slug: 'sitio-azteca', nombre: 'Sitio Azteca', color: '#e8590c', libres: 3 },
+        { slug: 'sitio-libertad', nombre: 'Sitio Libertad', color: '#1971c2', libres: 1 },
+      ],
+      taxis: [
+        { sitio: 'sitio-azteca', lat: 16.33125, lng: -96.59625, taxis: 2 },
+        { sitio: 'sitio-azteca', lat: 16.32875, lng: -96.59375, taxis: 1 },
+        { sitio: 'sitio-libertad', lat: 16.33375, lng: -96.59875, taxis: 1 },
+      ],
+    };
+    const todos = marcasLibres(d, '');
+    expect(todos.length).toBe(3);
+    expect(todos[0]).toEqual(expect.objectContaining({ tipo: 'taxi', color: '#e8590c', etiqueta: '×2',
+      detalle: 'Sitio Azteca · 2 taxis libres por aquí' }));
+    expect(todos[1].etiqueta).toBeUndefined();
+    const libertad = marcasLibres(d, 'sitio-libertad');
+    expect(libertad.length).toBe(1);
+    expect(libertad[0]).toEqual(expect.objectContaining({ color: '#1971c2', detalle: 'Sitio Libertad · 1 taxi libre por aquí' }));
+    expect(marcasLibres(null, '')).toEqual([]);
   });
 });

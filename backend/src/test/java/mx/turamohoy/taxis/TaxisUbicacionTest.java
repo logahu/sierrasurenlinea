@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.equalTo;
@@ -133,5 +134,66 @@ class TaxisUbicacionTest {
         como(base).when().get(SITIO + "/mapa").then().statusCode(200).body("chofer.id", not(hasItem(rosa.id())));
         como(rosa.token()).body(Map.of("lat", 16.33, "lng", -96.59)).when().post("/api/chofer/ubicacion").then().statusCode(409);
         como(rosa.token()).when().delete("/api/chofer/ubicacion").then().statusCode(204);
+    }
+
+    @Test
+    void elMapaDeTaxisLibresLoActivaSoloElAdministradorYEsAproximado() {
+        String dueno = Sesiones.dueno();
+        String telBase = Clientes.telefonoNuevo();
+        como(dueno).body(Map.of("nombre", "Base mapa pasajero", "telefono", telBase, "contrasena", "clave-segura-9",
+                "negocioSlug", "sitio-azteca", "rol", "BASE")).when().post("/api/admin/usuarios").then().statusCode(201);
+        String base = entrar(telBase, "clave-segura-9");
+        String pasajero = probador(dueno, "Paty Mapa");
+        String disponibles = "/api/clientes/taxis/disponibles";
+
+        // Apagado: el sitio no aparece en el mapa del pasajero.
+        como(dueno).body(Map.of("activo", false)).when().put(SITIO + "/mapa-pasajero").then().statusCode(200)
+                .body("mapaPasajero", equalTo(false));
+        como(pasajero).when().get(disponibles).then().statusCode(200)
+                .body("sitios.slug", not(hasItem("sitio-azteca")))
+                .body("taxis.sitio", not(hasItem("sitio-azteca")));
+
+        // La base (y el presidente) no lo pueden activar.
+        como(base).body(Map.of("activo", true)).when().put(SITIO + "/mapa-pasajero").then().statusCode(403);
+
+        // Lo activa el administrador.
+        como(dueno).body(Map.of("activo", true)).when().put(SITIO + "/mapa-pasajero").then().statusCode(200)
+                .body("mapaPasajero", equalTo(true));
+        como(base).when().get(SITIO).then().statusCode(200).body("mapaPasajero", equalTo(true));
+
+        try {
+            // Un chofer libre lejos del centro (cuadro solo para esta prueba).
+            Chofer luz = choferEnServicio(base, "Luz Mapa");
+            como(luz.token()).body(Map.of("lat", 16.40071, "lng", -96.70093)).when().post("/api/chofer/ubicacion")
+                    .then().statusCode(204);
+
+            // El pasajero lo ve en el centro del cuadro de ~250 m, sin nombre ni unidad.
+            Map<?, ?> cuadro = como(pasajero).when().get(disponibles).then().statusCode(200)
+                    .body("metros", equalTo(250))
+                    .body("sitios.find { it.slug == 'sitio-azteca' }.libres", greaterThanOrEqualTo(1))
+                    .body("taxis.lat", not(hasItem(16.40071f)))
+                    .extract().path("taxis.find { it.sitio == 'sitio-azteca' && it.lat == 16.40125f }");
+            org.junit.jupiter.api.Assertions.assertNotNull(cuadro, "El taxi debe salir en el centro del cuadro");
+            org.junit.jupiter.api.Assertions.assertEquals(-96.70125, ((Number) cuadro.get("lng")).doubleValue(), 1e-4);
+            org.junit.jupiter.api.Assertions.assertEquals(1, ((Number) cuadro.get("taxis")).intValue());
+            org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of("sitio", "lat", "lng", "taxis"), cuadro.keySet());
+
+            // Filtro por sitio: con otro sitio no salen los de Azteca, pero la lista de sitios sigue completa.
+            como(pasajero).when().get(disponibles + "?sitio=otro-sitio").then().statusCode(200)
+                    .body("taxis.sitio", not(hasItem("sitio-azteca")))
+                    .body("sitios.slug", hasItem("sitio-azteca"));
+            como(pasajero).when().get(disponibles + "?sitio=sitio-azteca").then().statusCode(200)
+                    .body("taxis.sitio", everyItem(equalTo("sitio-azteca")));
+
+            // Al salir a comer deja de estar libre y desaparece del mapa.
+            Map<String, Object> comida = new HashMap<>();
+            comida.put("tipo", "COMIDA");
+            comida.put("motivo", null);
+            como(luz.token()).body(comida).when().post("/api/chofer/estado").then().statusCode(200);
+            como(pasajero).when().get(disponibles).then().statusCode(200)
+                    .body("taxis.find { it.sitio == 'sitio-azteca' && it.lat == 16.40125f }", nullValue());
+        } finally {
+            como(dueno).body(Map.of("activo", false)).when().put(SITIO + "/mapa-pasajero").then().statusCode(200);
+        }
     }
 }

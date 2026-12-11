@@ -94,6 +94,8 @@ export interface ResumenSitio {
   choferes: number;
   conChoferHoy: number;
   unidadesHoy: UnidadHoy[];
+  /** Sus taxis libres aparecen (aproximados) en el mapa del pasajero. Solo lo cambia el administrador. */
+  mapaPasajero: boolean;
 }
 
 export interface ChoferTaxi {
@@ -162,6 +164,10 @@ export class TaxisApi {
 
   resumen(slug: string): Observable<ResumenSitio> {
     return this.http.get<ResumenSitio>(this.url(slug));
+  }
+  /** Solo el administrador. */
+  mapaPasajero(slug: string, activo: boolean): Observable<ResumenSitio> {
+    return this.http.put<ResumenSitio>(this.url(slug, '/mapa-pasajero'), { activo });
   }
   turno(slug: string, inicio: string, fin: string): Observable<ResumenSitio> {
     return this.http.put<ResumenSitio>(this.url(slug, '/turno'), { inicio, fin });

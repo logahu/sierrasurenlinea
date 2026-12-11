@@ -61,6 +61,15 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
         </div>
       </header>
 
+      @if (sesion.esDueno()) {
+        <div class="mapa-pasajero" role="group" aria-label="Mapa de taxis para pasajeros">
+          <span>🗺️ <b>Mapa de taxis libres para pasajeros:</b> {{ r.mapaPasajero ? 'Activo' : 'Apagado' }}
+            <small>El pasajero ve los taxis en servicio y libres, en ubicación aproximada, y puede filtrar por sitio.</small></span>
+          <button type="button" class="btn" [class.primario]="!r.mapaPasajero" [disabled]="ocupado()"
+            (click)="cambiarMapaPasajero(!r.mapaPasajero)">{{ r.mapaPasajero ? 'Apagar' : 'Activar' }}</button>
+        </div>
+      }
+
       <nav class="vistas" aria-label="Secciones del sitio">
         @for (v of vistas(); track v[0]) {
           <button type="button" [class.on]="vista() === v[0]" (click)="vista.set(v[0])">{{ v[1] }}</button>
@@ -400,6 +409,9 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
     .sitio p { margin: .2rem 0 0; color: var(--tinta-suave); }
     .estado { font-weight: 700; color: #868e96; } .estado.on { color: var(--follaje); }
     .kpis { display: flex; gap: 1rem; flex-wrap: wrap; } .kpis b { font-size: 1.2rem; }
+    .mapa-pasajero { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between;
+      padding: .6rem .9rem; border: 1px dashed var(--linea, #d8cfc4); border-radius: .8rem; margin: .5rem 0; }
+    .mapa-pasajero small { display: block; color: var(--tinta-suave, #6b6259); }
     .vistas { display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: .8rem; }
     .vistas button { font: inherit; padding: .45rem .9rem; border-radius: 999px; border: 1px solid var(--linea); background: var(--superficie); cursor: pointer; }
     .vistas button.on { background: var(--tinta); color: var(--fondo); border-color: var(--tinta); }
@@ -824,6 +836,19 @@ export class TaxisPage {
       next: (r) => {
         this.ocupado.set(false);
         this.contrasena.set({ nombre: r.chofer.nombre, telefono: r.chofer.telefono, contrasena: r.contrasena });
+      },
+      error: this.fallo,
+    });
+  }
+
+  /** Solo el administrador lo ve y lo cambia. */
+  protected cambiarMapaPasajero(activo: boolean): void {
+    this.empezar();
+    this.api.mapaPasajero(this.slug(), activo).subscribe({
+      next: (n) => {
+        this.ocupado.set(false);
+        this.resumen.set(n);
+        this.aviso.set(activo ? 'Los pasajeros ya ven en el mapa los taxis libres de este sitio.' : 'El mapa de taxis libres quedó apagado para este sitio.');
       },
       error: this.fallo,
     });
