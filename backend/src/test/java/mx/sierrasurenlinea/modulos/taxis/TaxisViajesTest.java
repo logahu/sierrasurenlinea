@@ -76,6 +76,23 @@ class TaxisViajesTest {
         return x;
     }
 
+    /** Programa de lealtad del sitio (sellos y 1 punto por cada $10) para probar que los viajes suman. */
+    private static void lealtadDelSitio(String dueno, boolean activo) {
+        Map<String, Object> c = new HashMap<>();
+        c.put("activo", activo);
+        c.put("sellosActivo", true);
+        c.put("sellosMeta", 10);
+        c.put("puntosActivo", true);
+        c.put("pesosPorPunto", 10);
+        c.put("terminos", "Prueba de lealtad en viajes.");
+        como(dueno).body(c).when().put("/api/admin/negocios/sitio-azteca/lealtad").then().statusCode(200);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void apagarLealtad() {
+        lealtadDelSitio(Sesiones.dueno(), false);
+    }
+
     @Test
     void elPasajeroPideElChoferLlegaYTermina() {
         String dueno = Sesiones.dueno();
@@ -89,6 +106,7 @@ class TaxisViajesTest {
         // Sitio Azteca está en pruebas: un cliente normal no lo ve; un probador sí.
         como(Clientes.nuevo("Cliente normal")).body(solicitud()).when().post(PEDIR).then().statusCode(404);
         String pasajero = probador(dueno, "Paty Pasajera");
+        lealtadDelSitio(dueno, true);
 
         int id = como(pasajero).body(solicitud()).when().post(PEDIR).then().statusCode(201)
                 .body("estado", equalTo("SOLICITADO")).body("folio", notNullValue())
@@ -136,6 +154,9 @@ class TaxisViajesTest {
         Number cobrado = como(pasajero).when().get(VIAJES + id).then().statusCode(200)
                 .body("estado", equalTo("TERMINADO")).extract().path("cobrado");
         org.junit.jupiter.api.Assertions.assertEquals(55.0, cobrado.doubleValue(), 0.001);
+        // Terminar el viaje lo entrega: el programa de lealtad (si está activo) suma por evento, sin que taxis lo llame.
+        org.junit.jupiter.api.Assertions.assertTrue(io.quarkus.narayana.jta.QuarkusTransaction.requiringNew().call(() ->
+                mx.sierrasurenlinea.modulos.lealtad.MovimientoLealtad.count("pedido.id = ?1", (long) id) > 0));
         como(pasajero).when().get(VIAJES + "activo").then().statusCode(204);
         como(pasajero).body(Map.of("texto", "Gracias")).when().post(VIAJES + id + "/mensajes").then().statusCode(409);
 

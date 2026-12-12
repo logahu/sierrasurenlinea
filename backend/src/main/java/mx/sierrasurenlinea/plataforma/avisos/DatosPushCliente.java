@@ -1,4 +1,4 @@
-package mx.sierrasurenlinea.modulos.pedidos;
+package mx.sierrasurenlinea.plataforma.avisos;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import mx.sierrasurenlinea.plataforma.clientes.Cliente;

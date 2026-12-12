@@ -7,10 +7,10 @@ import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
 import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
-import mx.sierrasurenlinea.modulos.agenda.Agenda;
+import mx.sierrasurenlinea.plataforma.ordenes.PedidoCambioDeEstado;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
-import mx.sierrasurenlinea.modulos.pedidos.Notificador;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.avisos.Notificador;
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
@@ -27,6 +27,9 @@ import java.util.concurrent.CompletableFuture;
 /** Reglas de los cobros en línea: anticipos de citas, enlaces de pago y lo que avisa Mercado Pago. */
 @ApplicationScoped
 public class Cobros {
+
+    @Inject
+    jakarta.enterprise.event.Event<PedidoCambioDeEstado> cambios;
 
     private static final Logger LOG = Logger.getLogger(Cobros.class);
 
@@ -248,7 +251,7 @@ public class Cobros {
         return r;
     }
 
-    private static Revision aplicar(Pago g, MercadoPago.PagoMp p) {
+    private Revision aplicar(Pago g, MercadoPago.PagoMp p) {
         g.mpEstado = p.estado();
         g.actualizado = Instant.now();
         switch (p.estado()) {
@@ -271,6 +274,7 @@ public class Cobros {
                 if (cita != null && Pedido.POR_PAGAR.equals(cita.estado)) {
                     cita.estado = Pedido.NUEVO;
                     cita.actualizado = Instant.now();
+                    cambios.fire(new PedidoCambioDeEstado(cita, Pedido.POR_PAGAR, cita.estado));
                     return new Revision(true, cita.id);
                 }
                 if (cita != null && Pedido.CANCELADO.equals(cita.estado)) {
@@ -324,7 +328,8 @@ public class Cobros {
                 if (cita != null && Pedido.POR_PAGAR.equals(cita.estado)) {
                     cita.estado = Pedido.CANCELADO;
                     cita.actualizado = ahora;
-                    Agenda.liberar(cita);
+                    // La agenda libera la hora de la cita que no se pagó.
+                    cambios.fire(new PedidoCambioDeEstado(cita, Pedido.POR_PAGAR, cita.estado));
                 }
             }
             return vencidos.size();

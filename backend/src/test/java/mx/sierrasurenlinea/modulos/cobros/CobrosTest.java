@@ -8,7 +8,7 @@ import jakarta.inject.Inject;
 import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
 import mx.sierrasurenlinea.modulos.agenda.RelojAgenda;
 import mx.sierrasurenlinea.plataforma.clientes.Clientes;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

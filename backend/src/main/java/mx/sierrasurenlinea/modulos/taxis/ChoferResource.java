@@ -16,7 +16,6 @@ import jakarta.ws.rs.core.MediaType;
 import mx.sierrasurenlinea.plataforma.seguridad.Rol;
 import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
 import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
-import mx.sierrasurenlinea.modulos.agenda.Agenda;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 
 import java.time.Instant;
@@ -218,7 +217,7 @@ public class ChoferResource {
         Negocio n = u.negocio;
         TaxiSitio t = TaxiSitio.de(n);
         LocalDate hoy = TaxiPanelResource.hoy();
-        LocalTime ahora = LocalTime.now(Agenda.ZONA);
+        LocalTime ahora = LocalTime.now(mx.sierrasurenlinea.plataforma.comun.Hora.ZONA);
         ChoferDia dia = delDia(u);
         TaxiChofer f = TaxiChofer.<TaxiChofer>findByIdOptional(u.id).orElse(null);
         LocalDate vence = f == null ? null : f.licenciaVence;

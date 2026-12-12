@@ -1,5 +1,5 @@
 #
-#Fri Dec 11 20:39:03 GMT-06:00 2026
+#Fri Dec 11 21:09:55 GMT-06:00 2026
 classes\ that\ reside\ in\ a\ package\ 'mx.sierrasurenlinea..'\ should\ no\ formar\ ciclos\ directos\ entre\ paquetes\ de\ primer\ nivel,\ because\ los\ ciclos\ impiden\ separar,\ probar\ o\ reemplazar\ un\ m\u00F3dulo\ sin\ tocar\ los\ dem\u00E1s=ec96fef3-dfec-43f8-8ea9-e068e8a14c02
 classes\ that\ reside\ in\ a\ package\ 'mx.sierrasurenlinea.modulos..'\ should\ no\ depender\ de\ otros\ m\u00F3dulos\ funcionales,\ because\ un\ negocio\ nuevo\ debe\ poder\ activar\ un\ m\u00F3dulo\ sin\ arrastrar\ a\ los\ dem\u00E1s=ae676e79-5b12-4e3c-9732-1041ae7bedb7
 no\ classes\ that\ reside\ in\ a\ package\ 'mx.sierrasurenlinea.plataforma..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ 'mx.sierrasurenlinea.modulos..',\ because\ el\ n\u00FAcleo\ debe\ poder\ usarse\ con\ cualquier\ combinaci\u00F3n\ de\ m\u00F3dulos;\ si\ un\ m\u00F3dulo\ necesita\ reaccionar\ a\ algo\ del\ n\u00FAcleo,\ se\ usa\ un\ evento\ CDI=56ae9bd0-fbc8-45a5-8e51-14ed62dcb565

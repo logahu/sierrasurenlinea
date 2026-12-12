@@ -1,4 +1,4 @@
-package mx.sierrasurenlinea.modulos.recepcion;
+package mx.sierrasurenlinea.modulos.agenda;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -6,17 +6,15 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
 import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
-import mx.sierrasurenlinea.modulos.agenda.Agenda;
-import mx.sierrasurenlinea.modulos.agenda.CitaBloque;
 import mx.sierrasurenlinea.plataforma.catalogo.model.ModoPedido;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
 import mx.sierrasurenlinea.plataforma.clientes.Cliente;
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
-import mx.sierrasurenlinea.modulos.pedidos.Notificador;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
-import mx.sierrasurenlinea.modulos.pedidos.PedidoLinea;
-import mx.sierrasurenlinea.modulos.pedidos.PedidoResource;
+import mx.sierrasurenlinea.plataforma.avisos.Notificador;
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
+import mx.sierrasurenlinea.plataforma.ordenes.PedidoCambioDeEstado;
+import mx.sierrasurenlinea.plataforma.ordenes.PedidoLinea;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -42,6 +40,9 @@ public class CitasRecepcion {
 
     @Inject
     Notificador notificador;
+
+    @Inject
+    jakarta.enterprise.event.Event<PedidoCambioDeEstado> cambios;
 
     /** Un servicio que se puede agendar, con lo que dura. */
     public record Servicio(Long id, String nombre, BigDecimal precio, String unidadPrecio, int minutos) {
@@ -105,7 +106,7 @@ public class CitasRecepcion {
         try {
             r = QuarkusTransaction.requiringNew().call(() -> apartar(s, telefono, nombre));
         } catch (RuntimeException e) {
-            if (PedidoResource.choqueDeAgenda(e)) {
+            if (Agenda.esChoque(e)) {
                 throw Errores.de(Status.CONFLICT, "Ese horario se acaba de ocupar. Elige otro.");
             }
             throw e;
@@ -130,7 +131,7 @@ public class CitasRecepcion {
         p.negocio = n;
         p.modo = ModoPedido.CITA;
         p.origen = Pedido.WHATSAPP;
-        p.tipo = PedidoResource.tipo(ModoPedido.CITA, lineas);
+        p.tipo = Pedido.tipoDe(ModoPedido.CITA, lineas);
         p.cliente = c;
         p.prueba = !n.publico() || c.probador;
         p.clienteNombre = nombre;
@@ -184,9 +185,10 @@ public class CitasRecepcion {
             if (!p.activo()) {
                 throw Errores.de(Status.CONFLICT, "Esa cita ya no está activa.");
             }
+            String antes = p.estado;
             p.estado = Pedido.CANCELADO;
             p.actualizado = Instant.now();
-            Agenda.liberar(p);
+            cambios.fire(new PedidoCambioDeEstado(p, antes, p.estado)); // la agenda libera la hora
             if (p.cliente != null) {
                 Bitacora.anotar(p.cliente, n, Bitacora.PEDIDO, p.id, "Canceló la cita " + p.folio + " por WhatsApp", p.cuando);
             }

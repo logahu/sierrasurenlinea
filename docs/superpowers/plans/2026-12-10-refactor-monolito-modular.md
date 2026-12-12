@@ -66,10 +66,14 @@ cambia el comportamiento para los visitantes.
      (con `@DefaultBean` vacío si el módulo no está). «Mis pedidos», el historial del cliente y
      sus avisos push pasan a `modulos.pedidos` con las mismas rutas; `Ubicacion` a
      `plataforma.comun`. Núcleo → módulos queda en 0.
-   - **3b. Módulos entre sí.** `taxis`, `agenda`, `cobros`, `lealtad`, `whatsapp`/`recepcion` usan
-     `pedidos` directamente (sobre todo `Pedido`, `Notificador`, `EstadoCambiado`). Decidir qué
-     parte de pedidos es núcleo (la orden genérica y los avisos) y cuál es módulo, y comunicar el
-     resto con eventos CDI.
+   - **3b. Módulos entre sí (hecho).** Decisión (11/dic/2026): `Pedido` es la orden genérica de la
+     plataforma (compra, cita, viaje, mandado), así que sube al núcleo: `Pedido`, `PedidoLinea`,
+     `EstadoCambiado` → `plataforma.ordenes`; `Notificador` y push → `plataforma.avisos`;
+     `Ajuste`, `LimitePedidos` y la hora (`Hora`) → `plataforma.comun`. Lo que era lógica de un
+     módulo usada por otro: evento síncrono `PedidoCambioDeEstado` (agenda libera, lealtad suma) y
+     contratos `ReservaDeCita` (agenda), `Anticipos` (cobros), `AvisoAlCliente` (taxis).
+     `recepcion` (las citas para la recepcionista de WhatsApp) se integra en `agenda`.
+     Sin cambios en tablas. Módulos entre sí queda en 0.
 4. **Capa de servicios.** Sacar la lógica de `TaxiPanelResource`, `PedidoResource`,
    `TianguisResource` y los `Admin*Resource` más grandes a servicios, con pruebas unitarias.
 5. **`negocio_modulo` y configuración por módulo** (migración V47+). Mover las columnas de
@@ -107,6 +111,10 @@ Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
   Después del paso 3a: ciclos **457**; núcleo → módulos **0**; módulos entre sí **290**
   dependencias (la regla 3 ahora registra cada dependencia por separado, igual que la de ciclos);
   Resources 22.
+
+  Después del paso 3b: ciclos **260** (ya solo dentro del núcleo o de un módulo con el núcleo);
+  núcleo → módulos **0**; módulos entre sí **0**; Resources **20**. Las reglas 2 y 3 quedan con
+  registro vacío: cualquier dependencia nueva de ese tipo rompe el CI.
 - Columnas de funciones en `negocio` (meta: 0).
 - Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
 

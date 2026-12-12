@@ -22,9 +22,10 @@ sierrasurenlinea/
 Paquetes del backend (`mx.sierrasurenlinea`, ver `docs/superpowers/plans/2026-12-10-refactor-monolito-modular.md`):
 
 ```
-plataforma/   núcleo que usan todos: catalogo, clientes, colonias, comun, fotos, historial, seguridad
+plataforma/   núcleo que usan todos: avisos, catalogo, clientes, colonias, comun, fotos, historial,
+              ordenes (Pedido: la orden de compra, cita, viaje o mandado), seguridad
 modulos/      funciones que cada negocio activa: agenda, cobros, lealtad, pedidos, publicidad,
-              recepcion, tablero, taxis, tianguis, whatsapp
+              tablero, taxis, tianguis, whatsapp
 ```
 
 `ArquitecturaTest` (ArchUnit) revisa en cada build que el núcleo no dependa de los módulos, que los
@@ -40,6 +41,14 @@ El núcleo no conoce a los módulos: define contratos que cada módulo implement
 | `plataforma.fotos.UsosDeFoto` | guarda URLs de fotos subidas (si no, el panel las ve como sin usar y deja borrarlas) |
 | `plataforma.comun.ResumenPedidos` | (solo `pedidos`) da las cifras de pedidos al panel del núcleo |
 | `plataforma.catalogo.Patrocinios` | (solo `publicidad`) ordena el directorio por patrocinio |
+| `plataforma.ordenes.ReservaDeCita` | (solo `agenda`) aparta la hora al pedir una cita |
+| `plataforma.ordenes.Anticipos` | (solo `cobros`) cobra el anticipo en línea de una cita |
+| `plataforma.avisos.AvisoAlCliente` | dice el aviso push al cliente a su manera (p. ej. `taxis`: «Tu taxi llegó») |
+
+Para reaccionar a un pedido de otro módulo se escucha el evento síncrono
+`plataforma.ordenes.PedidoCambioDeEstado` (p. ej. `agenda` libera la hora al cancelar y `lealtad`
+suma al entregar); quien cambia el estado de un pedido lo dispara. Los observadores deben ser
+idempotentes.
 
 ## Requisitos
 - JDK 17 o superior (recomendado 21)

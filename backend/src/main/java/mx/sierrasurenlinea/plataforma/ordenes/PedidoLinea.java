@@ -1,4 +1,4 @@
-package mx.sierrasurenlinea.modulos.pedidos;
+package mx.sierrasurenlinea.plataforma.ordenes;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;

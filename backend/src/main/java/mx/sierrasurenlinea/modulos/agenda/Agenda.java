@@ -4,9 +4,8 @@ import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
 import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
 
-import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -28,21 +27,32 @@ import java.util.Set;
  */
 public final class Agenda {
 
-    public static final ZoneId ZONA = ZoneId.of("America/Mexico_City");
+    public static final ZoneId ZONA = mx.sierrasurenlinea.plataforma.comun.Hora.ZONA;
     /** Hasta cuántos días adelante se puede apartar. */
     public static final int DIAS_ADELANTE = 30;
     /** Lo más larga que puede ser una cita, en bloques. */
     public static final int MAX_BLOQUES = 8;
     private static final Locale ES = Locale.forLanguageTag("es-MX");
 
-    /** Para las pruebas: la hora «de ahora». */
-    static Clock reloj = Clock.system(ZONA);
-
     private Agenda() {
     }
 
     public static LocalDateTime ahora() {
-        return LocalDateTime.now(reloj.withZone(ZONA));
+        return mx.sierrasurenlinea.plataforma.comun.Hora.ahora();
+    }
+
+    /** ¿Otro cliente apartó la misma hora al mismo tiempo? (la llave única de cita_bloque lo detuvo) */
+    public static boolean esChoque(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof org.hibernate.exception.ConstraintViolationException
+                    || (t.getMessage() != null && t.getMessage().toLowerCase().contains("uk_cita_bloque"))) {
+                return true;
+            }
+            if (t.getCause() == t) {
+                break;
+            }
+        }
+        return false;
     }
 
     /** Un horario de inicio y quiénes pueden atender a esa hora (para toda la duración). */
@@ -193,7 +203,7 @@ public final class Agenda {
     }
 
     /** Bloques que ocupa una cita con estos servicios: la suma de los de cada uno (al menos 1). */
-    public static int bloquesDe(List<mx.sierrasurenlinea.modulos.pedidos.PedidoLinea> lineas) {
+    public static int bloquesDe(List<mx.sierrasurenlinea.plataforma.ordenes.PedidoLinea> lineas) {
         int total = lineas.stream().mapToInt(l -> l.producto == null ? 1 : Math.max(1, l.producto.bloquesCita)).sum();
         return Math.max(1, Math.min(total, MAX_BLOQUES));
     }

@@ -1,5 +1,13 @@
 package mx.sierrasurenlinea.modulos.pedidos;
 
+import mx.sierrasurenlinea.plataforma.ordenes.EstadoCambiado;
+import mx.sierrasurenlinea.plataforma.avisos.Notificador;
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
+import mx.sierrasurenlinea.plataforma.ordenes.PedidoLinea;
+import mx.sierrasurenlinea.plataforma.avisos.PushSuscripcion;
+import mx.sierrasurenlinea.plataforma.avisos.Suscripcion;
+import mx.sierrasurenlinea.plataforma.ordenes.PedidoCambioDeEstado;
+
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -52,7 +60,7 @@ public class AdminPedidoResource {
     Notificador notificador;
 
     @Inject
-    mx.sierrasurenlinea.modulos.lealtad.Lealtad lealtad;
+    jakarta.enterprise.event.Event<PedidoCambioDeEstado> cambios;
 
     public record LineaDto(String nombre, int cantidad, BigDecimal precioUnitario, String unidad, BigDecimal subtotal,
                            String persona, String detalle, String nota) {
@@ -87,8 +95,6 @@ public class AdminPedidoResource {
     public record CambioEstado(@NotBlank String estado) {
     }
 
-    public record Suscripcion(@NotBlank String endpoint, @NotBlank String p256dh, @NotBlank String auth) {
-    }
 
     @GET
     @Path("/pedidos")
@@ -128,7 +134,7 @@ public class AdminPedidoResource {
         if (p == null || !(u.esDueno() || general || (u.negocio != null && u.negocio.id.equals(p.negocio.id)))) {
             throw Errores.de(Status.NOT_FOUND, "No existe ese pedido.");
         }
-        if (mx.sierrasurenlinea.modulos.taxis.Viajes.MODO.equals(p.modo)) {
+        if (Pedido.MODO_TAXI.equals(p.modo)) {
             throw Errores.de(Status.CONFLICT, "Los viajes en taxi se atienden en «Mi sitio» (base) o en «Mi turno» (chofer).");
         }
         boolean repartidor = Rol.REPARTIDOR.equals(u.rol);
@@ -152,14 +158,11 @@ public class AdminPedidoResource {
         }
         Bitacora.anotar(u, p.negocio, Bitacora.PEDIDO, p.id,
                 "Pedido " + p.folio + ": " + texto(p.estado) + " → " + texto(nuevo), null);
+        String antes = p.estado;
         p.estado = nuevo;
         p.actualizado = Instant.now();
-        if (Pedido.CANCELADO.equals(nuevo)) {
-            mx.sierrasurenlinea.modulos.agenda.Agenda.liberar(p); // la hora vuelve a quedar libre
-        }
-        if (Pedido.ENTREGADO.equals(nuevo)) {
-            lealtad.acumular(p); // sello y puntos del programa de lealtad, si el negocio lo tiene activo
-        }
+        // Agenda libera la hora al cancelar; lealtad suma sello y puntos al entregar.
+        cambios.fire(new PedidoCambioDeEstado(p, antes, nuevo));
         // Avisa al cliente (si activó los avisos) cuando ya se guardó el cambio.
         estadoCambiado.fire(new EstadoCambiado(p.id));
         return PedidoDto.de(p);

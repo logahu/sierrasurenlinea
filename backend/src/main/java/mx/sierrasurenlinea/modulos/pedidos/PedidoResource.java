@@ -1,5 +1,10 @@
 package mx.sierrasurenlinea.modulos.pedidos;
 
+import mx.sierrasurenlinea.plataforma.comun.LimitePedidos;
+import mx.sierrasurenlinea.plataforma.avisos.Notificador;
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
+import mx.sierrasurenlinea.plataforma.ordenes.PedidoLinea;
+
 import mx.sierrasurenlinea.plataforma.comun.Ubicacion;
 
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
@@ -24,8 +29,6 @@ import mx.sierrasurenlinea.plataforma.comun.Errores;
 import mx.sierrasurenlinea.plataforma.clientes.Cliente;
 import mx.sierrasurenlinea.plataforma.colonias.Colonia;
 import mx.sierrasurenlinea.plataforma.clientes.SesionCliente;
-import mx.sierrasurenlinea.modulos.agenda.Agenda;
-import mx.sierrasurenlinea.modulos.agenda.CitaBloque;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.catalogo.model.OpcionesPlatillo;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Platillo;
@@ -39,8 +42,8 @@ import jakarta.validation.constraints.NotEmpty;
 import mx.sierrasurenlinea.plataforma.catalogo.model.ModoPedido;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
 
-import mx.sierrasurenlinea.modulos.cobros.Cobros;
-import mx.sierrasurenlinea.modulos.cobros.NegocioCobro;
+import mx.sierrasurenlinea.plataforma.ordenes.Anticipos;
+import mx.sierrasurenlinea.plataforma.ordenes.ReservaDeCita;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -64,7 +67,10 @@ public class PedidoResource {
     Notificador notificador;
 
     @Inject
-    Cobros cobros;
+    Anticipos anticipos;
+
+    @Inject
+    ReservaDeCita reservas;
 
     @Inject
     LimitePedidos limite;
@@ -238,25 +244,11 @@ public class PedidoResource {
         try {
             return registrarCarritoEnTransaccion(req);
         } catch (RuntimeException e) {
-            if (choqueDeAgenda(e)) {
+            if (reservas.esChoque(e)) {
                 throw Errores.de(Status.CONFLICT, "Ese horario se acaba de ocupar. Elige otro.");
             }
             throw e;
         }
-    }
-
-    /** ¿Otro cliente apartó la misma hora al mismo tiempo? (la llave única de cita_bloque lo detuvo) */
-    public static boolean choqueDeAgenda(Throwable e) {
-        for (Throwable t = e; t != null; t = t.getCause()) {
-            if (t instanceof org.hibernate.exception.ConstraintViolationException
-                    || (t.getMessage() != null && t.getMessage().toLowerCase().contains("uk_cita_bloque"))) {
-                return true;
-            }
-            if (t.getCause() == t) {
-                break;
-            }
-        }
-        return false;
     }
 
     private Response registrarCarritoEnTransaccion(PedidoCarrito req) {
@@ -317,7 +309,7 @@ public class PedidoResource {
             Pedido p = new Pedido();
             p.negocio = n;
             p.modo = modo;
-            p.tipo = tipo(modo, lineas);
+            p.tipo = Pedido.tipoDe(modo, lineas);
             p.cliente = Cliente.findById(s.clienteId());
             p.prueba = s.probador();
             p.clienteNombre = s.nombre();
@@ -355,15 +347,10 @@ public class PedidoResource {
                     throw Errores.de(Status.BAD_REQUEST, "Fecha u hora no válida.");
                 }
                 // Cada servicio ocupa sus bloques de la agenda (1 por defecto).
-                Agenda.apartar(p, fecha, hora, req.cita().empleadoId(), Agenda.bloquesDe(lineas));
-                CitaBloque.flush();
+                reservas.apartar(p, fecha, hora, req.cita().empleadoId(), lineas);
             }
             // Anticipo en línea: la cita queda por pagar y el negocio recibe el aviso hasta que se paga.
-            String pago = null;
-            NegocioCobro cobro = conAgenda && cobros.disponible() ? NegocioCobro.findById(n.id) : null;
-            if (cobro != null && cobro.pideAnticipo()) {
-                pago = cobros.crearAnticipo(p, cobro).token;
-            }
+            String pago = conAgenda ? anticipos.crear(p) : null;
             Bitacora.anotar(p.cliente, n, Bitacora.PEDIDO, p.id, "Hizo el pedido " + p.folio + " · " + p.tipo,
                     "Total aprox.: " + mx.sierrasurenlinea.plataforma.historial.Cambios.texto(total)
                             + (p.citaInicio == null ? "" : " · " + p.cuando));
@@ -463,19 +450,6 @@ public class PedidoResource {
             return nueva;
         });
         c.solicitudes++;
-    }
-
-    /** Lo que se ve en el panel y en la notificación: "Pedido · 3 productos", "Cita · Pickup 2012". */
-    public static String tipo(String modo, List<PedidoLinea> lineas) {
-        int piezas = lineas.stream().mapToInt(l -> l.cantidad).sum();
-        String t = switch (modo) {
-            case ModoPedido.CITA -> "Cita · " + lineas.get(0).nombre;
-            case ModoPedido.RENTA -> "Renta · " + piezas + (piezas == 1 ? " artículo" : " artículos");
-            default -> lineas.size() == 1 && piezas == 1
-                    ? "Pedido · " + lineas.get(0).nombre
-                    : "Pedido · " + piezas + (piezas == 1 ? " producto" : " productos");
-        };
-        return t.length() <= 60 ? t : t.substring(0, 59) + "…";
     }
 
     private static String limpio(String s) {

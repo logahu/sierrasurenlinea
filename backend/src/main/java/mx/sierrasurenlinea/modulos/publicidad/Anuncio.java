@@ -10,7 +10,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import mx.sierrasurenlinea.modulos.agenda.Agenda;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 
 import java.time.Clock;
@@ -34,7 +33,7 @@ public class Anuncio extends PanacheEntityBase {
     public static final Set<String> POSICIONES = Set.of(PORTADA_ARRIBA, DIRECTORIO);
 
     /** Reloj de Miahuatlán (las pruebas lo fijan). */
-    static Clock reloj = Clock.system(Agenda.ZONA);
+    static Clock reloj = Clock.system(mx.sierrasurenlinea.plataforma.comun.Hora.ZONA);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

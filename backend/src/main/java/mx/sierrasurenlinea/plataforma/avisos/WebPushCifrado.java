@@ -1,4 +1,4 @@
-package mx.sierrasurenlinea.modulos.pedidos;
+package mx.sierrasurenlinea.plataforma.avisos;
 
 import javax.crypto.Cipher;
 import javax.crypto.KeyAgreement;

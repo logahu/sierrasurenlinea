@@ -18,10 +18,10 @@ import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
 import mx.sierrasurenlinea.plataforma.clientes.Cliente;
 import mx.sierrasurenlinea.plataforma.colonias.Colonia;
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
-import mx.sierrasurenlinea.modulos.lealtad.Lealtad;
-import mx.sierrasurenlinea.modulos.pedidos.EstadoCambiado;
-import mx.sierrasurenlinea.modulos.pedidos.Notificador;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.ordenes.EstadoCambiado;
+import mx.sierrasurenlinea.plataforma.avisos.Notificador;
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
+import mx.sierrasurenlinea.plataforma.ordenes.PedidoCambioDeEstado;
 import mx.sierrasurenlinea.plataforma.comun.Ubicacion;
 
 import java.math.BigDecimal;
@@ -45,11 +45,11 @@ import java.util.concurrent.CompletableFuture;
 @ApplicationScoped
 public class Viajes {
 
-    public static final String MODO = "TAXI";
+    public static final String MODO = Pedido.MODO_TAXI;
     static final String ENTIDAD = "VIAJE";
 
     @Inject
-    Lealtad lealtad;
+    jakarta.enterprise.event.Event<PedidoCambioDeEstado> cambios;
 
     @Inject
     Notificador notificador;
@@ -90,7 +90,7 @@ public class Viajes {
 
     /** «mar 2 de dic, 05:30» en la hora de Miahuatlán. */
     static String cuando(Instant i) {
-        return CUANDO.format(i.atZone(mx.sierrasurenlinea.modulos.agenda.Agenda.ZONA));
+        return CUANDO.format(i.atZone(mx.sierrasurenlinea.plataforma.comun.Hora.ZONA));
     }
 
     public record Texto(@NotBlank(message = "Escribe el mensaje.") @Size(max = 300, message = "Máximo 300 letras.") String texto) {
@@ -280,7 +280,7 @@ public class Viajes {
             throw Errores.de(Status.BAD_REQUEST, "Se pueden programar viajes hasta con 7 días de anticipación.");
         }
         TaxiSitio t = TaxiSitio.de(n);
-        java.time.LocalTime hora = programado.atZone(mx.sierrasurenlinea.modulos.agenda.Agenda.ZONA).toLocalTime();
+        java.time.LocalTime hora = programado.atZone(mx.sierrasurenlinea.plataforma.comun.Hora.ZONA).toLocalTime();
         if (hora.isBefore(t.turnoInicio) || !hora.isBefore(t.turnoFin)) {
             throw Errores.de(Status.BAD_REQUEST, "El sitio da servicio de " + t.turnoInicio + " a " + t.turnoFin + ". Elige una hora en ese horario.");
         }
@@ -471,8 +471,10 @@ public class Viajes {
         v.estado = Viaje.ASIGNADO;
         Pedido p = v.pedido;
         p.repartidor = chofer;
+        String antesAsignar = p.estado;
         p.estado = Pedido.ACEPTADO;
         p.actualizado = v.asignado;
+        cambios.fire(new PedidoCambioDeEstado(p, antesAsignar, p.estado));
         String unidad = "unidad " + v.unidad.numero;
         if (sistema) {
             Bitacora.delSistema(v.negocio, ENTIDAD, v.id, "Viaje programado " + p.folio + " asignado a " + chofer.nombre
@@ -511,6 +513,7 @@ public class Viajes {
         }
         Instant ahora = Instant.now();
         Pedido p = v.pedido;
+        String antes = p.estado;
         String detalle = null;
         switch (nuevo) {
             case Viaje.LLEGO -> {
@@ -538,9 +541,8 @@ public class Viajes {
         v.estado = nuevo;
         p.actualizado = ahora;
         Bitacora.anotar(chofer, v.negocio, ENTIDAD, v.id, "Viaje " + p.folio + ": " + texto(nuevo), detalle);
-        if (Viaje.TERMINADO.equals(nuevo)) {
-            lealtad.acumular(p);
-        }
+        // Al terminar (ENTREGADO), lealtad suma el viaje al programa del sitio.
+        cambios.fire(new PedidoCambioDeEstado(p, antes, p.estado));
         if (!Viaje.A_BORDO.equals(nuevo)) {
             estadoCambiado.fire(new EstadoCambiado(v.id));
         }
@@ -563,8 +565,10 @@ public class Viajes {
         v.llego = null;
         v.estado = Viaje.SOLICITADO;
         v.pedido.repartidor = null;
+        String antesSoltar = v.pedido.estado;
         v.pedido.estado = Pedido.NUEVO;
         v.pedido.actualizado = Instant.now();
+        cambios.fire(new PedidoCambioDeEstado(v.pedido, antesSoltar, v.pedido.estado));
         Bitacora.anotar(chofer, v.negocio, ENTIDAD, v.id, chofer.nombre + " soltó el viaje " + v.pedido.folio, m);
         nuevo.fire(new ViajeNuevo(v.id));
     }
@@ -601,8 +605,10 @@ public class Viajes {
         v.cancelado = ahoraC;
         v.canceladoPor = quien;
         v.motivoCancelacion = m;
+        String antesCancelar = v.pedido.estado;
         v.pedido.estado = Pedido.CANCELADO;
         v.pedido.actualizado = v.cancelado;
+        cambios.fire(new PedidoCambioDeEstado(v.pedido, antesCancelar, v.pedido.estado));
         String accion = "Canceló el viaje " + v.pedido.folio;
         if (cliente != null) {
             Bitacora.anotar(cliente, v.negocio, ENTIDAD, v.id, accion, m);

@@ -10,7 +10,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,12 +42,12 @@ class AgendaTest {
     @BeforeEach
     void lunesNueveYMedia() {
         // Lunes 16 de noviembre de 2026, 9:30 en Miahuatlán.
-        Agenda.reloj = Clock.fixed(LocalDateTime.of(2026, 11, 16, 9, 30).atZone(Agenda.ZONA).toInstant(), Agenda.ZONA);
+        RelojAgenda.fijar(LocalDateTime.of(2026, 11, 16, 9, 30));
     }
 
     @AfterEach
     void limpiar() {
-        Agenda.reloj = Clock.system(Agenda.ZONA);
+        RelojAgenda.real();
         String dueno = Sesiones.dueno();
         for (Integer id : empleados) {
             como(dueno).body(Map.of("nombre", "x", "activo", false)).when().put(EQUIPO + "/" + id).then().statusCode(200);

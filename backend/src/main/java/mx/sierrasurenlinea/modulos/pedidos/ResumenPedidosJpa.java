@@ -1,5 +1,7 @@
 package mx.sierrasurenlinea.modulos.pedidos;
 
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
+
 import jakarta.enterprise.context.ApplicationScoped;
 import mx.sierrasurenlinea.plataforma.comun.ResumenPedidos;
 

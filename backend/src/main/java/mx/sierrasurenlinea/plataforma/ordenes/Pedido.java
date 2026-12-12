@@ -1,4 +1,4 @@
-package mx.sierrasurenlinea.modulos.pedidos;
+package mx.sierrasurenlinea.plataforma.ordenes;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;
@@ -25,6 +25,9 @@ import java.util.Set;
 @Entity
 @Table(name = "pedido")
 public class Pedido extends PanacheEntityBase {
+
+    /** Modo de los viajes en taxi (módulo taxis): el panel y los avisos los tratan distinto. */
+    public static final String MODO_TAXI = "TAXI";
 
     /** Cita que espera su anticipo en línea: aparta el horario, pero el negocio aún no la ve como nueva. */
     public static final String POR_PAGAR = "POR_PAGAR";
@@ -158,5 +161,18 @@ public class Pedido extends PanacheEntityBase {
     public static String folioDe(Negocio n, long id) {
         String prefijo = n.slug.replaceAll("[^a-z]", "").toUpperCase();
         return prefijo.substring(0, Math.min(3, prefijo.length())) + "-" + String.format("%05d", id);
+    }
+
+    /** Texto corto del tipo de pedido para listas y avisos («Cita · Corte», «Pedido · 3 productos»). */
+    public static String tipoDe(String modo, List<PedidoLinea> lineas) {
+        int piezas = lineas.stream().mapToInt(l -> l.cantidad).sum();
+        String t = switch (modo) {
+            case mx.sierrasurenlinea.plataforma.catalogo.model.ModoPedido.CITA -> "Cita · " + lineas.get(0).nombre;
+            case mx.sierrasurenlinea.plataforma.catalogo.model.ModoPedido.RENTA -> "Renta · " + piezas + (piezas == 1 ? " artículo" : " artículos");
+            default -> lineas.size() == 1 && piezas == 1
+                    ? "Pedido · " + lineas.get(0).nombre
+                    : "Pedido · " + piezas + (piezas == 1 ? " producto" : " productos");
+        };
+        return t.length() <= 60 ? t : t.substring(0, 59) + "…";
     }
 }
