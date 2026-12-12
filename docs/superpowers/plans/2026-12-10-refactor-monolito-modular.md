@@ -125,7 +125,7 @@ Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
   registro vacío: cualquier dependencia nueva de ese tipo rompe el CI.
 
   Después del paso 4 (4a–4c): ciclos **260** (todos dentro de `plataforma`); núcleo → módulos **0**;
-  módulos entre sí **0**; Resources **0**. Pruebas: 186 (15 unitarias nuevas).
+  módulos entre sí **0**; Resources **0**. Pruebas: 186 (20 unitarias nuevas).
 - Columnas de funciones en `negocio` (meta: 0).
 - Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
 
