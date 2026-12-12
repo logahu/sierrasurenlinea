@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.modulos.whatsapp;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import io.quarkus.runtime.LaunchMode;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -38,7 +39,7 @@ public class ConexionDesarrollo {
             return;
         }
         n.waPhoneNumberId = phoneNumberId.get();
-        n.botActivo = true;
+        n.cambiarModulo(Modulo.WHATSAPP, true);
         LOG.infof("[WhatsApp dev] %s conectado al número de prueba %s con el bot prendido.", n.nombre, n.waPhoneNumberId);
     }
 }

@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.modulos.agenda;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -200,7 +201,7 @@ public class CitasRecepcion {
 
     /** Negocio con agenda en línea; también los que están en pruebas (sus citas se marcan como prueba). */
     private static Negocio conAgenda(String slug) {
-        return Negocio.visiblePorSlug(slug, true).filter(x -> x.agendaActiva && ModoPedido.CITA.equals(x.modoPedido()))
+        return Negocio.visiblePorSlug(slug, true).filter(x -> x.tieneModulo(Modulo.AGENDA) && ModoPedido.CITA.equals(x.modoPedido()))
                 .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "Este negocio no tiene agenda en línea."));
     }
 

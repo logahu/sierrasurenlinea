@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.modulos.whatsapp;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -98,7 +99,7 @@ public class ProcesadorWebhook {
             c.ultimoEntrante = ahora;
             c.actualizado = ahora;
             WaMensaje nuevo = WaMensaje.nuevo(c, WaMensaje.ENTRANTE, wamid, m.path("type").asText(), textoDe(m), ahora);
-            if (n.botActivo && !c.atiendeHumano(ahora)) {
+            if (n.tieneModulo(Modulo.WHATSAPP) && !c.atiendeHumano(ahora)) {
                 porContestar.add(nuevo.id);
             }
         }
@@ -179,7 +180,7 @@ public class ProcesadorWebhook {
             }
             WaConversacion c = m.conversacion;
             Negocio n = c.negocio;
-            if (!n.botActivo || n.waPhoneNumberId == null || c.atiendeHumano(ahora) || !c.ventanaAbierta(ahora)) {
+            if (!n.tieneModulo(Modulo.WHATSAPP) || n.waPhoneNumberId == null || c.atiendeHumano(ahora) || !c.ventanaAbierta(ahora)) {
                 return null;
             }
             return recepcionista.responder(c, m)

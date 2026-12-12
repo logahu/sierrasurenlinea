@@ -1,7 +1,10 @@
 package mx.sierrasurenlinea.plataforma.catalogo.model;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
+import org.hibernate.annotations.BatchSize;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -9,8 +12,12 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.Table;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -73,17 +80,33 @@ public class Negocio extends PanacheEntityBase {
     @Column(length = 200)
     public String referencias;
 
-    /** Citas con horarios libres (agenda). */
+    /**
+     * Columna vieja de la agenda. Manda {@link #modulos}; esta solo se escribe para poder volver a la
+     * versión anterior y se borra en una migración posterior.
+     */
+    @Deprecated(forRemoval = true)
     @Column(name = "agenda_activa", nullable = false)
-    public boolean agendaActiva;
+    boolean agendaActivaHeredada;
 
     /** "Phone number ID" de Meta con el que contesta la recepcionista de WhatsApp; null = sin conectar. */
     @Column(name = "wa_phone_number_id", length = 30, unique = true)
     public String waPhoneNumberId;
 
-    /** Si la recepcionista IA contesta los mensajes de WhatsApp de este negocio. */
+    /** Columna vieja de la recepcionista de WhatsApp; igual que {@link #agendaActivaHeredada}. */
+    @Deprecated(forRemoval = true)
     @Column(name = "bot_activo", nullable = false)
-    public boolean botActivo;
+    boolean botActivoHeredado;
+
+    /**
+     * Módulos del negocio (tabla {@code negocio_modulo}): nombre → prendido. Ver {@link Modulo}.
+     * Son pocos por negocio; en los listados se cargan de 100 en 100 negocios.
+     */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "negocio_modulo", joinColumns = @JoinColumn(name = "negocio_id"))
+    @MapKeyColumn(name = "modulo", length = 30)
+    @Column(name = "activo", nullable = false)
+    @BatchSize(size = 100)
+    Map<String, Boolean> modulos = new HashMap<>();
 
     /** {"1":["10:00","19:00"], ... "7":null}; 1 = lunes. Lo interpreta {@code HorarioCitas} del módulo agenda. */
     @Column(name = "horario_citas", length = 500)
@@ -191,9 +214,27 @@ public class Negocio extends PanacheEntityBase {
         };
     }
 
-    /** Sitio de taxis (giro Transporte). */
-    public boolean esTaxi() {
-        return giro != null && "transporte".equals(giro.slug);
+    /** Si el negocio tiene prendido este módulo (ver {@link Modulo}). */
+    public boolean tieneModulo(String modulo) {
+        return Boolean.TRUE.equals(modulos.get(modulo));
+    }
+
+    /** Los módulos prendidos, en orden alfabético. */
+    public List<String> modulosActivos() {
+        return modulos.entrySet().stream().filter(e -> Boolean.TRUE.equals(e.getValue()))
+                .map(Map.Entry::getKey).sorted().toList();
+    }
+
+    /** Prende o apaga un módulo del negocio. */
+    @SuppressWarnings("removal")
+    public void cambiarModulo(String modulo, boolean activo) {
+        modulos.put(modulo, activo);
+        // Mientras existan las columnas viejas se mantienen al día (para poder volver atrás).
+        if (Modulo.AGENDA.equals(modulo)) {
+            agendaActivaHeredada = activo;
+        } else if (Modulo.WHATSAPP.equals(modulo)) {
+            botActivoHeredado = activo;
+        }
     }
 
     public static Optional<Negocio> porSlug(String slug) {

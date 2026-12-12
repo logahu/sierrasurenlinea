@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.modulos.agenda;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.modulos.agenda.AgendaDtos.AgendaDto;
@@ -151,17 +152,17 @@ public class PanelAgenda {
     // ------------------------------------------------------------------ Configuración
 
     public Configuracion configuracion(Negocio n) {
-        return new Configuracion(n.agendaActiva, n.minutosCita, HorarioCitas.de(n.horarioCitas).comoMapa());
+        return new Configuracion(n.tieneModulo(Modulo.AGENDA), n.minutosCita, HorarioCitas.de(n.horarioCitas).comoMapa());
     }
 
     public Configuracion guardarConfiguracion(Negocio n, EdicionConfiguracion c, Usuario quien) {
         Map<Integer, HorarioCitas.Turno> dias = horario(c.horario(), c.activa());
-        String antes = n.agendaActiva + " · " + n.minutosCita + " min · " + n.horarioCitas;
-        n.agendaActiva = c.activa();
+        String antes = n.tieneModulo(Modulo.AGENDA) + " · " + n.minutosCita + " min · " + n.horarioCitas;
+        n.cambiarModulo(Modulo.AGENDA, c.activa());
         n.minutosCita = c.minutosCita();
         n.horarioCitas = HorarioCitas.json(dias);
         Bitacora.anotar(quien, n, Bitacora.NEGOCIO, n.id, "Cambió la agenda de citas de " + n.nombre,
-                antes + " → " + n.agendaActiva + " · " + n.minutosCita + " min · " + n.horarioCitas);
+                antes + " → " + n.tieneModulo(Modulo.AGENDA) + " · " + n.minutosCita + " min · " + n.horarioCitas);
         return configuracion(n);
     }
 

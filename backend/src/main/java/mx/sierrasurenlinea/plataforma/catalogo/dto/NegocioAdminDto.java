@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.plataforma.catalogo.dto;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.catalogo.model.TipoNegocio;
 
@@ -46,7 +47,9 @@ public record NegocioAdminDto(
         /** Slug de su giro (su calle en la portada). */
         String giro,
         /** Minutos de cada bloque de la agenda (los servicios ocupan 1 o más). */
-        int minutosCita) {
+        int minutosCita,
+        /** Módulos prendidos (agenda, whatsapp, taxis…), para armar el menú del panel. */
+        java.util.List<String> modulos) {
 
     public static NegocioAdminDto de(Negocio n, long productosActivos, String encargado) {
         return new NegocioAdminDto(n.id, n.slug, n.nombre, n.eslogan, n.descripcion, n.tipo,
@@ -55,7 +58,7 @@ public record NegocioAdminDto(
                 n.googleMapsUrl, n.googleResenasUrl,
                 n.videoPresentacion, n.videoInicio, n.videoFin,
                 mx.sierrasurenlinea.plataforma.catalogo.model.VideosYoutube.separar(n.videosProceso), n.soloMayoresEdad, n.publico(), n.estado, n.visibleApp, n.topeAdelanto, n.orden, productosActivos, encargado,
-                n.modoPedido(), n.agendaActiva, n.giro == null ? null : n.giro.slug,
-                n.minutosCita);
+                n.modoPedido(), n.tieneModulo(Modulo.AGENDA), n.giro == null ? null : n.giro.slug,
+                n.minutosCita, n.modulosActivos());
     }
 }

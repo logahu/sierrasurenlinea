@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.modulos.agenda;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.DefaultValue;
@@ -48,7 +49,7 @@ public class AgendaResource {
                                          @QueryParam("servicios") @DefaultValue("1") int servicios,
                                          @QueryParam("empleado") Long empleado) {
         Negocio n = Negocio.visiblePorSlug(slug, sesionCliente.esProbador())
-                .filter(x -> x.agendaActiva)
+                .filter(x -> x.tieneModulo(Modulo.AGENDA))
                 .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "Este negocio no tiene agenda en línea."));
         LocalDate inicio;
         try {

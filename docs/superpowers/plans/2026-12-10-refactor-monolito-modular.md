@@ -88,9 +88,20 @@ cambia el comportamiento para los visitantes.
      Resource), `CatalogoDeNegocio` + `CatalogoAdminDtos` (`AdminCatalogoResource` 338 → 111).
      Reglas puras probadas sin Quarkus ni base (`PanelAgendaTest`, `ProgramaLealtadTest`,
      `ReglasPanelTianguisTest`, `CatalogoDeNegocioTest`). Mismo JSON y mismas URLs.
-5. **`negocio_modulo` y configuración por módulo** (migración V47+). Mover las columnas de
-   funciones de `Negocio`, reemplazar `esTaxi()` y los flags por "módulo activo". Mantener la
-   lectura de las columnas viejas una versión y borrarlas en una migración posterior.
+5. **`negocio_modulo` y configuración por módulo.** Se hace en tres partes (expandir y luego
+   contraer), para que cada despliegue se pueda revertir:
+   - **5a. Módulos prendidos (hecho).** Migración `V49__negocio_modulo`: tabla
+     `negocio_modulo (negocio_id, modulo, activo)`, llenada con `agenda_activa`, `bot_activo` y
+     «giro transporte → taxis». `Negocio.tieneModulo(...)` / `cambiarModulo(...)` y los nombres en
+     `Modulo` (AGENDA, WHATSAPP, TAXIS) reemplazan a `agendaActiva`, `botActivo` y `esTaxi()`.
+     Las columnas viejas se siguen escribiendo (solo para poder volver atrás); el JSON no cambia
+     y el panel recibe además la lista `modulos`. Cambiar el giro de un negocio ya no lo vuelve sitio de taxis.
+   - **5b. Configuración en tablas del módulo.** `horario_citas` y `minutos_cita` → `agenda_config`;
+     `wa_phone_number_id` → `whatsapp_config`; `modo_pedido`, `solo_mayores_edad` y
+     `tope_adelanto` → configuración de `pedidos`. El núcleo obtiene lo que muestra en público
+     por un contrato que llenan los módulos.
+   - **5c. Borrar las columnas viejas** de `negocio`, en una migración aparte, cuando 5a y 5b ya
+     estén desplegados y revisados en Neon.
 6. **Schemas por módulo.** Empezar con `taxis` y `tianguis` (los más aislados). Flyway con una
    ubicación por módulo. Probar en H2 (modo PostgreSQL) y en el job `pg` del CI.
 7. **Altas desde el panel.** Formulario de "nuevo negocio" con módulos activables; las semillas
@@ -134,6 +145,9 @@ Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
   Después del paso 4d: **las cuatro reglas en 0** (ciclos medidos por paquete completo, 260 → 0).
   Todos los registros de `archunit_store` quedan vacíos: cualquier violación nueva rompe el CI.
   Pruebas: 201 (15 unitarias nuevas).
+
+  Después del paso 5a: ArchUnit en 0; columnas de funciones en `negocio` que ya no se leen: 2
+  (`agenda_activa`, `bot_activo`; se borran en 5c). Pruebas: 204.
 - Columnas de funciones en `negocio` (meta: 0).
 - Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
 

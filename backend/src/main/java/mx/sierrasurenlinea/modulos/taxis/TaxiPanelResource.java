@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.modulos.taxis;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -68,7 +69,7 @@ public class TaxiPanelResource {
     /** El sitio, si existe, es de taxis y quien entra es el administrador, su presidente o su base. */
     Negocio sitio(String slug) {
         Negocio n = Negocio.porSlug(slug).orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe el sitio " + slug + "."));
-        if (!n.esTaxi()) {
+        if (!n.tieneModulo(Modulo.TAXIS)) {
             throw Errores.de(Status.NOT_FOUND, n.nombre + " no es un sitio de taxis.");
         }
         Usuario u = sesion.usuario();

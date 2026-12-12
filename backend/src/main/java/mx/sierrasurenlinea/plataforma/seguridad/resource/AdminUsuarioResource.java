@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.plataforma.seguridad.resource;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
 import mx.sierrasurenlinea.plataforma.seguridad.Rol;
 import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
@@ -107,7 +108,7 @@ public class AdminUsuarioResource {
             if (Rol.ENCARGADO.equals(rol)) {
                 exigirSinEncargado(negocio, null);
             }
-            if ((Rol.BASE.equals(rol) || Rol.CHOFER.equals(rol)) && !negocio.esTaxi()) {
+            if ((Rol.BASE.equals(rol) || Rol.CHOFER.equals(rol)) && !negocio.tieneModulo(Modulo.TAXIS)) {
                 throw Errores.de(Status.BAD_REQUEST, "Base y chofer son solo para los sitios de taxis.");
             }
         }

@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.modulos.whatsapp;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -50,7 +51,7 @@ public class AdminWhatsAppResource {
     @GET
     public Conexion ver(@PathParam("slug") String slug) {
         Negocio n = sesion.negocioEditable(slug);
-        return new Conexion(n.waPhoneNumberId, n.botActivo, cliente.simulado());
+        return new Conexion(n.waPhoneNumberId, n.tieneModulo(Modulo.WHATSAPP), cliente.simulado());
     }
 
     @PUT
@@ -65,13 +66,13 @@ public class AdminWhatsAppResource {
             }
         }
         boolean bot = c.botActivo() && id != null;
-        if (!Objects.equals(n.waPhoneNumberId, id) || n.botActivo != bot) {
+        if (!Objects.equals(n.waPhoneNumberId, id) || n.tieneModulo(Modulo.WHATSAPP) != bot) {
             String que = id == null ? "Desconectó el WhatsApp de la API"
                     : (bot ? "Prendió" : "Apagó") + " la recepcionista de WhatsApp";
             Bitacora.anotar(sesion.usuario(), n, Bitacora.NEGOCIO, n.id, que + " de " + n.nombre, id);
         }
         n.waPhoneNumberId = id;
-        n.botActivo = bot;
-        return new Conexion(n.waPhoneNumberId, n.botActivo, cliente.simulado());
+        n.cambiarModulo(Modulo.WHATSAPP, bot);
+        return new Conexion(n.waPhoneNumberId, bot, cliente.simulado());
     }
 }

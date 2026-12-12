@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.modulos.pedidos;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -153,7 +154,7 @@ public class RegistroDePedidos {
 
             String entrega = entrega(modo, req.entrega());
             String entregar = limpio(req.entregar());
-            boolean conAgenda = ModoPedido.CITA.equals(modo) && n.agendaActiva;
+            boolean conAgenda = ModoPedido.CITA.equals(modo) && n.tieneModulo(Modulo.AGENDA);
             String cuando = limpio(req.cuando());
             validarDatos(modo, entrega, entregar, cuando, conAgenda, req.cita() != null);
 
