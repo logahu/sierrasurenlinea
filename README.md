@@ -14,10 +14,22 @@ Cada negocio tiene su página, su color, su catálogo y su WhatsApp:
 | Super Tapicería | `/super-tapiceria` | Cotización: trabajos con fotos de antes y después; el cliente pide precio por WhatsApp mandando fotos (`modo_pedido = COTIZA`, sin carrito) |
 
 ```
-turamohoy/
+sierrasurenlinea/
 ├── backend/    Quarkus 3.40 · REST + Hibernate Panache · PostgreSQL (Neon) + Flyway
 └── frontend/   Angular 22 · PWA instalable en el celular
 ```
+
+Paquetes del backend (`mx.sierrasurenlinea`, ver `docs/superpowers/plans/2026-12-10-refactor-monolito-modular.md`):
+
+```
+plataforma/   núcleo que usan todos: catalogo, clientes, colonias, comun, fotos, historial, seguridad
+modulos/      funciones que cada negocio activa: agenda, cobros, lealtad, pedidos, publicidad,
+              recepcion, tablero, taxis, tianguis, whatsapp
+```
+
+`ArquitecturaTest` (ArchUnit) revisa en cada build que el núcleo no dependa de los módulos, que los
+módulos no se usen entre sí y que no haya ciclos; un negocio nuevo con funciones propias va como
+módulo nuevo en `modulos/`.
 
 ## Requisitos
 - JDK 17 o superior (recomendado 21)

@@ -1,10 +1,10 @@
-package mx.turamohoy.publicidad;
+package mx.sierrasurenlinea.modulos.publicidad;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
-import mx.turamohoy.admin.Sesiones;
+import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,13 +40,13 @@ class AnunciosTest {
 
     @BeforeEach
     void martesDiecisiete() {
-        Anuncio.reloj = Clock.fixed(HOY.atTime(12, 0).atZone(mx.turamohoy.agenda.Agenda.ZONA).toInstant(),
-                mx.turamohoy.agenda.Agenda.ZONA);
+        Anuncio.reloj = Clock.fixed(HOY.atTime(12, 0).atZone(mx.sierrasurenlinea.modulos.agenda.Agenda.ZONA).toInstant(),
+                mx.sierrasurenlinea.modulos.agenda.Agenda.ZONA);
     }
 
     @AfterEach
     void pausarLosCreados() {
-        Anuncio.reloj = Clock.system(mx.turamohoy.agenda.Agenda.ZONA);
+        Anuncio.reloj = Clock.system(mx.sierrasurenlinea.modulos.agenda.Agenda.ZONA);
         String dueno = Sesiones.dueno();
         for (Integer id : creados) {
             como(dueno).body(Map.of("activo", false)).when().put("/api/admin/anuncios/" + id + "/activo")

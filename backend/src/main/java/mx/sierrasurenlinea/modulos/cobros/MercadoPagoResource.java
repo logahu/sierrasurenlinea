@@ -1,4 +1,4 @@
-package mx.turamohoy.cobros;
+package mx.sierrasurenlinea.modulos.cobros;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -15,9 +15,9 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
-import mx.turamohoy.admin.Usuario;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.historial.Bitacora;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 import org.jboss.logging.Logger;
 
 import java.net.URI;

@@ -1,13 +1,13 @@
-package mx.turamohoy.tianguis;
+package mx.sierrasurenlinea.modulos.tianguis;
 
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.fotos.ImagenesPermitidas;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.fotos.ImagenesPermitidas;
 import org.jboss.logging.Logger;
 
 import java.math.BigDecimal;

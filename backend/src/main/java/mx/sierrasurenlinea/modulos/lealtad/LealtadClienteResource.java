@@ -1,4 +1,4 @@
-package mx.turamohoy.lealtad;
+package mx.sierrasurenlinea.modulos.lealtad;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -15,11 +15,11 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.clientes.Cliente;
-import mx.turamohoy.clientes.SesionCliente;
-import mx.turamohoy.historial.Bitacora;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.clientes.Cliente;
+import mx.sierrasurenlinea.plataforma.clientes.SesionCliente;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 
 import java.math.BigDecimal;
 import java.time.Instant;

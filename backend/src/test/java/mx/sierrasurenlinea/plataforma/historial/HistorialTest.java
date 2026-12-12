@@ -1,10 +1,10 @@
-package mx.turamohoy.historial;
+package mx.sierrasurenlinea.plataforma.historial;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
-import mx.turamohoy.admin.Sesiones;
-import mx.turamohoy.clientes.Clientes;
+import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
+import mx.sierrasurenlinea.plataforma.clientes.Clientes;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -65,7 +65,7 @@ class HistorialTest {
     @Test
     void elEncargadoSoloVeSuNegocioYLosClientesNada() {
         String dueno = Sesiones.dueno();
-        int id = como(dueno).body(Map.of("telefono", mx.turamohoy.clientes.Clientes.telefonoNuevo(), "nombre", "Encargada belleza", "correo", "belleza-historial@sierrasur.local",
+        int id = como(dueno).body(Map.of("telefono", mx.sierrasurenlinea.plataforma.clientes.Clientes.telefonoNuevo(), "nombre", "Encargada belleza", "correo", "belleza-historial@sierrasur.local",
                         "contrasena", "clave-segura-1", "negocioSlug", "belleza"))
                 .when().post("/api/admin/usuarios").then().statusCode(201).extract().path("id");
         try {

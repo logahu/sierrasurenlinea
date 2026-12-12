@@ -1,10 +1,10 @@
-package mx.turamohoy.pedidos;
+package mx.sierrasurenlinea.modulos.pedidos;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
-import mx.turamohoy.admin.Sesiones;
-import mx.turamohoy.clientes.Clientes;
+import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
+import mx.sierrasurenlinea.plataforma.clientes.Clientes;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -49,7 +49,7 @@ class PedidosTest {
     }
 
     private static int repartidor(String dueno, String correo) {
-        return como(dueno).body(Map.of("telefono", mx.turamohoy.clientes.Clientes.telefonoNuevo(), "nombre", "Repartidor " + correo, "correo", correo,
+        return como(dueno).body(Map.of("telefono", mx.sierrasurenlinea.plataforma.clientes.Clientes.telefonoNuevo(), "nombre", "Repartidor " + correo, "correo", correo,
                         "contrasena", "clave-segura-1", "negocioSlug", "encarguitos", "rol", "REPARTIDOR"))
                 .when().post("/api/admin/usuarios").then().statusCode(201)
                 .body("rol", equalTo("REPARTIDOR")).extract().path("id");

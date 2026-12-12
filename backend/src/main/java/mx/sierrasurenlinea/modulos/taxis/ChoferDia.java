@@ -1,4 +1,4 @@
-package mx.turamohoy.taxis;
+package mx.sierrasurenlinea.modulos.taxis;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;
@@ -10,7 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
-import mx.turamohoy.admin.Usuario;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 
 import java.io.Serializable;
 import java.time.Instant;

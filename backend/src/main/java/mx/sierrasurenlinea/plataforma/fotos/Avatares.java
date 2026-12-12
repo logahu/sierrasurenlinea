@@ -1,9 +1,9 @@
-package mx.turamohoy.fotos;
+package mx.sierrasurenlinea.plataforma.fotos;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
 import org.jboss.logging.Logger;
 
 import java.util.Map;

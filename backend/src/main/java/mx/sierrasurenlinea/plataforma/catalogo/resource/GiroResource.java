@@ -1,14 +1,14 @@
-package mx.turamohoy.catalogo.resource;
+package mx.sierrasurenlinea.plataforma.catalogo.resource;
 
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import mx.turamohoy.catalogo.dto.GiroDto;
-import mx.turamohoy.catalogo.model.Giro;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.clientes.SesionCliente;
+import mx.sierrasurenlinea.plataforma.catalogo.dto.GiroDto;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Giro;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.clientes.SesionCliente;
 
 import java.util.List;
 import java.util.Map;

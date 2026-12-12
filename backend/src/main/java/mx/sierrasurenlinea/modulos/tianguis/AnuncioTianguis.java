@@ -1,4 +1,4 @@
-package mx.turamohoy.tianguis;
+package mx.sierrasurenlinea.modulos.tianguis;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
@@ -14,7 +14,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

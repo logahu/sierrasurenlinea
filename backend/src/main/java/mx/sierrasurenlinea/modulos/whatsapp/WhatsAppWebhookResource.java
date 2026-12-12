@@ -1,4 +1,4 @@
-package mx.turamohoy.whatsapp;
+package mx.sierrasurenlinea.modulos.whatsapp;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

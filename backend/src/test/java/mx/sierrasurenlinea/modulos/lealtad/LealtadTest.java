@@ -1,10 +1,10 @@
-package mx.turamohoy.lealtad;
+package mx.sierrasurenlinea.modulos.lealtad;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
-import mx.turamohoy.admin.Sesiones;
-import mx.turamohoy.clientes.Clientes;
+import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
+import mx.sierrasurenlinea.plataforma.clientes.Clientes;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 

@@ -1,4 +1,4 @@
-package mx.turamohoy.catalogo;
+package mx.sierrasurenlinea.plataforma.catalogo;
 
 import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;

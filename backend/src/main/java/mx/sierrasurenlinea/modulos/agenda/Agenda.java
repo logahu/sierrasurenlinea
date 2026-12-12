@@ -1,10 +1,10 @@
-package mx.turamohoy.agenda;
+package mx.sierrasurenlinea.modulos.agenda;
 
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.admin.Usuario;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.modulos.pedidos.Pedido;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -193,7 +193,7 @@ public final class Agenda {
     }
 
     /** Bloques que ocupa una cita con estos servicios: la suma de los de cada uno (al menos 1). */
-    public static int bloquesDe(List<mx.turamohoy.pedidos.PedidoLinea> lineas) {
+    public static int bloquesDe(List<mx.sierrasurenlinea.modulos.pedidos.PedidoLinea> lineas) {
         int total = lineas.stream().mapToInt(l -> l.producto == null ? 1 : Math.max(1, l.producto.bloquesCita)).sum();
         return Math.max(1, Math.min(total, MAX_BLOQUES));
     }

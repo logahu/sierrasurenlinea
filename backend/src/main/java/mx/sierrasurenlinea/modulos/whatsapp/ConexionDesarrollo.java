@@ -1,11 +1,11 @@
-package mx.turamohoy.whatsapp;
+package mx.sierrasurenlinea.modulos.whatsapp;
 
 import io.quarkus.runtime.LaunchMode;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.transaction.Transactional;
-import mx.turamohoy.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 

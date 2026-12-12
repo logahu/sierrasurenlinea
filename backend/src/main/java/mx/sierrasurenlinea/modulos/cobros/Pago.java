@@ -1,4 +1,4 @@
-package mx.turamohoy.cobros;
+package mx.sierrasurenlinea.modulos.cobros;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;
@@ -10,8 +10,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.modulos.pedidos.Pedido;
 
 import java.math.BigDecimal;
 import java.time.Instant;

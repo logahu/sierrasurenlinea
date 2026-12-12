@@ -1,4 +1,4 @@
-package mx.turamohoy.fotos;
+package mx.sierrasurenlinea.plataforma.fotos;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;

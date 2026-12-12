@@ -1,10 +1,10 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.seguridad;
 
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.transaction.Transactional;
-import mx.turamohoy.historial.Bitacora;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 

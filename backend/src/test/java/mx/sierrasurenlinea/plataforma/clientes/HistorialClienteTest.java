@@ -1,10 +1,10 @@
-package mx.turamohoy.clientes;
+package mx.sierrasurenlinea.plataforma.clientes;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
-import mx.turamohoy.admin.Sesiones;
+import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

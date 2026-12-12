@@ -1,4 +1,4 @@
-package mx.turamohoy.taxis;
+package mx.sierrasurenlinea.modulos.taxis;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;

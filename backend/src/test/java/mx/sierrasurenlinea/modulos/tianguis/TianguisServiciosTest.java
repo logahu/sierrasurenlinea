@@ -1,4 +1,4 @@
-package mx.turamohoy.tianguis;
+package mx.sierrasurenlinea.modulos.tianguis;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;

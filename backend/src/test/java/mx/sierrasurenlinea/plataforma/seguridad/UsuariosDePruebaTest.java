@@ -1,4 +1,4 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.seguridad;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
@@ -36,7 +36,7 @@ class UsuariosDePruebaTest {
         String slug = given().auth().oauth2(token).when().get("/api/admin/negocios")
                 .then().extract().jsonPath().getString("[0].slug");
         Integer real = given().auth().oauth2(token).contentType(ContentType.JSON)
-                .body(Map.of("nombre", "Encargado Real", "telefono", mx.turamohoy.clientes.Clientes.telefonoNuevo(),
+                .body(Map.of("nombre", "Encargado Real", "telefono", mx.sierrasurenlinea.plataforma.clientes.Clientes.telefonoNuevo(),
                         "contrasena", "clave-segura-9", "negocioSlug", slug, "rol", "ENCARGADO"))
                 .when().post("/api/admin/usuarios")
                 .then().extract().path("id");

@@ -1,4 +1,4 @@
-package mx.turamohoy.cobros;
+package mx.sierrasurenlinea.modulos.cobros;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

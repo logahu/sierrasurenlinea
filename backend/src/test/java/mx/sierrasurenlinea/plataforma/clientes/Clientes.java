@@ -1,4 +1,4 @@
-package mx.turamohoy.clientes;
+package mx.sierrasurenlinea.plataforma.clientes;
 
 import io.restassured.http.ContentType;
 

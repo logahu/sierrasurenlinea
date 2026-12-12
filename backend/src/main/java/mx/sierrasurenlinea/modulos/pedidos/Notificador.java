@@ -1,4 +1,4 @@
-package mx.turamohoy.pedidos;
+package mx.sierrasurenlinea.modulos.pedidos;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -74,8 +74,8 @@ public class Notificador {
                 String cuerpo = p.citaInicio != null ? p.clienteNombre + " · " + p.cuando : p.clienteNombre + " · " + p.entregar
                         + (p.totalEstimado != null ? " · aprox. $" + p.totalEstimado.stripTrailingZeros().toPlainString() : "");
                 String url = p.citaInicio != null ? "/admin/agenda"
-                        : mx.turamohoy.taxis.Viajes.MODO.equals(p.modo) ? "/admin/inicio" : "/admin/pedidos";
-                if (mx.turamohoy.taxis.Viajes.MODO.equals(p.modo)) {
+                        : mx.sierrasurenlinea.modulos.taxis.Viajes.MODO.equals(p.modo) ? "/admin/inicio" : "/admin/pedidos";
+                if (mx.sierrasurenlinea.modulos.taxis.Viajes.MODO.equals(p.modo)) {
                     titulo = (p.prueba ? "🧪 PRUEBA · " : "") + "🚕 " + p.negocio.nombre + ": viaje " + p.folio;
                     cuerpo = p.mensaje;
                 }
@@ -127,10 +127,10 @@ public class Notificador {
                 }
                 List<Destino> destinos = PushCliente.<PushCliente>list("cliente", p.cliente).stream()
                         .map(s -> new Destino(s.endpoint, s.p256dh, s.auth)).toList();
-                if (mx.turamohoy.taxis.Viajes.MODO.equals(p.modo)) {
-                    mx.turamohoy.taxis.Viaje v = mx.turamohoy.taxis.Viaje.findById(p.id);
+                if (mx.sierrasurenlinea.modulos.taxis.Viajes.MODO.equals(p.modo)) {
+                    mx.sierrasurenlinea.modulos.taxis.Viaje v = mx.sierrasurenlinea.modulos.taxis.Viaje.findById(p.id);
                     return new Datos("🚕 " + p.negocio.nombre + " · viaje " + p.folio,
-                            v == null ? mensajeParaCliente(p) : mx.turamohoy.taxis.Viajes.mensajeParaPasajero(v), destinos,
+                            v == null ? mensajeParaCliente(p) : mx.sierrasurenlinea.modulos.taxis.Viajes.mensajeParaPasajero(v), destinos,
                             "/" + p.negocio.slug);
                 }
                 return new Datos("Tu pedido " + p.folio + " · " + p.negocio.nombre, mensajeParaCliente(p), destinos, "/cuenta");

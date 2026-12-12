@@ -1,4 +1,4 @@
-package mx.turamohoy.whatsapp;
+package mx.sierrasurenlinea.modulos.whatsapp;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -14,11 +14,11 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.admin.Rol;
-import mx.turamohoy.admin.SesionActual;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.historial.Bitacora;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 
 import java.util.Objects;
 

@@ -1,4 +1,4 @@
-package mx.turamohoy.colonias;
+package mx.sierrasurenlinea.plataforma.colonias;
 
 import io.quarkus.panache.common.Sort;
 import jakarta.ws.rs.GET;

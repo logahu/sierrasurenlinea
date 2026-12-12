@@ -1,4 +1,4 @@
-package mx.turamohoy.historial;
+package mx.sierrasurenlinea.plataforma.historial;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;

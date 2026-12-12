@@ -1,4 +1,4 @@
-package mx.turamohoy.clientes;
+package mx.sierrasurenlinea.plataforma.clientes;
 
 import java.math.BigDecimal;
 import java.time.Instant;

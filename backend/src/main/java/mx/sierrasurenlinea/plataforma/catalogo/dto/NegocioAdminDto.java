@@ -1,7 +1,7 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.catalogo.dto;
 
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.catalogo.model.TipoNegocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.TipoNegocio;
 
 /** Un negocio como lo ve el panel: con lo público y además si está visible y cuántos productos tiene. */
 public record NegocioAdminDto(
@@ -54,7 +54,7 @@ public record NegocioAdminDto(
                 n.atencionEnLocal, n.colonia, n.referencias, n.lat, n.lng,
                 n.googleMapsUrl, n.googleResenasUrl,
                 n.videoPresentacion, n.videoInicio, n.videoFin,
-                mx.turamohoy.catalogo.model.VideosYoutube.separar(n.videosProceso), n.soloMayoresEdad, n.publico(), n.estado, n.visibleApp, n.topeAdelanto, n.orden, productosActivos, encargado,
+                mx.sierrasurenlinea.plataforma.catalogo.model.VideosYoutube.separar(n.videosProceso), n.soloMayoresEdad, n.publico(), n.estado, n.visibleApp, n.topeAdelanto, n.orden, productosActivos, encargado,
                 n.modoPedido(), n.agendaActiva, n.giro == null ? null : n.giro.slug,
                 n.minutosCita);
     }

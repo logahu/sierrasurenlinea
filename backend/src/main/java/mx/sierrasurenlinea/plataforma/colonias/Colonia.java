@@ -1,4 +1,4 @@
-package mx.turamohoy.colonias;
+package mx.sierrasurenlinea.plataforma.colonias;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;

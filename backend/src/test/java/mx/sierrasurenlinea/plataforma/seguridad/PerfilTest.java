@@ -1,9 +1,9 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.seguridad;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
-import mx.turamohoy.clientes.Clientes;
+import mx.sierrasurenlinea.plataforma.clientes.Clientes;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;

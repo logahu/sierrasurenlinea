@@ -1,4 +1,4 @@
-package mx.turamohoy.tianguis;
+package mx.sierrasurenlinea.modulos.tianguis;
 
 import java.time.Duration;
 import java.time.Instant;

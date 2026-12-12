@@ -1,4 +1,6 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.seguridad;
+
+import mx.sierrasurenlinea.plataforma.comun.Errores;
 
 import io.quarkus.elytron.security.common.BcryptUtil;
 import jakarta.ws.rs.core.Response.Status;

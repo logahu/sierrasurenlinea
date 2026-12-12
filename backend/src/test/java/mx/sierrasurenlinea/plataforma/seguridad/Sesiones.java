@@ -1,4 +1,4 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.seguridad;
 
 import io.restassured.http.ContentType;
 

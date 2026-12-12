@@ -1,6 +1,6 @@
-package mx.turamohoy.catalogo.dto;
+package mx.sierrasurenlinea.plataforma.catalogo.dto;
 
-import mx.turamohoy.catalogo.model.Giro;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Giro;
 
 /**
  * Un giro de la portada. {@code negocios} cuenta los negocios que puede ver quien pregunta

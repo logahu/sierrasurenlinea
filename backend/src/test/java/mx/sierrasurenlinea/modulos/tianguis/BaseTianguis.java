@@ -1,11 +1,11 @@
-package mx.turamohoy.tianguis;
+package mx.sierrasurenlinea.modulos.tianguis;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
-import mx.turamohoy.admin.Sesiones;
-import mx.turamohoy.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 

@@ -1,7 +1,7 @@
-package mx.turamohoy.catalogo.model;
+package mx.sierrasurenlinea.plataforma.catalogo.model;
 
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
 
 import java.net.URI;
 import java.util.ArrayList;

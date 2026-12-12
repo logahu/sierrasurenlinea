@@ -1,11 +1,11 @@
-package mx.turamohoy.tianguis;
+package mx.sierrasurenlinea.modulos.tianguis;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
 
 import java.util.LinkedHashMap;
 import java.util.List;

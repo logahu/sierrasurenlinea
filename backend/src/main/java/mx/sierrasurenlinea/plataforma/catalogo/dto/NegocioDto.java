@@ -1,7 +1,7 @@
-package mx.turamohoy.catalogo.dto;
+package mx.sierrasurenlinea.plataforma.catalogo.dto;
 
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.catalogo.model.TipoNegocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.TipoNegocio;
 
 import java.util.List;
 
@@ -77,7 +77,7 @@ public record NegocioDto(
                 n.atencionEnLocal ? n.lat : null, n.atencionEnLocal ? n.lng : null,
                 n.googleMapsUrl, n.googleResenasUrl,
                 n.videoPresentacion, n.videoInicio, n.videoFin,
-                mx.turamohoy.catalogo.model.VideosYoutube.separar(n.videosProceso),
+                mx.sierrasurenlinea.plataforma.catalogo.model.VideosYoutube.separar(n.videosProceso),
                 n.soloMayoresEdad, n.visibleApp, n.estado, n.topeAdelanto, n.modoPedido(), GiroDto.Resumen.de(n.giro),
                 n.creadoEn, patrocinado, categorias, tiposEncargo);
     }

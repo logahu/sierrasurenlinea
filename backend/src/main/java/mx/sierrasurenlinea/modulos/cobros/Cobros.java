@@ -1,4 +1,4 @@
-package mx.turamohoy.cobros;
+package mx.sierrasurenlinea.modulos.cobros;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.scheduler.Scheduled;
@@ -6,11 +6,11 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.agenda.Agenda;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.pedidos.Notificador;
-import mx.turamohoy.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.modulos.agenda.Agenda;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.modulos.pedidos.Notificador;
+import mx.sierrasurenlinea.modulos.pedidos.Pedido;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 

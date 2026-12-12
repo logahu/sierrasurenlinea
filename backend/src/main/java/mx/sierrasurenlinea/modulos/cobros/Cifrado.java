@@ -1,4 +1,4 @@
-package mx.turamohoy.cobros;
+package mx.sierrasurenlinea.modulos.cobros;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.config.inject.ConfigProperty;

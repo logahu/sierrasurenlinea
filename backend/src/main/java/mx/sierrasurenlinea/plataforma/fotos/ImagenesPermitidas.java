@@ -1,10 +1,10 @@
-package mx.turamohoy.fotos;
+package mx.sierrasurenlinea.plataforma.fotos;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 
 /**
  * Qué imágenes se pueden asignar a un producto o portada: las de ejemplo del sitio

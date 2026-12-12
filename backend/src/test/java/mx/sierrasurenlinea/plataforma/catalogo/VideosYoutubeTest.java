@@ -1,7 +1,7 @@
-package mx.turamohoy.catalogo;
+package mx.sierrasurenlinea.plataforma.catalogo;
 
 import jakarta.ws.rs.WebApplicationException;
-import mx.turamohoy.catalogo.model.VideosYoutube;
+import mx.sierrasurenlinea.plataforma.catalogo.model.VideosYoutube;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

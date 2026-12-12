@@ -1,10 +1,12 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.catalogo;
+
+import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
-import mx.turamohoy.catalogo.model.TipoEncargo;
+import mx.sierrasurenlinea.plataforma.catalogo.model.TipoEncargo;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;

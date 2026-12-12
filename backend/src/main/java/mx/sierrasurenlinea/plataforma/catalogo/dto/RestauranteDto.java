@@ -1,8 +1,8 @@
-package mx.turamohoy.catalogo.dto;
+package mx.sierrasurenlinea.plataforma.catalogo.dto;
 
-import mx.turamohoy.catalogo.model.OpcionesPlatillo;
-import mx.turamohoy.catalogo.model.Platillo;
-import mx.turamohoy.catalogo.model.Restaurante;
+import mx.sierrasurenlinea.plataforma.catalogo.model.OpcionesPlatillo;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Platillo;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Restaurante;
 
 import java.math.BigDecimal;
 import java.util.List;

@@ -1,4 +1,8 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.catalogo.resource;
+
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -19,10 +23,10 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.catalogo.dto.TipoEncargoDto;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.catalogo.model.TipoEncargo;
-import mx.turamohoy.catalogo.model.TipoNegocio;
+import mx.sierrasurenlinea.plataforma.catalogo.dto.TipoEncargoDto;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.TipoEncargo;
+import mx.sierrasurenlinea.plataforma.catalogo.model.TipoNegocio;
 
 import java.util.List;
 
@@ -67,7 +71,7 @@ public class AdminTiposEncargoResource {
         t.orden = TipoEncargo.delNegocio(n).stream().mapToInt(x -> x.orden).max().orElse(0) + 1;
         aplicar(t, e);
         t.persist();
-        mx.turamohoy.historial.Bitacora.anotar(sesion.usuario(), n, mx.turamohoy.historial.Bitacora.ENCARGO, t.id, "Agregó la opción " + t.titulo + " a la lista del mandado", null);
+        mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(sesion.usuario(), n, mx.sierrasurenlinea.plataforma.historial.Bitacora.ENCARGO, t.id, "Agregó la opción " + t.titulo + " a la lista del mandado", null);
         return Response.status(Status.CREATED).entity(TipoEncargoDto.de(t)).build();
     }
 
@@ -82,7 +86,7 @@ public class AdminTiposEncargoResource {
             throw Errores.de(Status.NOT_FOUND, "No existe esa opción en " + n.nombre + ".");
         }
         aplicar(t, e);
-        mx.turamohoy.historial.Bitacora.anotar(sesion.usuario(), n, mx.turamohoy.historial.Bitacora.ENCARGO, t.id, "Editó la opción " + t.titulo + " de la lista del mandado", null);
+        mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(sesion.usuario(), n, mx.sierrasurenlinea.plataforma.historial.Bitacora.ENCARGO, t.id, "Editó la opción " + t.titulo + " de la lista del mandado", null);
         return TipoEncargoDto.de(t);
     }
 

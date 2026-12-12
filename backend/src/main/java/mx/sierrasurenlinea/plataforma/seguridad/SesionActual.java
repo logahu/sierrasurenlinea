@@ -1,9 +1,11 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.seguridad;
+
+import mx.sierrasurenlinea.plataforma.comun.Errores;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
 /**

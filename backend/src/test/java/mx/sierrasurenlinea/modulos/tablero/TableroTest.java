@@ -1,10 +1,10 @@
-package mx.turamohoy.tablero;
+package mx.sierrasurenlinea.modulos.tablero;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
-import mx.turamohoy.admin.Sesiones;
-import mx.turamohoy.clientes.Clientes;
+import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
+import mx.sierrasurenlinea.plataforma.clientes.Clientes;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -58,7 +58,7 @@ class TableroTest {
     @Test
     void elEncargadoVeSoloSuNegocio() {
         String dueno = Sesiones.dueno();
-        int id = como(dueno).body(Map.of("telefono", mx.turamohoy.clientes.Clientes.telefonoNuevo(), "nombre", "Encargada tablero", "correo", "tablero@sierrasur.local",
+        int id = como(dueno).body(Map.of("telefono", mx.sierrasurenlinea.plataforma.clientes.Clientes.telefonoNuevo(), "nombre", "Encargada tablero", "correo", "tablero@sierrasur.local",
                         "contrasena", "clave-segura-1", "negocioSlug", "belleza"))
                 .when().post("/api/admin/usuarios").then().statusCode(201).extract().path("id");
         try {

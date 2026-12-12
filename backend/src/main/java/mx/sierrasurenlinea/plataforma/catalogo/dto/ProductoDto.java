@@ -1,6 +1,6 @@
-package mx.turamohoy.catalogo.dto;
+package mx.sierrasurenlinea.plataforma.catalogo.dto;
 
-import mx.turamohoy.catalogo.model.Producto;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
 
 import java.math.BigDecimal;
 import java.util.Arrays;

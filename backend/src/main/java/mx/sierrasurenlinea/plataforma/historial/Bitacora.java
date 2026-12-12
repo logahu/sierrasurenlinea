@@ -1,4 +1,4 @@
-package mx.turamohoy.historial;
+package mx.sierrasurenlinea.plataforma.historial;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;
@@ -10,9 +10,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import mx.turamohoy.admin.Usuario;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.clientes.Cliente;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.clientes.Cliente;
 
 import java.time.Instant;
 

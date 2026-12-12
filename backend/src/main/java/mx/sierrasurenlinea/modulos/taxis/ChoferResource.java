@@ -1,4 +1,4 @@
-package mx.turamohoy.taxis;
+package mx.sierrasurenlinea.modulos.taxis;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -10,14 +10,14 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
-import mx.turamohoy.admin.Errores;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import mx.turamohoy.admin.Rol;
-import mx.turamohoy.admin.SesionActual;
-import mx.turamohoy.admin.Usuario;
-import mx.turamohoy.agenda.Agenda;
-import mx.turamohoy.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
+import mx.sierrasurenlinea.modulos.agenda.Agenda;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -78,7 +78,7 @@ public class ChoferResource {
     @Transactional
     public jakarta.ws.rs.core.Response ubicacion(@Valid @NotNull MiUbicacion m) {
         Usuario u = sesion.usuario();
-        mx.turamohoy.pedidos.Ubicacion p = mx.turamohoy.pedidos.Ubicacion.de(m.lat(), m.lng());
+        mx.sierrasurenlinea.modulos.pedidos.Ubicacion p = mx.sierrasurenlinea.modulos.pedidos.Ubicacion.de(m.lat(), m.lng());
         if (p == null) {
             throw Errores.de(jakarta.ws.rs.core.Response.Status.BAD_REQUEST, "Ubicación fuera de rango.");
         }

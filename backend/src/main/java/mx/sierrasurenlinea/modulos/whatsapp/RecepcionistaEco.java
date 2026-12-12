@@ -1,4 +1,4 @@
-package mx.turamohoy.whatsapp;
+package mx.sierrasurenlinea.modulos.whatsapp;
 
 import io.quarkus.arc.DefaultBean;
 import jakarta.enterprise.context.ApplicationScoped;

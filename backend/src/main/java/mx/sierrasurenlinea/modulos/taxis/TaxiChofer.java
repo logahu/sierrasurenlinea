@@ -1,11 +1,11 @@
-package mx.turamohoy.taxis;
+package mx.sierrasurenlinea.modulos.taxis;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import mx.turamohoy.admin.Usuario;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 
 import java.time.Instant;
 import java.time.LocalDate;

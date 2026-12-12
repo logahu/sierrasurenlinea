@@ -1,4 +1,4 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.comun;
 
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;

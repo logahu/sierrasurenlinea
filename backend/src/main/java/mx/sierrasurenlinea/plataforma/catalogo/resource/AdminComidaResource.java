@@ -1,4 +1,8 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.catalogo.resource;
+
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -22,15 +26,15 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.catalogo.dto.RestauranteDto;
-import mx.turamohoy.catalogo.dto.RestauranteDto.PlatilloDto;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.catalogo.model.OpcionesPlatillo;
-import mx.turamohoy.catalogo.model.OpcionesPlatillo.Grupo;
-import mx.turamohoy.catalogo.model.Platillo;
-import mx.turamohoy.catalogo.model.Restaurante;
-import mx.turamohoy.catalogo.model.TipoNegocio;
-import mx.turamohoy.fotos.ImagenesPermitidas;
+import mx.sierrasurenlinea.plataforma.catalogo.dto.RestauranteDto;
+import mx.sierrasurenlinea.plataforma.catalogo.dto.RestauranteDto.PlatilloDto;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.OpcionesPlatillo;
+import mx.sierrasurenlinea.plataforma.catalogo.model.OpcionesPlatillo.Grupo;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Platillo;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Restaurante;
+import mx.sierrasurenlinea.plataforma.catalogo.model.TipoNegocio;
+import mx.sierrasurenlinea.plataforma.fotos.ImagenesPermitidas;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -96,7 +100,7 @@ public class AdminComidaResource {
         r.orden = Restaurante.delNegocio(n).stream().mapToInt(x -> x.orden).max().orElse(0) + 1;
         aplicar(n, r, e);
         r.persist();
-        mx.turamohoy.historial.Bitacora.anotar(sesion.usuario(), n, mx.turamohoy.historial.Bitacora.COMIDA, r.id, "Agregó el lugar de comida " + r.nombre, null);
+        mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(sesion.usuario(), n, mx.sierrasurenlinea.plataforma.historial.Bitacora.COMIDA, r.id, "Agregó el lugar de comida " + r.nombre, null);
         return Response.status(Status.CREATED).entity(RestauranteDto.de(r, List.of())).build();
     }
 
@@ -108,7 +112,7 @@ public class AdminComidaResource {
         Negocio n = servicio(slug);
         Restaurante r = restaurante(n, id);
         aplicar(n, r, e);
-        mx.turamohoy.historial.Bitacora.anotar(sesion.usuario(), n, mx.turamohoy.historial.Bitacora.COMIDA, r.id, "Editó el lugar de comida " + r.nombre, null);
+        mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(sesion.usuario(), n, mx.sierrasurenlinea.plataforma.historial.Bitacora.COMIDA, r.id, "Editó el lugar de comida " + r.nombre, null);
         return RestauranteDto.de(r, Platillo.deRestaurantes(List.of(r), false));
     }
 
@@ -124,7 +128,7 @@ public class AdminComidaResource {
         p.orden = Platillo.deRestaurantes(List.of(r), false).stream().mapToInt(x -> x.orden).max().orElse(0) + 1;
         aplicar(n, p, e);
         p.persist();
-        mx.turamohoy.historial.Bitacora.anotar(sesion.usuario(), n, mx.turamohoy.historial.Bitacora.COMIDA, r.id, "Agregó el platillo " + p.nombre + " en " + r.nombre, null);
+        mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(sesion.usuario(), n, mx.sierrasurenlinea.plataforma.historial.Bitacora.COMIDA, r.id, "Agregó el platillo " + p.nombre + " en " + r.nombre, null);
         return Response.status(Status.CREATED).entity(PlatilloDto.de(p)).build();
     }
 
@@ -140,7 +144,7 @@ public class AdminComidaResource {
             throw Errores.de(Status.NOT_FOUND, "No existe ese platillo en " + r.nombre + ".");
         }
         aplicar(n, p, e);
-        mx.turamohoy.historial.Bitacora.anotar(sesion.usuario(), n, mx.turamohoy.historial.Bitacora.COMIDA, r.id, "Editó el platillo " + p.nombre + " de " + r.nombre, null);
+        mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(sesion.usuario(), n, mx.sierrasurenlinea.plataforma.historial.Bitacora.COMIDA, r.id, "Editó el platillo " + p.nombre + " de " + r.nombre, null);
         return PlatilloDto.de(p);
     }
 

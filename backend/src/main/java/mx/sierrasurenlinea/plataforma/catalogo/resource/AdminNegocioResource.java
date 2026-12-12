@@ -1,4 +1,10 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.catalogo.resource;
+
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.catalogo.dto.NegocioAdminDto;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 
 import io.quarkus.panache.common.Sort;
 import jakarta.annotation.security.RolesAllowed;
@@ -19,14 +25,14 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.catalogo.model.Giro;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.historial.Bitacora;
-import mx.turamohoy.historial.Cambios;
-import mx.turamohoy.catalogo.model.Producto;
-import mx.turamohoy.catalogo.model.TipoNegocio;
-import mx.turamohoy.catalogo.model.VideosYoutube;
-import mx.turamohoy.fotos.ImagenesPermitidas;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Giro;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
+import mx.sierrasurenlinea.plataforma.historial.Cambios;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
+import mx.sierrasurenlinea.plataforma.catalogo.model.TipoNegocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.VideosYoutube;
+import mx.sierrasurenlinea.plataforma.fotos.ImagenesPermitidas;
 
 import java.util.List;
 
@@ -127,12 +133,12 @@ public class AdminNegocioResource {
         }
         n.colonia = limpio(e.colonia());
         n.referencias = limpio(e.referencias());
-        mx.turamohoy.pedidos.Ubicacion u = mx.turamohoy.pedidos.Ubicacion.de(e.lat(), e.lng());
+        mx.sierrasurenlinea.modulos.pedidos.Ubicacion u = mx.sierrasurenlinea.modulos.pedidos.Ubicacion.de(e.lat(), e.lng());
         n.lat = u == null ? null : u.lat();
         n.lng = u == null ? null : u.lng();
         String mapsAntes = n.googleMapsUrl, resenasAntes = n.googleResenasUrl;
-        n.googleMapsUrl = mx.turamohoy.catalogo.model.EnlacesGoogle.validar(e.googleMapsUrl(), "Enlace de Google Maps");
-        n.googleResenasUrl = mx.turamohoy.catalogo.model.EnlacesGoogle.validar(e.googleResenasUrl(), "Enlace para reseñas");
+        n.googleMapsUrl = mx.sierrasurenlinea.plataforma.catalogo.model.EnlacesGoogle.validar(e.googleMapsUrl(), "Enlace de Google Maps");
+        n.googleResenasUrl = mx.sierrasurenlinea.plataforma.catalogo.model.EnlacesGoogle.validar(e.googleResenasUrl(), "Enlace para reseñas");
         String videoAntes = n.videoPresentacion, procesoAntes = n.videosProceso;
         String fragmentoAntes = fragmento(n.videoInicio, n.videoFin);
         if (e.videoPresentacion() != null) {

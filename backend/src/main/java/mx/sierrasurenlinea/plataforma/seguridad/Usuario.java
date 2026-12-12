@@ -1,4 +1,4 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.seguridad;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;
@@ -10,7 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import mx.turamohoy.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 
 import java.time.Instant;
 import java.util.Locale;
@@ -109,7 +109,7 @@ public class Usuario extends PanacheEntityBase {
     }
 
     public static Optional<Usuario> porTelefono(String telefono) {
-        String t = mx.turamohoy.clientes.Cliente.normalizarTelefono(telefono);
+        String t = mx.sierrasurenlinea.plataforma.clientes.Cliente.normalizarTelefono(telefono);
         return t == null ? Optional.empty() : find("telefono", t).firstResultOptional();
     }
 

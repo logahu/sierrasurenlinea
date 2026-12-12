@@ -1,4 +1,4 @@
-package mx.turamohoy.lealtad;
+package mx.sierrasurenlinea.modulos.lealtad;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;
@@ -10,7 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import mx.turamohoy.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 
 import java.time.Instant;
 

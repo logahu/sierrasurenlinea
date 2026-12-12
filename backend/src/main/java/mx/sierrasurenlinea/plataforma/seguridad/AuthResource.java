@@ -1,8 +1,10 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.seguridad;
 
-import mx.turamohoy.fotos.Avatares;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
 
-import mx.turamohoy.historial.Bitacora;
+import mx.sierrasurenlinea.plataforma.fotos.Avatares;
+
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.security.Authenticated;
@@ -33,7 +35,7 @@ import java.util.Set;
 public class AuthResource {
 
     @Inject
-    mx.turamohoy.fotos.Avatares avatares;
+    mx.sierrasurenlinea.plataforma.fotos.Avatares avatares;
 
     static final Duration DURACION_SESION = Duration.ofHours(8);
     static final int INTENTOS_MAXIMOS = 5;
@@ -145,7 +147,7 @@ public class AuthResource {
         u.correo = AdminUsuarioResource.correoLibre(e.correo(), u);
         u.avatar = avatares.validar(e.avatar(), carpeta);
         avatares.borrarAnterior(avatar, u.avatar, carpeta);
-        mx.turamohoy.historial.Cambios c = new mx.turamohoy.historial.Cambios().campo("Nombre", nombre, u.nombre)
+        mx.sierrasurenlinea.plataforma.historial.Cambios c = new mx.sierrasurenlinea.plataforma.historial.Cambios().campo("Nombre", nombre, u.nombre)
                 .campo("Correo", correo, u.correo).campo("Avatar", avatar == null ? "Iniciales" : "Anterior",
                         u.avatar == null ? "Iniciales" : u.avatar.startsWith("avatar:") ? u.avatar.substring(7) : "Foto");
         if (c.hay()) {

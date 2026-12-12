@@ -1,4 +1,4 @@
-package mx.turamohoy.agenda;
+package mx.sierrasurenlinea.modulos.agenda;
 
 import java.time.Clock;
 import java.time.LocalDateTime;

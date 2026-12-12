@@ -1,6 +1,6 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.seguridad;
 
-import mx.turamohoy.catalogo.model.ModoPedido;
+import mx.sierrasurenlinea.plataforma.catalogo.model.ModoPedido;
 
 import java.time.Instant;
 

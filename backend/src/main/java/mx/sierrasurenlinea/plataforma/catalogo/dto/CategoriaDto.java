@@ -1,6 +1,6 @@
-package mx.turamohoy.catalogo.dto;
+package mx.sierrasurenlinea.plataforma.catalogo.dto;
 
-import mx.turamohoy.catalogo.model.Categoria;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Categoria;
 
 public record CategoriaDto(Long id, String negocioSlug, String slug, String nombre, String descripcion) {
 

@@ -1,4 +1,4 @@
-package mx.turamohoy.whatsapp;
+package mx.sierrasurenlinea.modulos.whatsapp;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;

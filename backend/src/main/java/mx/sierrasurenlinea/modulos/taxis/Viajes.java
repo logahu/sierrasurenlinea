@@ -1,4 +1,4 @@
-package mx.turamohoy.taxis;
+package mx.sierrasurenlinea.modulos.taxis;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
@@ -11,18 +11,18 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.admin.Usuario;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.catalogo.model.Producto;
-import mx.turamohoy.clientes.Cliente;
-import mx.turamohoy.colonias.Colonia;
-import mx.turamohoy.historial.Bitacora;
-import mx.turamohoy.lealtad.Lealtad;
-import mx.turamohoy.pedidos.EstadoCambiado;
-import mx.turamohoy.pedidos.Notificador;
-import mx.turamohoy.pedidos.Pedido;
-import mx.turamohoy.pedidos.Ubicacion;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
+import mx.sierrasurenlinea.plataforma.clientes.Cliente;
+import mx.sierrasurenlinea.plataforma.colonias.Colonia;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
+import mx.sierrasurenlinea.modulos.lealtad.Lealtad;
+import mx.sierrasurenlinea.modulos.pedidos.EstadoCambiado;
+import mx.sierrasurenlinea.modulos.pedidos.Notificador;
+import mx.sierrasurenlinea.modulos.pedidos.Pedido;
+import mx.sierrasurenlinea.modulos.pedidos.Ubicacion;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -90,7 +90,7 @@ public class Viajes {
 
     /** «mar 2 de dic, 05:30» en la hora de Miahuatlán. */
     static String cuando(Instant i) {
-        return CUANDO.format(i.atZone(mx.turamohoy.agenda.Agenda.ZONA));
+        return CUANDO.format(i.atZone(mx.sierrasurenlinea.modulos.agenda.Agenda.ZONA));
     }
 
     public record Texto(@NotBlank(message = "Escribe el mensaje.") @Size(max = 300, message = "Máximo 300 letras.") String texto) {
@@ -280,7 +280,7 @@ public class Viajes {
             throw Errores.de(Status.BAD_REQUEST, "Se pueden programar viajes hasta con 7 días de anticipación.");
         }
         TaxiSitio t = TaxiSitio.de(n);
-        java.time.LocalTime hora = programado.atZone(mx.turamohoy.agenda.Agenda.ZONA).toLocalTime();
+        java.time.LocalTime hora = programado.atZone(mx.sierrasurenlinea.modulos.agenda.Agenda.ZONA).toLocalTime();
         if (hora.isBefore(t.turnoInicio) || !hora.isBefore(t.turnoFin)) {
             throw Errores.de(Status.BAD_REQUEST, "El sitio da servicio de " + t.turnoInicio + " a " + t.turnoFin + ". Elige una hora en ese horario.");
         }

@@ -1,4 +1,4 @@
-package mx.turamohoy.tianguis;
+package mx.sierrasurenlinea.modulos.tianguis;
 
 import jakarta.enterprise.context.ApplicationScoped;
 

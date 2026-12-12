@@ -1,4 +1,6 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.catalogo;
+
+import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;

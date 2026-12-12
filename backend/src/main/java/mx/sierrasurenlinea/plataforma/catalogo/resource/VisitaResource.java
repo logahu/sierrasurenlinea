@@ -1,4 +1,4 @@
-package mx.turamohoy.catalogo.resource;
+package mx.sierrasurenlinea.plataforma.catalogo.resource;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.panache.common.Sort;
@@ -10,9 +10,9 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import mx.turamohoy.admin.Rol;
-import mx.turamohoy.catalogo.model.Visita;
-import mx.turamohoy.catalogo.model.VisitaDia;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Visita;
+import mx.sierrasurenlinea.plataforma.catalogo.model.VisitaDia;
 
 import java.util.List;
 import java.util.regex.Pattern;

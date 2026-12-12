@@ -1,4 +1,4 @@
-package mx.turamohoy.arquitectura;
+package mx.sierrasurenlinea.arquitectura;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -19,8 +19,6 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
-import com.tngtech.archunit.library.dependencies.SliceAssignment;
-import com.tngtech.archunit.library.dependencies.SliceIdentifier;
 
 /**
  * Reglas de arquitectura del backend (paso 1 del plan de refactor:
@@ -37,21 +35,26 @@ import com.tngtech.archunit.library.dependencies.SliceIdentifier;
 @AnalyzeClasses(packages = ArquitecturaTest.RAIZ, importOptions = ImportOption.DoNotIncludeTests.class)
 class ArquitecturaTest {
 
-    static final String RAIZ = "mx.turamohoy";
+    static final String RAIZ = "mx.sierrasurenlinea";
 
     /**
-     * Núcleo de la plataforma (futuro paquete {@code plataforma}): identidad de los negocios,
-     * usuarios y sesiones, clientes, fotos, bitácora y colonias. Lo usan todos los módulos.
+     * Núcleo de la plataforma: identidad de los negocios, sesión y usuarios, clientes, fotos,
+     * bitácora y colonias. Lo usan todos los módulos.
      */
-    static final Set<String> NUCLEO = Set.of("admin", "catalogo", "clientes", "colonias", "fotos", "historial");
+    static final String PLATAFORMA = RAIZ + ".plataforma";
 
-    /** Módulos funcionales (futuro paquete {@code modulos}): cada negocio activa los que usa. */
-    static final Set<String> MODULOS = Set.of(
-            "agenda", "cobros", "lealtad", "pedidos", "publicidad", "recepcion",
-            "tablero", "taxis", "tianguis", "whatsapp");
+    /** Módulos funcionales: cada negocio activa los que usa. */
+    static final String MODULOS = RAIZ + ".modulos";
+
+    /** 0. Toda clase vive en plataforma/ o en modulos/ (regla dura, sin línea base). */
+    @ArchTest
+    static final ArchRule todo_en_plataforma_o_modulos =
+            classes().should().resideInAnyPackage(PLATAFORMA + "..", MODULOS + "..")
+                    .because("un paquete nuevo debe decidir si es núcleo o módulo");
 
     /**
-     * 1. No hay ciclos directos entre paquetes de primer nivel (A usa B y B usa A).
+     * 1. No hay ciclos directos entre paquetes (A usa B y B usa A), contando cada paquete de
+     * {@code plataforma} y de {@code modulos} por separado (p. ej. plataforma.catalogo).
      *
      * <p>No se usa {@code slices().beFreeOfCycles()}: corta en 100 ciclos y su orden no es fijo,
      * así que no sirve como línea base congelada. Esta versión reporta cada dependencia que forma
@@ -66,15 +69,16 @@ class ArquitecturaTest {
     /** 2. El núcleo no conoce a los módulos funcionales. */
     @ArchTest
     static final ArchRule nucleo_no_depende_de_modulos = freeze(
-            noClasses().that().resideInAnyPackage(paquetes(NUCLEO))
-                    .should().dependOnClassesThat().resideInAnyPackage(paquetes(MODULOS))
+            noClasses().that().resideInAPackage(PLATAFORMA + "..")
+                    .should().dependOnClassesThat().resideInAPackage(MODULOS + "..")
                     .because("el núcleo debe poder usarse con cualquier combinación de módulos; "
                             + "si un módulo necesita reaccionar a algo del núcleo, se usa un evento CDI"));
 
     /** 3. Los módulos funcionales no se usan entre sí directamente (solo vía núcleo o eventos). */
     @ArchTest
     static final ArchRule modulos_independientes_entre_si = freeze(
-            slices().assignedFrom(new SoloModulos())
+            slices().matching(MODULOS + ".(*)..")
+                    .namingSlices("modulos.$1")
                     .should().notDependOnEachOther()
                     .because("un negocio nuevo debe poder activar un módulo sin arrastrar a los demás"));
 
@@ -86,10 +90,6 @@ class ArquitecturaTest {
                     .because("los Resources solo traducen HTTP; la lógica que otros necesitan va en una clase de servicio"));
 
     // ------------------------------------------------------------------
-
-    private static String[] paquetes(Set<String> modulos) {
-        return modulos.stream().map(m -> RAIZ + "." + m + "..").sorted().toArray(String[]::new);
-    }
 
     /** Clases cuyo nombre (o el de su clase contenedora de primer nivel) termina en "Resource". */
     private static DescribedPredicate<JavaClass> dentroDeUnResource() {
@@ -105,15 +105,14 @@ class ArquitecturaTest {
         return dolar < 0 ? simple : simple.substring(0, dolar);
     }
 
-    /** Paquete de primer nivel bajo la raíz ("pedidos" para mx.turamohoy.pedidos.dto), o null. */
+    /** Paquete de segundo nivel ("modulos.pedidos" para mx.sierrasurenlinea.modulos.pedidos.dto), o null. */
     static String modulo(JavaClass c) {
         String pkg = c.getPackageName();
         if (!pkg.startsWith(RAIZ + ".")) {
             return null;
         }
-        String resto = pkg.substring(RAIZ.length() + 1);
-        int punto = resto.indexOf('.');
-        return punto < 0 ? resto : resto.substring(0, punto);
+        String[] partes = pkg.substring(RAIZ.length() + 1).split("\\.");
+        return partes.length < 2 ? null : partes[0] + "." + partes[1];
     }
 
     /** Reporta cada dependencia A → B cuando también existe alguna dependencia B → A. */
@@ -148,20 +147,6 @@ class ArquitecturaTest {
                             "ciclo " + origen + " <-> " + destino + ": " + d.getDescription()));
                 }
             }
-        }
-    }
-
-    /** Asigna cada clase a su módulo funcional; el núcleo y lo demás se ignoran. */
-    static final class SoloModulos implements SliceAssignment {
-        @Override
-        public SliceIdentifier getIdentifierOf(JavaClass c) {
-            String modulo = modulo(c);
-            return modulo != null && MODULOS.contains(modulo) ? SliceIdentifier.of(modulo) : SliceIdentifier.ignore();
-        }
-
-        @Override
-        public String getDescription() {
-            return "módulos funcionales";
         }
     }
 }

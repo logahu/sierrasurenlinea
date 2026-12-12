@@ -1,6 +1,6 @@
-package mx.turamohoy.pedidos;
+package mx.sierrasurenlinea.modulos.pedidos;
 
-import mx.turamohoy.historial.Bitacora;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -19,10 +19,10 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.admin.Rol;
-import mx.turamohoy.admin.SesionActual;
-import mx.turamohoy.admin.Usuario;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -52,7 +52,7 @@ public class AdminPedidoResource {
     Notificador notificador;
 
     @Inject
-    mx.turamohoy.lealtad.Lealtad lealtad;
+    mx.sierrasurenlinea.modulos.lealtad.Lealtad lealtad;
 
     public record LineaDto(String nombre, int cantidad, BigDecimal precioUnitario, String unidad, BigDecimal subtotal,
                            String persona, String detalle, String nota) {
@@ -128,7 +128,7 @@ public class AdminPedidoResource {
         if (p == null || !(u.esDueno() || general || (u.negocio != null && u.negocio.id.equals(p.negocio.id)))) {
             throw Errores.de(Status.NOT_FOUND, "No existe ese pedido.");
         }
-        if (mx.turamohoy.taxis.Viajes.MODO.equals(p.modo)) {
+        if (mx.sierrasurenlinea.modulos.taxis.Viajes.MODO.equals(p.modo)) {
             throw Errores.de(Status.CONFLICT, "Los viajes en taxi se atienden en «Mi sitio» (base) o en «Mi turno» (chofer).");
         }
         boolean repartidor = Rol.REPARTIDOR.equals(u.rol);
@@ -155,7 +155,7 @@ public class AdminPedidoResource {
         p.estado = nuevo;
         p.actualizado = Instant.now();
         if (Pedido.CANCELADO.equals(nuevo)) {
-            mx.turamohoy.agenda.Agenda.liberar(p); // la hora vuelve a quedar libre
+            mx.sierrasurenlinea.modulos.agenda.Agenda.liberar(p); // la hora vuelve a quedar libre
         }
         if (Pedido.ENTREGADO.equals(nuevo)) {
             lealtad.acumular(p); // sello y puntos del programa de lealtad, si el negocio lo tiene activo

@@ -1,4 +1,4 @@
-package mx.turamohoy.pedidos;
+package mx.sierrasurenlinea.modulos.pedidos;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;
@@ -12,8 +12,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
-import mx.turamohoy.admin.Usuario;
-import mx.turamohoy.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -107,7 +107,7 @@ public class Pedido extends PanacheEntityBase {
     /** Cliente con cuenta que hizo el pedido. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cliente_id")
-    public mx.turamohoy.clientes.Cliente cliente;
+    public mx.sierrasurenlinea.plataforma.clientes.Cliente cliente;
 
     /** DOMICILIO o RECOGER; vacío en encargos (siempre a domicilio). */
     @Column(length = 10)

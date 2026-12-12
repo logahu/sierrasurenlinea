@@ -1,14 +1,14 @@
-package mx.turamohoy.cobros;
+package mx.sierrasurenlinea.modulos.cobros;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
-import mx.turamohoy.admin.Sesiones;
-import mx.turamohoy.agenda.RelojAgenda;
-import mx.turamohoy.clientes.Clientes;
-import mx.turamohoy.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
+import mx.sierrasurenlinea.modulos.agenda.RelojAgenda;
+import mx.sierrasurenlinea.plataforma.clientes.Clientes;
+import mx.sierrasurenlinea.modulos.pedidos.Pedido;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

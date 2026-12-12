@@ -1,6 +1,6 @@
-package mx.turamohoy.catalogo.dto;
+package mx.sierrasurenlinea.plataforma.catalogo.dto;
 
-import mx.turamohoy.catalogo.model.TipoEncargo;
+import mx.sierrasurenlinea.plataforma.catalogo.model.TipoEncargo;
 
 /** Tarjeta de la lista del mandado, tal como la usa el sitio (y el panel, con visible). */
 public record TipoEncargoDto(

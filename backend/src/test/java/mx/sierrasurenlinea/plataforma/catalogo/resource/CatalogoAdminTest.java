@@ -1,11 +1,13 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.catalogo.resource;
+
+import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
-import mx.turamohoy.catalogo.model.Categoria;
-import mx.turamohoy.catalogo.model.Producto;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Categoria;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -138,7 +140,7 @@ class CatalogoAdminTest {
     void elEncargadoSoloEditaElCatalogoDeSuNegocio() {
         String dueno = Sesiones.dueno();
         int id = como(dueno)
-                .body(Map.of("telefono", mx.turamohoy.clientes.Clientes.telefonoNuevo(), "nombre", "Encargada inflables", "correo", "inflables@sierrasur.local",
+                .body(Map.of("telefono", mx.sierrasurenlinea.plataforma.clientes.Clientes.telefonoNuevo(), "nombre", "Encargada inflables", "correo", "inflables@sierrasur.local",
                         "contrasena", "clave-segura-1", "negocioSlug", "inflables"))
                 .when().post("/api/admin/usuarios").then().statusCode(201).extract().path("id");
         try {

@@ -1,4 +1,4 @@
-package mx.turamohoy.tablero;
+package mx.sierrasurenlinea.modulos.tablero;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -9,13 +9,13 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
-import mx.turamohoy.admin.Rol;
-import mx.turamohoy.admin.SesionActual;
-import mx.turamohoy.admin.Usuario;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.catalogo.model.Producto;
-import mx.turamohoy.catalogo.model.VisitaDia;
-import mx.turamohoy.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
+import mx.sierrasurenlinea.plataforma.catalogo.model.VisitaDia;
+import mx.sierrasurenlinea.modulos.pedidos.Pedido;
 
 import java.math.BigDecimal;
 import java.time.Instant;

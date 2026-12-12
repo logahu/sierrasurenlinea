@@ -1,4 +1,4 @@
-package mx.turamohoy.catalogo.resource;
+package mx.sierrasurenlinea.plataforma.catalogo.resource;
 
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
@@ -6,8 +6,8 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import mx.turamohoy.catalogo.dto.ProductoDto;
-import mx.turamohoy.catalogo.model.Producto;
+import mx.sierrasurenlinea.plataforma.catalogo.dto.ProductoDto;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
 
 import java.util.List;
 
@@ -16,7 +16,7 @@ import java.util.List;
 public class ProductoResource {
 
     @jakarta.inject.Inject
-    mx.turamohoy.clientes.SesionCliente sesionCliente;
+    mx.sierrasurenlinea.plataforma.clientes.SesionCliente sesionCliente;
 
 
     /** Todos los productos disponibles de todos los negocios. */

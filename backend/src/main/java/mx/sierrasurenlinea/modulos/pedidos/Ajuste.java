@@ -1,4 +1,4 @@
-package mx.turamohoy.pedidos;
+package mx.sierrasurenlinea.modulos.pedidos;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;

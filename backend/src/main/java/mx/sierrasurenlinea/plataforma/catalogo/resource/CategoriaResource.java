@@ -1,11 +1,11 @@
-package mx.turamohoy.catalogo.resource;
+package mx.sierrasurenlinea.plataforma.catalogo.resource;
 
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import mx.turamohoy.catalogo.dto.CategoriaDto;
-import mx.turamohoy.catalogo.model.Categoria;
+import mx.sierrasurenlinea.plataforma.catalogo.dto.CategoriaDto;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Categoria;
 
 import java.util.List;
 

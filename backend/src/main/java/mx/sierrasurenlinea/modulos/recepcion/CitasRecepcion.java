@@ -1,22 +1,22 @@
-package mx.turamohoy.recepcion;
+package mx.sierrasurenlinea.modulos.recepcion;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.admin.Usuario;
-import mx.turamohoy.agenda.Agenda;
-import mx.turamohoy.agenda.CitaBloque;
-import mx.turamohoy.catalogo.model.ModoPedido;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.catalogo.model.Producto;
-import mx.turamohoy.clientes.Cliente;
-import mx.turamohoy.historial.Bitacora;
-import mx.turamohoy.pedidos.Notificador;
-import mx.turamohoy.pedidos.Pedido;
-import mx.turamohoy.pedidos.PedidoLinea;
-import mx.turamohoy.pedidos.PedidoResource;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
+import mx.sierrasurenlinea.modulos.agenda.Agenda;
+import mx.sierrasurenlinea.modulos.agenda.CitaBloque;
+import mx.sierrasurenlinea.plataforma.catalogo.model.ModoPedido;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
+import mx.sierrasurenlinea.plataforma.clientes.Cliente;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
+import mx.sierrasurenlinea.modulos.pedidos.Notificador;
+import mx.sierrasurenlinea.modulos.pedidos.Pedido;
+import mx.sierrasurenlinea.modulos.pedidos.PedidoLinea;
+import mx.sierrasurenlinea.modulos.pedidos.PedidoResource;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -245,7 +245,7 @@ public class CitasRecepcion {
         n.telefono = telefono;
         n.origen = Pedido.WHATSAPP;
         n.privacidadAceptada = Instant.now();
-        n.privacidadVersion = mx.turamohoy.clientes.ClienteResource.VERSION_PRIVACIDAD;
+        n.privacidadVersion = mx.sierrasurenlinea.plataforma.clientes.ClienteResource.VERSION_PRIVACIDAD;
         n.creado = n.privacidadAceptada;
         n.persist();
         Bitacora.anotar(n, null, Bitacora.CLIENTE, n.id, "Se registró por WhatsApp", null);

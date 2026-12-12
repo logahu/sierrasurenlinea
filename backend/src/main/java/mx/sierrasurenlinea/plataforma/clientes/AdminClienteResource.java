@@ -1,4 +1,4 @@
-package mx.turamohoy.clientes;
+package mx.sierrasurenlinea.plataforma.clientes;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.transaction.Transactional;
@@ -12,9 +12,9 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.admin.Rol;
-import mx.turamohoy.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.modulos.pedidos.Pedido;
 
 import java.time.Instant;
 import java.util.List;
@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 public class AdminClienteResource {
 
     @jakarta.inject.Inject
-    mx.turamohoy.admin.SesionActual sesion;
+    mx.sierrasurenlinea.plataforma.seguridad.SesionActual sesion;
 
     public record ClienteAdminDto(Long id, String nombre, String telefono, String correo, String direccion,
                                   boolean activo, Instant creado, Instant ultimoAcceso, long pedidos, boolean probador, boolean dePrueba) {
@@ -48,7 +48,7 @@ public class AdminClienteResource {
             throw Errores.de(Status.NOT_FOUND, "No existe ese cliente.");
         }
         if (c.probador != p.probador()) {
-            mx.turamohoy.historial.Bitacora.anotar(sesion.usuario(), null, mx.turamohoy.historial.Bitacora.CLIENTE, c.id,
+            mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(sesion.usuario(), null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, c.id,
                     (p.probador() ? "Marcó como probador a " : "Quitó la marca de probador a ") + c.nombre, c.telefono);
         }
         c.probador = p.probador();
@@ -74,11 +74,11 @@ public class AdminClienteResource {
         if (c == null) {
             throw Errores.de(Status.NOT_FOUND, "No existe ese cliente.");
         }
-        mx.turamohoy.admin.Contrasenas.validarNueva(r.nueva());
-        c.contrasenaHash = mx.turamohoy.admin.Contrasenas.cifrar(r.nueva());
+        mx.sierrasurenlinea.plataforma.seguridad.Contrasenas.validarNueva(r.nueva());
+        c.contrasenaHash = mx.sierrasurenlinea.plataforma.seguridad.Contrasenas.cifrar(r.nueva());
         c.intentosFallidos = 0;
         c.bloqueadoHasta = null;
-        mx.turamohoy.historial.Bitacora.anotar(sesion.usuario(), null, mx.turamohoy.historial.Bitacora.CLIENTE, c.id,
+        mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(sesion.usuario(), null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, c.id,
                 "Puso una contraseña nueva al cliente " + c.nombre, c.telefono);
     }
 
@@ -181,7 +181,7 @@ public class AdminClienteResource {
             throw Errores.de(Status.NOT_FOUND, "No existe ese cliente.");
         }
         if (c.activo != a.activo()) {
-            mx.turamohoy.historial.Bitacora.anotar(sesion.usuario(), null, mx.turamohoy.historial.Bitacora.CLIENTE, c.id,
+            mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(sesion.usuario(), null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, c.id,
                     (a.activo() ? "Devolvió el acceso al cliente " : "Quitó el acceso al cliente ") + c.nombre, c.telefono);
         }
         c.activo = a.activo();

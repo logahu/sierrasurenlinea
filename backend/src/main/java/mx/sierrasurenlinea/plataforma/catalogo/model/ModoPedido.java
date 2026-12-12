@@ -1,4 +1,4 @@
-package mx.turamohoy.catalogo.model;
+package mx.sierrasurenlinea.plataforma.catalogo.model;
 
 import java.util.Set;
 

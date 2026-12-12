@@ -1,4 +1,6 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.seguridad;
+
+import mx.sierrasurenlinea.plataforma.comun.Errores;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -9,10 +11,10 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.core.Response.Status;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.clientes.Cliente;
-import mx.turamohoy.clientes.ClienteResource;
-import mx.turamohoy.historial.Bitacora;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.clientes.Cliente;
+import mx.sierrasurenlinea.plataforma.clientes.ClienteResource;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 
 import java.security.SecureRandom;
 import java.time.Instant;

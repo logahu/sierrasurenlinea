@@ -1,6 +1,6 @@
-package mx.turamohoy.pedidos;
+package mx.sierrasurenlinea.modulos.pedidos;
 
-import mx.turamohoy.historial.Bitacora;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.vertx.core.http.HttpServerRequest;
 import jakarta.inject.Inject;
@@ -18,27 +18,27 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
 import jakarta.annotation.security.RolesAllowed;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.clientes.Cliente;
-import mx.turamohoy.colonias.Colonia;
-import mx.turamohoy.clientes.SesionCliente;
-import mx.turamohoy.agenda.Agenda;
-import mx.turamohoy.agenda.CitaBloque;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.catalogo.model.OpcionesPlatillo;
-import mx.turamohoy.catalogo.model.Platillo;
-import mx.turamohoy.catalogo.model.Restaurante;
-import mx.turamohoy.catalogo.model.TipoEncargo;
-import mx.turamohoy.catalogo.model.TipoNegocio;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.clientes.Cliente;
+import mx.sierrasurenlinea.plataforma.colonias.Colonia;
+import mx.sierrasurenlinea.plataforma.clientes.SesionCliente;
+import mx.sierrasurenlinea.modulos.agenda.Agenda;
+import mx.sierrasurenlinea.modulos.agenda.CitaBloque;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.OpcionesPlatillo;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Platillo;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Restaurante;
+import mx.sierrasurenlinea.plataforma.catalogo.model.TipoEncargo;
+import mx.sierrasurenlinea.plataforma.catalogo.model.TipoNegocio;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
-import mx.turamohoy.catalogo.model.ModoPedido;
-import mx.turamohoy.catalogo.model.Producto;
+import mx.sierrasurenlinea.plataforma.catalogo.model.ModoPedido;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
 
-import mx.turamohoy.cobros.Cobros;
-import mx.turamohoy.cobros.NegocioCobro;
+import mx.sierrasurenlinea.modulos.cobros.Cobros;
+import mx.sierrasurenlinea.modulos.cobros.NegocioCobro;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -363,7 +363,7 @@ public class PedidoResource {
                 pago = cobros.crearAnticipo(p, cobro).token;
             }
             Bitacora.anotar(p.cliente, n, Bitacora.PEDIDO, p.id, "Hizo el pedido " + p.folio + " · " + p.tipo,
-                    "Total aprox.: " + mx.turamohoy.historial.Cambios.texto(total)
+                    "Total aprox.: " + mx.sierrasurenlinea.plataforma.historial.Cambios.texto(total)
                             + (p.citaInicio == null ? "" : " · " + p.cuando));
             return new PedidoRegistrado(p.id, p.folio, total, p.citaInicio == null ? null : p.cuando, pago);
         });

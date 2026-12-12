@@ -1,4 +1,4 @@
-package mx.turamohoy.historial;
+package mx.sierrasurenlinea.plataforma.historial;
 
 import io.quarkus.panache.common.Parameters;
 import jakarta.annotation.security.RolesAllowed;
@@ -9,9 +9,9 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
-import mx.turamohoy.admin.Rol;
-import mx.turamohoy.admin.SesionActual;
-import mx.turamohoy.admin.Usuario;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 
 import java.time.Instant;
 import java.util.ArrayList;

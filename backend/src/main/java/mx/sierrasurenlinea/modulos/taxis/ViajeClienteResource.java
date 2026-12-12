@@ -1,4 +1,4 @@
-package mx.turamohoy.taxis;
+package mx.sierrasurenlinea.modulos.taxis;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -14,11 +14,11 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.clientes.Cliente;
-import mx.turamohoy.clientes.SesionCliente;
-import mx.turamohoy.pedidos.LimitePedidos;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.clientes.Cliente;
+import mx.sierrasurenlinea.plataforma.clientes.SesionCliente;
+import mx.sierrasurenlinea.modulos.pedidos.LimitePedidos;
 
 /**
  * El pasajero (cliente con cuenta): pide un taxi a un sitio, sigue su viaje, le escribe al chofer
@@ -68,7 +68,7 @@ public class ViajeClienteResource {
         Cliente c = sesion.cliente();
         Negocio n = Negocio.visiblePorSlug(slug, c.probador)
                 .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe ese sitio."));
-        return Viajes.espera(n, mx.turamohoy.pedidos.Ubicacion.de(lat, lng));
+        return Viajes.espera(n, mx.sierrasurenlinea.modulos.pedidos.Ubicacion.de(lat, lng));
     }
 
     /** Mi viaje en curso (o 204 si no tengo). */

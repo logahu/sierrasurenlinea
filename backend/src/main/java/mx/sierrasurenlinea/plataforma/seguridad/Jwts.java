@@ -1,4 +1,4 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.seguridad;
 
 /** Constantes del token de sesión (ver application.properties, sección Panel). */
 final class Jwts {

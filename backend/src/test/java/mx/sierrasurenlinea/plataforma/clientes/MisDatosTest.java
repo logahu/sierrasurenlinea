@@ -1,9 +1,9 @@
-package mx.turamohoy.clientes;
+package mx.sierrasurenlinea.plataforma.clientes;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import mx.turamohoy.historial.Bitacora;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

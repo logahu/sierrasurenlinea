@@ -1,10 +1,10 @@
-package mx.turamohoy.taxis;
+package mx.sierrasurenlinea.modulos.taxis;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
-import mx.turamohoy.admin.Sesiones;
-import mx.turamohoy.clientes.Clientes;
+import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
+import mx.sierrasurenlinea.plataforma.clientes.Clientes;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -84,7 +84,7 @@ class TaxisProgramadosTest {
 
     /** Mañana a esa hora (Miahuatlán). */
     private static Instant manana(int hora, int minuto) {
-        return ZonedDateTime.now(mx.turamohoy.agenda.Agenda.ZONA).plusDays(1).withHour(hora).withMinute(minuto)
+        return ZonedDateTime.now(mx.sierrasurenlinea.modulos.agenda.Agenda.ZONA).plusDays(1).withHour(hora).withMinute(minuto)
                 .withSecond(0).withNano(0).toInstant();
     }
 

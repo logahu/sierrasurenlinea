@@ -1,4 +1,4 @@
-package mx.turamohoy.publicidad;
+package mx.sierrasurenlinea.modulos.publicidad;
 
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
@@ -6,7 +6,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
-import mx.turamohoy.clientes.SesionCliente;
+import mx.sierrasurenlinea.plataforma.clientes.SesionCliente;
 
 import java.util.List;
 

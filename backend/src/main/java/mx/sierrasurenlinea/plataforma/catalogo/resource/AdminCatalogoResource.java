@@ -1,4 +1,8 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.catalogo.resource;
+
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -22,12 +26,12 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.catalogo.model.Categoria;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.historial.Bitacora;
-import mx.turamohoy.historial.Cambios;
-import mx.turamohoy.catalogo.model.Producto;
-import mx.turamohoy.fotos.ImagenesPermitidas;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Categoria;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
+import mx.sierrasurenlinea.plataforma.historial.Cambios;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
+import mx.sierrasurenlinea.plataforma.fotos.ImagenesPermitidas;
 
 import java.math.BigDecimal;
 import java.text.Normalizer;

@@ -1,4 +1,4 @@
-package mx.turamohoy.agenda;
+package mx.sierrasurenlinea.modulos.agenda;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;
@@ -10,8 +10,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import mx.turamohoy.admin.Usuario;
-import mx.turamohoy.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
+import mx.sierrasurenlinea.modulos.pedidos.Pedido;
 
 import java.time.LocalDateTime;
 

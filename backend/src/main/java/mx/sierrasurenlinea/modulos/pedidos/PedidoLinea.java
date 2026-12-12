@@ -1,4 +1,4 @@
-package mx.turamohoy.pedidos;
+package mx.sierrasurenlinea.modulos.pedidos;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.Column;
@@ -10,7 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import mx.turamohoy.catalogo.model.Producto;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
 
 import java.math.BigDecimal;
 
@@ -52,7 +52,7 @@ public class PedidoLinea extends PanacheEntityBase {
     /** Comida a domicilio: el platillo, para quién es, lo que eligió y su nota. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "platillo_id")
-    public mx.turamohoy.catalogo.model.Platillo platillo;
+    public mx.sierrasurenlinea.plataforma.catalogo.model.Platillo platillo;
 
     @Column(length = 60)
     public String persona;

@@ -1,4 +1,4 @@
-package mx.turamohoy.agenda;
+package mx.sierrasurenlinea.modulos.agenda;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -21,15 +21,15 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.admin.Rol;
-import mx.turamohoy.admin.SesionActual;
-import mx.turamohoy.admin.Usuario;
-import mx.turamohoy.catalogo.model.Categoria;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.historial.Bitacora;
-import mx.turamohoy.pedidos.Pedido;
-import mx.turamohoy.pedidos.PedidoLinea;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Categoria;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
+import mx.sierrasurenlinea.modulos.pedidos.Pedido;
+import mx.sierrasurenlinea.modulos.pedidos.PedidoLinea;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

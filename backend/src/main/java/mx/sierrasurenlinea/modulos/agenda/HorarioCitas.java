@@ -1,4 +1,4 @@
-package mx.turamohoy.agenda;
+package mx.sierrasurenlinea.modulos.agenda;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;

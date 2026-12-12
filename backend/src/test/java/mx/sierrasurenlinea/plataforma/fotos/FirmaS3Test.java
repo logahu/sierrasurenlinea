@@ -1,4 +1,4 @@
-package mx.turamohoy.fotos;
+package mx.sierrasurenlinea.plataforma.fotos;
 
 import org.junit.jupiter.api.Test;
 

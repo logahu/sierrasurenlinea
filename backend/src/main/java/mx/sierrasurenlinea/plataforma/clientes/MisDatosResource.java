@@ -1,4 +1,4 @@
-package mx.turamohoy.clientes;
+package mx.sierrasurenlinea.plataforma.clientes;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -15,14 +15,14 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Contrasenas;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.fotos.Avatares;
-import mx.turamohoy.historial.Bitacora;
-import mx.turamohoy.lealtad.MovimientoLealtad;
-import mx.turamohoy.pedidos.Pedido;
-import mx.turamohoy.pedidos.PedidoLinea;
-import mx.turamohoy.pedidos.PushCliente;
+import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.fotos.Avatares;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
+import mx.sierrasurenlinea.modulos.lealtad.MovimientoLealtad;
+import mx.sierrasurenlinea.modulos.pedidos.Pedido;
+import mx.sierrasurenlinea.modulos.pedidos.PedidoLinea;
+import mx.sierrasurenlinea.modulos.pedidos.PushCliente;
 
 import java.math.BigDecimal;
 import java.time.Instant;

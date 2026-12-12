@@ -1,8 +1,8 @@
-package mx.turamohoy.clientes;
+package mx.sierrasurenlinea.plataforma.clientes;
 
-import mx.turamohoy.pedidos.PushCliente;
-import mx.turamohoy.pedidos.Notificador;
-import mx.turamohoy.pedidos.AdminPedidoResource;
+import mx.sierrasurenlinea.modulos.pedidos.PushCliente;
+import mx.sierrasurenlinea.modulos.pedidos.Notificador;
+import mx.sierrasurenlinea.modulos.pedidos.AdminPedidoResource;
 import java.util.Map;
 import jakarta.ws.rs.DELETE;
 import io.quarkus.elytron.security.common.BcryptUtil;
@@ -27,9 +27,9 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Contrasenas;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.modulos.pedidos.Pedido;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -47,7 +47,7 @@ import java.util.Set;
 public class ClienteResource {
 
     @jakarta.inject.Inject
-    mx.turamohoy.fotos.Avatares avatares;
+    mx.sierrasurenlinea.plataforma.fotos.Avatares avatares;
 
     /** Versión vigente del aviso de privacidad (cámbiala si cambias el texto del aviso). */
     public static final String VERSION_PRIVACIDAD = "2026-12-10";
@@ -118,7 +118,7 @@ public class ClienteResource {
                 existente.privacidadVersion = VERSION_PRIVACIDAD;
                 aceptar(existente, r);
                 existente.ultimoAcceso = Instant.now();
-                mx.turamohoy.historial.Bitacora.anotar(existente, null, mx.turamohoy.historial.Bitacora.CLIENTE, existente.id,
+                mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(existente, null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, existente.id,
                         "Creó su contraseña (ya era cliente por WhatsApp)", null);
                 return existente;
             }
@@ -133,7 +133,7 @@ public class ClienteResource {
             n.creado = Instant.now();
             n.ultimoAcceso = n.creado;
             n.persist();
-            mx.turamohoy.historial.Bitacora.anotar(n, null, mx.turamohoy.historial.Bitacora.CLIENTE, n.id, "Creó su cuenta",
+            mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(n, null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, n.id, "Creó su cuenta",
                     "Aceptó aviso de privacidad " + VERSION_PRIVACIDAD + " y términos " + VERSION_TERMINOS
                             + (n.aceptaPromociones ? "; aceptó recibir promociones" : ""));
             return n;
@@ -170,7 +170,7 @@ public class ClienteResource {
             c.intentosFallidos = 0;
             c.bloqueadoHasta = null;
             c.ultimoAcceso = ahora;
-            mx.turamohoy.historial.Bitacora.anotar(c, null, mx.turamohoy.historial.Bitacora.CLIENTE, c.id, "Inició sesión", null);
+            mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(c, null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, c.id, "Inició sesión", null);
             return new Intento(c, 0);
         });
         if (i.minutosBloqueo() > 0) {
@@ -198,10 +198,10 @@ public class ClienteResource {
         c.nombre = e.nombre().trim();
         c.correo = limpio(e.correo());
         c.direccion = limpio(e.direccion());
-        mx.turamohoy.pedidos.Ubicacion u = mx.turamohoy.pedidos.Ubicacion.de(e.lat(), e.lng());
+        mx.sierrasurenlinea.modulos.pedidos.Ubicacion u = mx.sierrasurenlinea.modulos.pedidos.Ubicacion.de(e.lat(), e.lng());
         c.lat = u == null ? null : u.lat();
         c.lng = u == null ? null : u.lng();
-        mx.turamohoy.historial.Bitacora.anotar(c, null, mx.turamohoy.historial.Bitacora.CLIENTE, c.id, "Actualizó sus datos", null);
+        mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(c, null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, c.id, "Actualizó sus datos", null);
         return ClienteDto.de(c);
     }
 
@@ -218,7 +218,7 @@ public class ClienteResource {
     @Transactional
     public ClienteDto cambiarAvatar(@Valid @NotNull Avatar a) {
         Cliente c = sesion.cliente();
-        String carpeta = mx.turamohoy.fotos.Avatares.carpetaDeCliente(c.id);
+        String carpeta = mx.sierrasurenlinea.plataforma.fotos.Avatares.carpetaDeCliente(c.id);
         String antes = c.avatar;
         c.avatar = avatares.validar(a.avatar(), carpeta);
         avatares.borrarAnterior(antes, c.avatar, carpeta);
@@ -229,8 +229,8 @@ public class ClienteResource {
     @POST
     @Path("/yo/foto")
     @RolesAllowed(SesionCliente.ROL)
-    public mx.turamohoy.fotos.Avatares.PermisoFoto pedirFoto(@NotNull SolicitudFoto s) {
-        return avatares.permiso(mx.turamohoy.fotos.Avatares.carpetaDeCliente(sesion.cliente().id), s.tipo(), s.bytes());
+    public mx.sierrasurenlinea.plataforma.fotos.Avatares.PermisoFoto pedirFoto(@NotNull SolicitudFoto s) {
+        return avatares.permiso(mx.sierrasurenlinea.plataforma.fotos.Avatares.carpetaDeCliente(sesion.cliente().id), s.tipo(), s.bytes());
     }
 
     @PUT
@@ -244,7 +244,7 @@ public class ClienteResource {
         }
         Contrasenas.validarNueva(c.nueva());
         cl.contrasenaHash = Contrasenas.cifrar(c.nueva());
-        mx.turamohoy.historial.Bitacora.anotar(cl, null, mx.turamohoy.historial.Bitacora.CLIENTE, cl.id, "Cambió su contraseña", null);
+        mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(cl, null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, cl.id, "Cambió su contraseña", null);
     }
 
     /** Sus pedidos, del más reciente al más viejo. */
@@ -284,7 +284,7 @@ public class ClienteResource {
         PushCliente pc = PushCliente.<PushCliente>find("endpoint", s.endpoint()).firstResultOptional()
                 .orElseGet(PushCliente::new);
         if (pc.id == null) {
-            mx.turamohoy.historial.Bitacora.anotar(c, null, mx.turamohoy.historial.Bitacora.CLIENTE, c.id, "Activó los avisos en un dispositivo", null);
+            mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(c, null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, c.id, "Activó los avisos en un dispositivo", null);
         }
         pc.cliente = c;
         pc.endpoint = s.endpoint();
@@ -301,7 +301,7 @@ public class ClienteResource {
     public void desuscribir(@Valid @NotNull AdminPedidoResource.Suscripcion s) {
         Cliente c = sesion.cliente();
         if (PushCliente.delete("endpoint = ?1 and cliente = ?2", s.endpoint(), c) > 0) {
-            mx.turamohoy.historial.Bitacora.anotar(c, null, mx.turamohoy.historial.Bitacora.CLIENTE, c.id, "Desactivó los avisos en un dispositivo", null);
+            mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(c, null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, c.id, "Desactivó los avisos en un dispositivo", null);
         }
     }
 

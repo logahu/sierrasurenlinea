@@ -1,4 +1,4 @@
-package mx.turamohoy.taxis;
+package mx.sierrasurenlinea.modulos.taxis;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -18,15 +18,15 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.admin.Contrasenas;
-import mx.turamohoy.admin.Errores;
-import mx.turamohoy.admin.Rol;
-import mx.turamohoy.admin.SesionActual;
-import mx.turamohoy.admin.Usuario;
-import mx.turamohoy.agenda.Agenda;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.clientes.Cliente;
-import mx.turamohoy.historial.Bitacora;
+import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
+import mx.sierrasurenlinea.modulos.agenda.Agenda;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.clientes.Cliente;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
@@ -63,7 +63,7 @@ public class TaxiPanelResource {
     SesionActual sesion;
 
     @Inject
-    mx.turamohoy.fotos.Avatares avatares;
+    mx.sierrasurenlinea.plataforma.fotos.Avatares avatares;
 
     @Inject
     Viajes viajes;
@@ -685,10 +685,10 @@ public class TaxiPanelResource {
     @POST
     @Path("/choferes/{id}/foto")
     @Transactional
-    public mx.turamohoy.fotos.Avatares.PermisoFoto pedirFoto(@PathParam("slug") String slug, @PathParam("id") Long id,
+    public mx.sierrasurenlinea.plataforma.fotos.Avatares.PermisoFoto pedirFoto(@PathParam("slug") String slug, @PathParam("id") Long id,
                                                              @NotNull SolicitudFoto s) {
         Usuario u = chofer(sitio(slug), id);
-        return avatares.permiso(mx.turamohoy.fotos.Avatares.carpetaDeUsuario(u.id), s.tipo(), s.bytes());
+        return avatares.permiso(mx.sierrasurenlinea.plataforma.fotos.Avatares.carpetaDeUsuario(u.id), s.tipo(), s.bytes());
     }
 
     @PUT
@@ -697,7 +697,7 @@ public class TaxiPanelResource {
     public ChoferDto guardarFoto(@PathParam("slug") String slug, @PathParam("id") Long id, @NotNull EdicionFoto e) {
         Negocio n = sitio(slug);
         Usuario u = chofer(n, id);
-        String carpeta = mx.turamohoy.fotos.Avatares.carpetaDeUsuario(u.id);
+        String carpeta = mx.sierrasurenlinea.plataforma.fotos.Avatares.carpetaDeUsuario(u.id);
         String antes = u.avatar;
         u.avatar = avatares.validar(e.avatar(), carpeta);
         if (!Objects.equals(antes, u.avatar)) {

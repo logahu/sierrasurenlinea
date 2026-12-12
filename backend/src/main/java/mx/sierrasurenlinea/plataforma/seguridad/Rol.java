@@ -1,4 +1,4 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.seguridad;
 
 /** Roles del panel. Son constantes de texto para poder usarlas en {@code @RolesAllowed}. */
 public final class Rol {

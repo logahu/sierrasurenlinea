@@ -1,4 +1,6 @@
-package mx.turamohoy.admin;
+package mx.sierrasurenlinea.plataforma.seguridad;
+
+import mx.sierrasurenlinea.plataforma.comun.Errores;
 
 import io.quarkus.panache.common.Sort;
 import jakarta.annotation.security.RolesAllowed;
@@ -19,8 +21,8 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.historial.Bitacora;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 
 import java.util.List;
 
@@ -67,10 +69,10 @@ public class AdminUsuarioResource {
     @GET
     public List<UsuarioDto> listar() {
         sesion.usuario();
-        java.util.Map<Long, Long> entregas = mx.turamohoy.pedidos.Pedido.getEntityManager()
+        java.util.Map<Long, Long> entregas = mx.sierrasurenlinea.modulos.pedidos.Pedido.getEntityManager()
                 .createQuery("select p.repartidor.id, count(p) from Pedido p where p.repartidor is not null"
                         + " and p.estado = :e group by p.repartidor.id", Object[].class)
-                .setParameter("e", mx.turamohoy.pedidos.Pedido.ENTREGADO).getResultList().stream()
+                .setParameter("e", mx.sierrasurenlinea.modulos.pedidos.Pedido.ENTREGADO).getResultList().stream()
                 .collect(java.util.stream.Collectors.toMap(f -> (Long) f[0], f -> (Long) f[1]));
         return Usuario.<Usuario>listAll(Sort.by("rol").and("nombre")).stream()
                 .map(u -> UsuarioDto.de(u, entregas.getOrDefault(u.id, 0L))).toList();
@@ -213,7 +215,7 @@ public class AdminUsuarioResource {
 
     /** Teléfono normalizado a 10 dígitos que nadie más del equipo usa. */
     static String telefonoLibre(String telefono, Usuario excepto) {
-        String t = mx.turamohoy.clientes.Cliente.normalizarTelefono(telefono);
+        String t = mx.sierrasurenlinea.plataforma.clientes.Cliente.normalizarTelefono(telefono);
         if (t == null) {
             throw Errores.de(Status.BAD_REQUEST, "El teléfono debe tener 10 dígitos.");
         }

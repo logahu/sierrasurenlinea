@@ -1,4 +1,4 @@
-package mx.turamohoy.catalogo.resource;
+package mx.sierrasurenlinea.plataforma.catalogo.resource;
 
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
@@ -7,18 +7,18 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
-import mx.turamohoy.catalogo.dto.CategoriaDto;
-import mx.turamohoy.catalogo.dto.NegocioDto;
-import mx.turamohoy.catalogo.dto.ProductoDto;
-import mx.turamohoy.catalogo.dto.RestauranteDto;
-import mx.turamohoy.catalogo.dto.TipoEncargoDto;
-import mx.turamohoy.catalogo.model.Categoria;
-import mx.turamohoy.catalogo.model.Negocio;
-import mx.turamohoy.catalogo.model.Platillo;
-import mx.turamohoy.catalogo.model.Producto;
-import mx.turamohoy.catalogo.model.Restaurante;
-import mx.turamohoy.catalogo.model.TipoEncargo;
-import mx.turamohoy.catalogo.model.TipoNegocio;
+import mx.sierrasurenlinea.plataforma.catalogo.dto.CategoriaDto;
+import mx.sierrasurenlinea.plataforma.catalogo.dto.NegocioDto;
+import mx.sierrasurenlinea.plataforma.catalogo.dto.ProductoDto;
+import mx.sierrasurenlinea.plataforma.catalogo.dto.RestauranteDto;
+import mx.sierrasurenlinea.plataforma.catalogo.dto.TipoEncargoDto;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Categoria;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Platillo;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Restaurante;
+import mx.sierrasurenlinea.plataforma.catalogo.model.TipoEncargo;
+import mx.sierrasurenlinea.plataforma.catalogo.model.TipoNegocio;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -30,7 +30,7 @@ public class NegocioResource {
 
     /** Para saber si quien pide es un probador (ve también los negocios en pruebas). */
     @jakarta.inject.Inject
-    mx.turamohoy.clientes.SesionCliente sesionCliente;
+    mx.sierrasurenlinea.plataforma.clientes.SesionCliente sesionCliente;
 
     /**
      * Negocios de la portada en orden «Recomendados»: primero los patrocinados (anuncio
@@ -44,8 +44,8 @@ public class NegocioResource {
         List<Negocio> negocios = (giro == null || giro.isBlank())
                 ? Negocio.<Negocio>find(q + " order by n.orden", estados).list()
                 : Negocio.<Negocio>find(q + " and g.slug = ?2 order by n.orden", estados, giro.trim()).list();
-        java.util.Map<Long, Integer> patrocinados = mx.turamohoy.publicidad.Anuncio.patrocinados(
-                mx.turamohoy.publicidad.Anuncio.hoy());
+        java.util.Map<Long, Integer> patrocinados = mx.sierrasurenlinea.modulos.publicidad.Anuncio.patrocinados(
+                mx.sierrasurenlinea.modulos.publicidad.Anuncio.hoy());
         return negocios.stream()
                 .sorted(java.util.Comparator.comparingInt(n -> patrocinados.getOrDefault(n.id, Integer.MAX_VALUE)))
                 .map(n -> NegocioDto.resumen(n, patrocinados.containsKey(n.id)))

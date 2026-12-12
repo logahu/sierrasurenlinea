@@ -1,4 +1,4 @@
-package mx.turamohoy.agenda;
+package mx.sierrasurenlinea.modulos.agenda;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
@@ -6,14 +6,14 @@ import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.WebApplicationException;
-import mx.turamohoy.admin.Sesiones;
-import mx.turamohoy.catalogo.model.Producto;
-import mx.turamohoy.clientes.Cliente;
-import mx.turamohoy.clientes.Clientes;
-import mx.turamohoy.pedidos.Pedido;
-import mx.turamohoy.recepcion.CitasRecepcion;
-import mx.turamohoy.recepcion.CitasRecepcion.Cita;
-import mx.turamohoy.recepcion.CitasRecepcion.Solicitud;
+import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
+import mx.sierrasurenlinea.plataforma.clientes.Cliente;
+import mx.sierrasurenlinea.plataforma.clientes.Clientes;
+import mx.sierrasurenlinea.modulos.pedidos.Pedido;
+import mx.sierrasurenlinea.modulos.recepcion.CitasRecepcion;
+import mx.sierrasurenlinea.modulos.recepcion.CitasRecepcion.Cita;
+import mx.sierrasurenlinea.modulos.recepcion.CitasRecepcion.Solicitud;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

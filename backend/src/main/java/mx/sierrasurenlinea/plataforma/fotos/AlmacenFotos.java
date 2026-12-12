@@ -1,4 +1,4 @@
-package mx.turamohoy.fotos;
+package mx.sierrasurenlinea.plataforma.fotos;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
