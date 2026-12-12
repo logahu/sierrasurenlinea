@@ -87,6 +87,14 @@ Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
   | Núcleo → módulos funcionales | 124 |
   | Módulos funcionales entre sí | 309 líneas del registro |
   | Clases que usan un Resource | 22 |
+
+  Después del paso 2 (paquetes `plataforma.*` / `modulos.*`, ciclos medidos por paquete de segundo
+  nivel): ciclos 798 (las pantallas de administración del catálogo ya viven con el catálogo; los
+  mayores: `plataforma.clientes ↔ modulos.pedidos` 105, `modulos.taxis ↔ modulos.pedidos` 99,
+  `modulos.pedidos ↔ plataforma.catalogo` 60, `plataforma.catalogo ↔ plataforma.historial` 59,
+  `modulos.agenda ↔ modulos.pedidos` 58, `plataforma.seguridad ↔ plataforma.catalogo` 85);
+  núcleo → módulos 124; módulos entre sí 309 líneas; Resources 22. Regla nueva sin línea base:
+  toda clase vive en `plataforma` o `modulos`.
 - Columnas de funciones en `negocio` (meta: 0).
 - Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
 

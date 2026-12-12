@@ -1,0 +1,237 @@
+package mx.sierrasurenlinea.modulos.taxis;
+
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import mx.sierrasurenlinea.plataforma.comun.Errores;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
+import mx.sierrasurenlinea.modulos.agenda.Agenda;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+
+/**
+ * Lo que ve el chofer al entrar: su sitio, el turno, la unidad que maneja hoy y su estado del día.
+ * Desde aquí sale a comer, pide permiso, reactiva su servicio o termina su turno.
+ */
+@Path("/api/chofer")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+@RolesAllowed(Rol.CHOFER)
+public class ChoferResource {
+
+    @Inject
+    SesionActual sesion;
+
+    public record MiTurno(String sitio, String sitioSlug, String color, String turnoInicio, String turnoFin,
+                          boolean enTurno, LocalDate hoy, TaxiPanelResource.UnidadDto unidad, boolean esTitular,
+                          String asignadoPor, String licencia, LocalDate licenciaVence, boolean licenciaVencida,
+                          String nombre, String avatar, Asistencia.EstadoDia dia, List<String> acciones,
+                          int minutosComida) {
+    }
+
+    @GET
+    @Path("/hoy")
+    @Transactional
+    public MiTurno hoy() {
+        return miTurno(sesion.usuario());
+    }
+
+    /** El chofer registra su comida, un permiso (con motivo), su regreso o el fin de su turno. */
+    @POST
+    @Path("/estado")
+    @Transactional
+    public MiTurno estado(@Valid @NotNull TaxiPanelResource.MovimientoNuevo m) {
+        Usuario u = sesion.usuario();
+        ChoferDia dia = delDia(u);
+        Asistencia.registrar(u.negocio, TaxiSitio.de(u.negocio), u, dia == null ? null : dia.unidad,
+                m.tipo().trim().toUpperCase(), m.motivo(), u, false);
+        return miTurno(u);
+    }
+
+    // ------------------------------------------------------------------ Ubicación en vivo
+
+    /** Lo que manda el celular: grados, precisión en metros, rumbo en grados y velocidad en m/s. */
+    public record MiUbicacion(@NotNull Double lat, @NotNull Double lng, Double precision, Double rumbo, Double velocidad) {
+    }
+
+    /**
+     * El celular del chofer manda dónde va (cada ~10 s). Solo se acepta en servicio; se guarda la
+     * última, no el recorrido. Devuelve 204.
+     */
+    @POST
+    @Path("/ubicacion")
+    @Transactional
+    public jakarta.ws.rs.core.Response ubicacion(@Valid @NotNull MiUbicacion m) {
+        Usuario u = sesion.usuario();
+        mx.sierrasurenlinea.modulos.pedidos.Ubicacion p = mx.sierrasurenlinea.modulos.pedidos.Ubicacion.de(m.lat(), m.lng());
+        if (p == null) {
+            throw Errores.de(jakarta.ws.rs.core.Response.Status.BAD_REQUEST, "Ubicación fuera de rango.");
+        }
+        Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(u, TaxiPanelResource.hoy()), Instant.now());
+        if (!Asistencia.EN_SERVICIO.equals(dia.estado()) && Viaje.enCursoDe(u).isEmpty()) {
+            UbicacionChofer.borrar(u.id);
+            throw Errores.de(jakarta.ws.rs.core.Response.Status.CONFLICT, "Tu ubicación solo se comparte mientras estás en servicio.");
+        }
+        UbicacionChofer x = UbicacionChofer.findById(u.id);
+        if (x == null) {
+            x = new UbicacionChofer();
+            x.choferId = u.id;
+            x.negocio = u.negocio;
+        }
+        x.lat = p.lat();
+        x.lng = p.lng();
+        x.precision = m.precision() == null ? null : (int) Math.min(99_999, Math.round(m.precision()));
+        x.rumbo = m.rumbo() == null || m.rumbo().isNaN() ? null : (int) Math.round(m.rumbo()) % 360;
+        x.velocidad = m.velocidad() == null || m.velocidad().isNaN() || m.velocidad() < 0 ? null
+                : java.math.BigDecimal.valueOf(Math.min(9999, m.velocidad())).setScale(2, java.math.RoundingMode.HALF_UP);
+        x.actualizado = Instant.now();
+        x.persist();
+        return jakarta.ws.rs.core.Response.noContent().build();
+    }
+
+    /** Dejar de compartir: el taxi desaparece del mapa. */
+    @jakarta.ws.rs.DELETE
+    @Path("/ubicacion")
+    @Transactional
+    public jakarta.ws.rs.core.Response dejarDeCompartir() {
+        UbicacionChofer.borrar(sesion.usuario().id);
+        return jakarta.ws.rs.core.Response.noContent().build();
+    }
+
+    // ------------------------------------------------------------------ Viajes
+
+    /** Mi viaje en curso y, si estoy en servicio y libre, los viajes que esperan chofer. */
+    public record MisViajes(Viajes.ViajeDto enCurso, List<Viajes.ViajeDto> disponibles, boolean puedeTomar,
+                            List<Viajes.ViajeDto> programados) {
+    }
+
+    public record Avance(@NotNull String estado, java.math.BigDecimal cobrado) {
+    }
+
+    @Inject
+    Viajes viajes;
+
+    @GET
+    @Path("/viajes")
+    @Transactional
+    public MisViajes viajes() {
+        viajes.procesarProgramados(Instant.now());
+        return misViajes(sesion.usuario());
+    }
+
+    @POST
+    @Path("/viajes/{id}/tomar")
+    @Transactional
+    public MisViajes tomar(@PathParam("id") Long id) {
+        Usuario u = sesion.usuario();
+        viajes.asignar(delSitio(u, id), u, u);
+        return misViajes(u);
+    }
+
+    @POST
+    @Path("/viajes/{id}/estado")
+    @Transactional
+    public MisViajes avanzar(@PathParam("id") Long id, @Valid @NotNull Avance a) {
+        Usuario u = sesion.usuario();
+        viajes.avanzar(delSitio(u, id), u, a.estado().trim().toUpperCase(), a.cobrado());
+        return misViajes(u);
+    }
+
+    @POST
+    @Path("/viajes/{id}/soltar")
+    @Transactional
+    public MisViajes soltar(@PathParam("id") Long id, Viajes.Motivo m) {
+        Usuario u = sesion.usuario();
+        viajes.soltar(delSitio(u, id), u, m == null ? null : m.motivo());
+        return misViajes(u);
+    }
+
+    @POST
+    @Path("/viajes/{id}/cancelar")
+    @Transactional
+    public MisViajes cancelar(@PathParam("id") Long id, Viajes.Motivo m) {
+        Usuario u = sesion.usuario();
+        Viaje v = delSitio(u, id);
+        if (v.chofer == null || !v.chofer.id.equals(u.id)) {
+            throw Errores.de(jakarta.ws.rs.core.Response.Status.NOT_FOUND, "Ese viaje no es tuyo.");
+        }
+        viajes.cancelar(v, MensajeViaje.CHOFER, m == null ? null : m.motivo(), u, null);
+        return misViajes(u);
+    }
+
+    @POST
+    @Path("/viajes/{id}/mensajes")
+    @Transactional
+    public MisViajes mensaje(@PathParam("id") Long id, @Valid @NotNull Viajes.Texto t) {
+        Usuario u = sesion.usuario();
+        Viaje v = delSitio(u, id);
+        if (v.chofer == null || !v.chofer.id.equals(u.id)) {
+            throw Errores.de(jakarta.ws.rs.core.Response.Status.NOT_FOUND, "Ese viaje no es tuyo.");
+        }
+        viajes.mensaje(v, MensajeViaje.CHOFER, t.texto());
+        return misViajes(u);
+    }
+
+    private static Viaje delSitio(Usuario u, Long id) {
+        Viaje v = Viajes.paraCambiar(id);
+        if (!v.negocio.id.equals(u.negocio.id)) {
+            throw Errores.de(jakarta.ws.rs.core.Response.Status.NOT_FOUND, "No existe ese viaje.");
+        }
+        return v;
+    }
+
+    private static MisViajes misViajes(Usuario u) {
+        Viaje enCurso = Viaje.enCursoDe(u).orElse(null);
+        Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(u, TaxiPanelResource.hoy()), Instant.now());
+        boolean puede = enCurso == null && Asistencia.EN_SERVICIO.equals(dia.estado())
+                && ChoferDia.count("chofer = ?1 and llave.fecha = ?2", u, TaxiPanelResource.hoy()) > 0;
+        List<Viajes.ViajeDto> disponibles = puede
+                ? Viaje.<Viaje>list("negocio = ?1 and estado = ?2 order by creado", u.negocio, Viaje.SOLICITADO)
+                        .stream().map(v -> Viajes.dto(v, false)).toList()
+                : List.of();
+        List<Viajes.ViajeDto> programados = Viaje.<Viaje>list("chofer = ?1 and estado = ?2 order by programadoPara",
+                u, Viaje.PROGRAMADO).stream().map(v -> Viajes.dto(v, false)).toList();
+        return new MisViajes(enCurso == null ? null : Viajes.dto(enCurso, false), disponibles, puede, programados);
+    }
+
+    private static ChoferDia delDia(Usuario u) {
+        return ChoferDia.<ChoferDia>find("chofer = ?1 and llave.fecha = ?2", u, TaxiPanelResource.hoy())
+                .firstResultOptional().orElse(null);
+    }
+
+    private static MiTurno miTurno(Usuario u) {
+        Negocio n = u.negocio;
+        TaxiSitio t = TaxiSitio.de(n);
+        LocalDate hoy = TaxiPanelResource.hoy();
+        LocalTime ahora = LocalTime.now(Agenda.ZONA);
+        ChoferDia dia = delDia(u);
+        TaxiChofer f = TaxiChofer.<TaxiChofer>findByIdOptional(u.id).orElse(null);
+        LocalDate vence = f == null ? null : f.licenciaVence;
+        Asistencia.EstadoDia estado = Asistencia.estado(Asistencia.delDia(u, hoy), Instant.now());
+        return new MiTurno(n.nombre, n.slug, n.colorPrimario, t.turnoInicio.toString(), t.turnoFin.toString(),
+                !ahora.isBefore(t.turnoInicio) && ahora.isBefore(t.turnoFin), hoy,
+                dia == null ? null : TaxiPanelResource.UnidadDto.de(dia.unidad),
+                dia != null && dia.unidad.titular != null && dia.unidad.titular.id.equals(u.id),
+                dia == null || dia.asignadoPor == null ? null : dia.asignadoPor.nombre,
+                f == null ? null : f.licencia, vence, vence != null && vence.isBefore(hoy),
+                u.nombre, u.avatar, estado,
+                // Con un viaje en curso no sale a comer, ni pide permiso, ni termina su turno.
+                Viaje.enCursoDe(u).isPresent() ? List.of() : Asistencia.permitidos(estado, false),
+                Asistencia.MINUTOS_COMIDA);
+    }
+}
