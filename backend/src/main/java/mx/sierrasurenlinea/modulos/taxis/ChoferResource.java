@@ -37,7 +37,7 @@ public class ChoferResource {
     SesionActual sesion;
 
     public record MiTurno(String sitio, String sitioSlug, String color, String turnoInicio, String turnoFin,
-                          boolean enTurno, LocalDate hoy, TaxiPanelResource.UnidadDto unidad, boolean esTitular,
+                          boolean enTurno, LocalDate hoy, TaxiDtos.UnidadDto unidad, boolean esTitular,
                           String asignadoPor, String licencia, LocalDate licenciaVence, boolean licenciaVencida,
                           String nombre, String avatar, Asistencia.EstadoDia dia, List<String> acciones,
                           int minutosComida) {
@@ -54,7 +54,7 @@ public class ChoferResource {
     @POST
     @Path("/estado")
     @Transactional
-    public MiTurno estado(@Valid @NotNull TaxiPanelResource.MovimientoNuevo m) {
+    public MiTurno estado(@Valid @NotNull TaxiDtos.MovimientoNuevo m) {
         Usuario u = sesion.usuario();
         ChoferDia dia = delDia(u);
         Asistencia.registrar(u.negocio, TaxiSitio.de(u.negocio), u, dia == null ? null : dia.unidad,
@@ -81,7 +81,7 @@ public class ChoferResource {
         if (p == null) {
             throw Errores.de(jakarta.ws.rs.core.Response.Status.BAD_REQUEST, "Ubicación fuera de rango.");
         }
-        Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(u, TaxiPanelResource.hoy()), Instant.now());
+        Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(u, mx.sierrasurenlinea.plataforma.comun.Hora.hoy()), Instant.now());
         if (!Asistencia.EN_SERVICIO.equals(dia.estado()) && Viaje.enCursoDe(u).isEmpty()) {
             UbicacionChofer.borrar(u.id);
             throw Errores.de(jakarta.ws.rs.core.Response.Status.CONFLICT, "Tu ubicación solo se comparte mientras estás en servicio.");
@@ -196,9 +196,9 @@ public class ChoferResource {
 
     private static MisViajes misViajes(Usuario u) {
         Viaje enCurso = Viaje.enCursoDe(u).orElse(null);
-        Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(u, TaxiPanelResource.hoy()), Instant.now());
+        Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(u, mx.sierrasurenlinea.plataforma.comun.Hora.hoy()), Instant.now());
         boolean puede = enCurso == null && Asistencia.EN_SERVICIO.equals(dia.estado())
-                && ChoferDia.count("chofer = ?1 and llave.fecha = ?2", u, TaxiPanelResource.hoy()) > 0;
+                && ChoferDia.count("chofer = ?1 and llave.fecha = ?2", u, mx.sierrasurenlinea.plataforma.comun.Hora.hoy()) > 0;
         List<Viajes.ViajeDto> disponibles = puede
                 ? Viaje.<Viaje>list("negocio = ?1 and estado = ?2 order by creado", u.negocio, Viaje.SOLICITADO)
                         .stream().map(v -> Viajes.dto(v, false)).toList()
@@ -209,14 +209,14 @@ public class ChoferResource {
     }
 
     private static ChoferDia delDia(Usuario u) {
-        return ChoferDia.<ChoferDia>find("chofer = ?1 and llave.fecha = ?2", u, TaxiPanelResource.hoy())
+        return ChoferDia.<ChoferDia>find("chofer = ?1 and llave.fecha = ?2", u, mx.sierrasurenlinea.plataforma.comun.Hora.hoy())
                 .firstResultOptional().orElse(null);
     }
 
     private static MiTurno miTurno(Usuario u) {
         Negocio n = u.negocio;
         TaxiSitio t = TaxiSitio.de(n);
-        LocalDate hoy = TaxiPanelResource.hoy();
+        LocalDate hoy = mx.sierrasurenlinea.plataforma.comun.Hora.hoy();
         LocalTime ahora = LocalTime.now(mx.sierrasurenlinea.plataforma.comun.Hora.ZONA);
         ChoferDia dia = delDia(u);
         TaxiChofer f = TaxiChofer.<TaxiChofer>findByIdOptional(u.id).orElse(null);
@@ -224,7 +224,7 @@ public class ChoferResource {
         Asistencia.EstadoDia estado = Asistencia.estado(Asistencia.delDia(u, hoy), Instant.now());
         return new MiTurno(n.nombre, n.slug, n.colorPrimario, t.turnoInicio.toString(), t.turnoFin.toString(),
                 !ahora.isBefore(t.turnoInicio) && ahora.isBefore(t.turnoFin), hoy,
-                dia == null ? null : TaxiPanelResource.UnidadDto.de(dia.unidad),
+                dia == null ? null : TaxiDtos.UnidadDto.de(dia.unidad),
                 dia != null && dia.unidad.titular != null && dia.unidad.titular.id.equals(u.id),
                 dia == null || dia.asignadoPor == null ? null : dia.asignadoPor.nombre,
                 f == null ? null : f.licencia, vence, vence != null && vence.isBefore(hoy),

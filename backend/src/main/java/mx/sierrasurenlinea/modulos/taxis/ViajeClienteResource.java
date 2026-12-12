@@ -57,13 +57,11 @@ public class ViajeClienteResource {
      * Cuántos taxis libres hay ahora y, si el pasajero dio su ubicación, a cuántos minutos está el
      * más cercano. No dice dónde están.
      */
-    public record Espera(int libres, Integer minutos, Double distanciaKm) {
-    }
 
     @GET
     @Path("/sitios/{slug}/espera")
     @Transactional
-    public Espera espera(@PathParam("slug") String slug, @jakarta.ws.rs.QueryParam("lat") Double lat,
+    public TaxiDtos.Espera espera(@PathParam("slug") String slug, @jakarta.ws.rs.QueryParam("lat") Double lat,
                          @jakarta.ws.rs.QueryParam("lng") Double lng) {
         Cliente c = sesion.cliente();
         Negocio n = Negocio.visiblePorSlug(slug, c.probador)
