@@ -125,7 +125,7 @@ public final class Asistencia {
     /** Registra el movimiento si se puede desde el estado actual y lo anota en el historial. */
     static MovimientoAsistencia registrar(Negocio n, TaxiSitio sitio, Usuario chofer, TaxiUnidad unidad, String tipo,
                                           String motivo, Usuario quien, boolean esBase) {
-        LocalDate hoy = TaxiPanelResource.hoy();
+        LocalDate hoy = mx.sierrasurenlinea.plataforma.comun.Hora.hoy();
         Instant ahora = Instant.now();
         List<MovimientoAsistencia> movs = delDia(chofer, hoy);
         EstadoDia e = estado(movs, ahora);

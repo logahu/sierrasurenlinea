@@ -118,8 +118,8 @@ public class Viajes {
                            BigDecimal origenLng, String destino, String destinoReferencia, BigDecimal destinoLat,
                            BigDecimal destinoLng, TaxiEnMapa taxi, Integer etaMinutos, Double distanciaKm,
                            int pasajeros, String notas,
-                           BigDecimal estimado, BigDecimal cobrado, TaxiPanelResource.ChoferBreve chofer,
-                           TaxiPanelResource.UnidadDto unidad, PasajeroDto pasajero, String asignadoPor,
+                           BigDecimal estimado, BigDecimal cobrado, TaxiDtos.ChoferBreve chofer,
+                           TaxiDtos.UnidadDto unidad, PasajeroDto pasajero, String asignadoPor,
                            Instant creado, Instant asignado, Instant llego, Instant aBordo, Instant terminado,
                            Instant cancelado, String canceladoPor, String motivoCancelacion, boolean prueba,
                            List<MensajeDto> mensajes, Instant programadoPara, boolean cancelacionTardia) {
@@ -135,9 +135,9 @@ public class Viajes {
      */
     public static ViajeDto dto(Viaje v, boolean paraPasajero) {
         Pedido p = v.pedido;
-        TaxiPanelResource.ChoferBreve chofer = TaxiPanelResource.ChoferBreve.de(v.chofer);
+        TaxiDtos.ChoferBreve chofer = TaxiDtos.ChoferBreve.de(v.chofer);
         if (paraPasajero && chofer != null) {
-            chofer = new TaxiPanelResource.ChoferBreve(chofer.id(), chofer.nombre(), null, chofer.avatar());
+            chofer = new TaxiDtos.ChoferBreve(chofer.id(), chofer.nombre(), null, chofer.avatar());
         }
         List<MensajeDto> mensajes = MensajeViaje.<MensajeViaje>list("viaje = ?1 order by id", v).stream()
                 .map(m -> new MensajeDto(m.id, m.de, m.texto, m.creado)).toList();
@@ -160,7 +160,7 @@ public class Viajes {
         return new ViajeDto(v.id, p.folio, v.negocio.slug, v.negocio.nombre, v.negocio.colorPrimario,
                 v.negocio.telefono, v.estado, v.origenColonia, v.origenReferencia, v.origenLat, v.origenLng,
                 v.destinoColonia, v.destinoReferencia, v.destinoLat, v.destinoLng, taxi, eta, km, v.pasajeros, v.notas, v.estimado, v.cobrado, chofer,
-                v.unidad == null ? null : TaxiPanelResource.UnidadDto.de(v.unidad),
+                v.unidad == null ? null : TaxiDtos.UnidadDto.de(v.unidad),
                 new PasajeroDto(p.clienteNombre, p.clienteTelefono),
                 v.asignadoPor == null ? null : v.asignadoPor.nombre, v.creado, v.asignado, v.llego, v.aBordo,
                 v.terminado, v.cancelado, v.canceladoPor, v.motivoCancelacion, p.prueba, mensajes, v.programadoPara,
@@ -389,7 +389,7 @@ public class Viajes {
 
     /** Choferes en servicio, con unidad hoy y sin viaje: los que pueden ir por alguien ya. */
     static List<Usuario> libres(Negocio n) {
-        java.time.LocalDate hoy = TaxiPanelResource.hoy();
+        java.time.LocalDate hoy = mx.sierrasurenlinea.plataforma.comun.Hora.hoy();
         Instant ahora = Instant.now();
         java.util.Set<Long> ocupados = new java.util.HashSet<>();
         Viaje.<Viaje>list("negocio = ?1 and estado in ?2", n, Viaje.CON_CHOFER).forEach(v -> ocupados.add(v.chofer.id));
@@ -401,10 +401,10 @@ public class Viajes {
                 .toList();
     }
 
-    public static ViajeClienteResource.Espera espera(Negocio n, Ubicacion punto) {
+    public static TaxiDtos.Espera espera(Negocio n, Ubicacion punto) {
         List<Usuario> libres = libres(n);
         if (punto == null || libres.isEmpty()) {
-            return new ViajeClienteResource.Espera(libres.size(), null, null);
+            return new TaxiDtos.Espera(libres.size(), null, null);
         }
         Instant ahora = Instant.now();
         java.util.Set<Long> ids = new java.util.HashSet<>(libres.stream().map(c -> c.id).toList());
@@ -412,9 +412,9 @@ public class Viajes {
                 .filter(u -> ids.contains(u.choferId) && u.vigente(ahora))
                 .mapToDouble(u -> Geo.km(u.lat, u.lng, punto.lat(), punto.lng()))
                 .min()
-                .stream().mapToObj(d -> new ViajeClienteResource.Espera(libres.size(), Geo.minutos(d), Geo.redondo(d)))
+                .stream().mapToObj(d -> new TaxiDtos.Espera(libres.size(), Geo.minutos(d), Geo.redondo(d)))
                 .findFirst()
-                .orElse(new ViajeClienteResource.Espera(libres.size(), null, null));
+                .orElse(new TaxiDtos.Espera(libres.size(), null, null));
     }
 
     // ------------------------------------------------------------------ Asignar
@@ -448,7 +448,7 @@ public class Viajes {
         if (!chofer.activo) {
             throw Errores.de(Status.CONFLICT, chofer.nombre + " no tiene acceso.");
         }
-        Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(chofer, TaxiPanelResource.hoy()), Instant.now());
+        Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(chofer, mx.sierrasurenlinea.plataforma.comun.Hora.hoy()), Instant.now());
         if (!Asistencia.EN_SERVICIO.equals(dia.estado())) {
             throw Errores.de(Status.CONFLICT, porBase
                     ? chofer.nombre + " no está en servicio ahora."
@@ -459,7 +459,7 @@ public class Viajes {
                     ? chofer.nombre + " ya trae el viaje " + otro.pedido.folio + "."
                     : "Ya traes el viaje " + otro.pedido.folio + ". Termínalo primero.");
         });
-        ChoferDia hoy = ChoferDia.<ChoferDia>find("chofer = ?1 and llave.fecha = ?2", chofer, TaxiPanelResource.hoy())
+        ChoferDia hoy = ChoferDia.<ChoferDia>find("chofer = ?1 and llave.fecha = ?2", chofer, mx.sierrasurenlinea.plataforma.comun.Hora.hoy())
                 .firstResultOptional()
                 .orElseThrow(() -> Errores.de(Status.CONFLICT, chofer.nombre + " no tiene unidad hoy."));
         Usuario anterior = v.chofer;
@@ -743,5 +743,27 @@ public class Viajes {
         }
         sitios.sort(java.util.Comparator.comparing(SitioMapa::nombre));
         return new Disponibles(sitios, taxis, Geo.METROS_APROX);
+    }
+
+    /** Viajes del sitio para la base: en curso, programados y los que terminaron o se cancelaron hoy. */
+    public static TaxiDtos.ViajesSitio deSitio(Negocio n) {
+        List<ViajeDto> activos = Viaje.<Viaje>list("negocio = ?1 and estado in ?2 order by creado", n, Viaje.ACTIVOS)
+                .stream().map(v -> dto(v, false)).toList();
+        Instant inicio = mx.sierrasurenlinea.plataforma.comun.Hora.hoy()
+                .atStartOfDay(mx.sierrasurenlinea.plataforma.comun.Hora.ZONA).toInstant();
+        List<ViajeDto> deHoy = Viaje.<Viaje>list("negocio = ?1 and estado not in ?2 and creado >= ?3 order by creado desc",
+                n, Viaje.ACTIVOS, inicio).stream().map(v -> dto(v, false)).toList();
+        List<ViajeDto> programados = Viaje.<Viaje>list("negocio = ?1 and estado = ?2 order by programadoPara",
+                n, Viaje.PROGRAMADO).stream().map(v -> dto(v, false)).toList();
+        return new TaxiDtos.ViajesSitio(activos, programados, deHoy);
+    }
+
+    /** Un viaje del sitio para cambiarlo (bloqueado), o 404 si es de otro sitio. */
+    public static Viaje delSitio(Negocio n, Long id) {
+        Viaje v = paraCambiar(id);
+        if (!v.negocio.id.equals(n.id)) {
+            throw Errores.de(Status.NOT_FOUND, "No existe ese viaje.");
+        }
+        return v;
     }
 }
