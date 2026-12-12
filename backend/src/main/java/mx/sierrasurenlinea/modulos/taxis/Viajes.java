@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.modulos.taxis;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.enterprise.event.Observes;
@@ -170,7 +171,7 @@ public class Viajes {
     // ------------------------------------------------------------------ Pedir
 
     public Viaje pedir(Cliente c, Negocio n, Solicitud s) {
-        if (!n.esTaxi()) {
+        if (!n.tieneModulo(Modulo.TAXIS)) {
             throw Errores.de(Status.NOT_FOUND, n.nombre + " no es un sitio de taxis.");
         }
         Instant programado = s.programadoPara();
@@ -720,7 +721,7 @@ public class Viajes {
         List<TaxiLibre> taxis = new java.util.ArrayList<>();
         for (TaxiSitio t : TaxiSitio.<TaxiSitio>list("mapaPasajero = true")) {
             Negocio n = Negocio.findById(t.negocioId);
-            if (n == null || !n.esTaxi() || !visibles.contains(n.estado)) {
+            if (n == null || !n.tieneModulo(Modulo.TAXIS) || !visibles.contains(n.estado)) {
                 continue;
             }
             List<Usuario> libres = libres(n);

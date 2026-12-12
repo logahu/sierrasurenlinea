@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.plataforma.catalogo.dto;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.catalogo.model.TipoNegocio;
 
@@ -73,7 +74,7 @@ public record NegocioDto(
                                 boolean patrocinado) {
         return new NegocioDto(n.id, n.slug, n.nombre, n.eslogan, n.descripcion, n.tipo,
                 n.colorPrimario, n.portadaUrl, n.whatsapp, n.telefono, n.atencionEnLocal ? n.direccion : null, n.horario,
-                n.atencionEnLocal, n.agendaActiva, n.minutosCita, n.atencionEnLocal ? n.colonia : null, n.atencionEnLocal ? n.referencias : null,
+                n.atencionEnLocal, n.tieneModulo(Modulo.AGENDA), n.minutosCita, n.atencionEnLocal ? n.colonia : null, n.atencionEnLocal ? n.referencias : null,
                 n.atencionEnLocal ? n.lat : null, n.atencionEnLocal ? n.lng : null,
                 n.googleMapsUrl, n.googleResenasUrl,
                 n.videoPresentacion, n.videoInicio, n.videoFin,

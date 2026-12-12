@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.modulos.whatsapp;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
@@ -261,10 +262,10 @@ class WhatsAppWebhookTest {
         QuarkusTransaction.requiringNew().run(() -> {
             Negocio n = Negocio.find("slug", SLUG).firstResult();
             assertNotNull(n.waPhoneNumberId);
-            assertTrue(n.botActivo);
+            assertTrue(n.tieneModulo(Modulo.WHATSAPP));
             Negocio t = Negocio.find("slug", "turamohoy").firstResult();
             assertNull(t.waPhoneNumberId);
-            assertFalse(t.botActivo);
+            assertFalse(t.tieneModulo(Modulo.WHATSAPP));
         });
     }
 

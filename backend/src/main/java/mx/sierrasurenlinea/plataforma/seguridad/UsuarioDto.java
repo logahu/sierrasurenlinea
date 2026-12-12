@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.plataforma.seguridad;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import mx.sierrasurenlinea.plataforma.catalogo.model.ModoPedido;
 
 import java.time.Instant;
@@ -48,6 +49,6 @@ public record UsuarioDto(
                 u.atiendeEnAgenda(),
                 u.negocio != null && ModoPedido.CITA.equals(u.negocio.modoPedido()),
                 u.avatar,
-                u.negocio != null && u.negocio.esTaxi());
+                u.negocio != null && u.negocio.tieneModulo(Modulo.TAXIS));
     }
 }
