@@ -74,8 +74,16 @@ cambia el comportamiento para los visitantes.
      contratos `ReservaDeCita` (agenda), `Anticipos` (cobros), `AvisoAlCliente` (taxis).
      `recepcion` (las citas para la recepcionista de WhatsApp) se integra en `agenda`.
      Sin cambios en tablas. Módulos entre sí queda en 0.
-4. **Capa de servicios.** Sacar la lógica de `TaxiPanelResource`, `PedidoResource`,
-   `TianguisResource` y los `Admin*Resource` más grandes a servicios, con pruebas unitarias.
+4. **Capa de servicios.**
+   - **4a–4c (hecho).** Taxis: `Flota`, `TurnoDelDia`, `TaxiDtos` (`TaxiPanelResource` 768 → 277
+     líneas). Pedidos: `RegistroDePedidos`, `PedidoDtos` (`PedidoResource` 469 → 85). Tianguis
+     público: `CatalogoTianguis`, `PublicacionesTianguis` (`TianguisResource` 422 → 154). Reglas
+     puras probadas sin Quarkus ni base (`FlotaTest`, `RegistroDePedidosTest`,
+     `ReglasTianguisTest`). Ningún código depende de un Resource (regla 4 en 0).
+   - **4d (pendiente).** Los `Admin*Resource` de más de 300 líneas: `AdminTianguisResource`,
+     `AdminAgendaResource`, `AdminLealtadResource`, `AdminCatalogoResource`. De paso, bajar los
+     ciclos que quedan, que ya están todos dentro del núcleo (`catalogo ↔ historial`,
+     `seguridad ↔ catalogo`, `seguridad ↔ historial`, `seguridad ↔ clientes`).
 5. **`negocio_modulo` y configuración por módulo** (migración V47+). Mover las columnas de
    funciones de `Negocio`, reemplazar `esTaxi()` y los flags por "módulo activo". Mantener la
    lectura de las columnas viejas una versión y borrarlas en una migración posterior.
@@ -115,6 +123,9 @@ Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
   Después del paso 3b: ciclos **260** (ya solo dentro del núcleo o de un módulo con el núcleo);
   núcleo → módulos **0**; módulos entre sí **0**; Resources **20**. Las reglas 2 y 3 quedan con
   registro vacío: cualquier dependencia nueva de ese tipo rompe el CI.
+
+  Después del paso 4 (4a–4c): ciclos **260** (todos dentro de `plataforma`); núcleo → módulos **0**;
+  módulos entre sí **0**; Resources **0**. Pruebas: 186 (15 unitarias nuevas).
 - Columnas de funciones en `negocio` (meta: 0).
 - Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
 
