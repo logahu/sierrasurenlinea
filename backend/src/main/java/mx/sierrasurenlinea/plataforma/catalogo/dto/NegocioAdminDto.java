@@ -51,7 +51,7 @@ public record NegocioAdminDto(
         /** Módulos prendidos (agenda, whatsapp, taxis…), para armar el menú del panel. */
         java.util.List<String> modulos) {
 
-    public static NegocioAdminDto de(Negocio n, long productosActivos, String encargado) {
+    public static NegocioAdminDto de(Negocio n, long productosActivos, String encargado, int minutosCita) {
         return new NegocioAdminDto(n.id, n.slug, n.nombre, n.eslogan, n.descripcion, n.tipo,
                 n.colorPrimario, n.portadaUrl, n.whatsapp, n.telefono, n.direccion, n.horario,
                 n.atencionEnLocal, n.colonia, n.referencias, n.lat, n.lng,
@@ -59,6 +59,6 @@ public record NegocioAdminDto(
                 n.videoPresentacion, n.videoInicio, n.videoFin,
                 mx.sierrasurenlinea.plataforma.catalogo.model.VideosYoutube.separar(n.videosProceso), n.soloMayoresEdad, n.publico(), n.estado, n.visibleApp, n.topeAdelanto, n.orden, productosActivos, encargado,
                 n.modoPedido(), n.tieneModulo(Modulo.AGENDA), n.giro == null ? null : n.giro.slug,
-                n.minutosCita, n.modulosActivos());
+                minutosCita, n.modulosActivos());
     }
 }

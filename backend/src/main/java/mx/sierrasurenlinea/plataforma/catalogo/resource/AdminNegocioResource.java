@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.plataforma.catalogo.resource;
 
+import mx.sierrasurenlinea.plataforma.catalogo.DuracionDeCita;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
 import mx.sierrasurenlinea.plataforma.catalogo.dto.NegocioAdminDto;
 import mx.sierrasurenlinea.plataforma.seguridad.Rol;
@@ -45,6 +46,9 @@ import java.util.List;
 @Consumes(MediaType.APPLICATION_JSON)
 @RolesAllowed({Rol.DUENO, Rol.ENCARGADO})
 public class AdminNegocioResource {
+
+    @Inject
+    DuracionDeCita duracionDeCita;
 
     @Inject
     SesionActual sesion;
@@ -98,7 +102,7 @@ public class AdminNegocioResource {
         List<Negocio> negocios = u.esDueno()
                 ? Negocio.listAll(Sort.by("orden"))
                 : List.of(u.negocio);
-        return negocios.stream().map(AdminNegocioResource::aDto).toList();
+        return negocios.stream().map(this::aDto).toList();
     }
 
     @GET
@@ -253,10 +257,10 @@ public class AdminNegocioResource {
         };
     }
 
-    private static NegocioAdminDto aDto(Negocio n) {
+    private NegocioAdminDto aDto(Negocio n) {
         long activos = Producto.count("disponible = true and categoria.negocio = ?1", n);
         String encargado = Usuario.encargadoDe(n).map(u -> u.nombre).orElse(null);
-        return NegocioAdminDto.de(n, activos, encargado);
+        return NegocioAdminDto.de(n, activos, encargado, duracionDeCita.minutos(n));
     }
 
     /** Texto sin espacios de más; vacío se guarda como nulo. */

@@ -38,8 +38,8 @@ public class ConexionDesarrollo {
             LOG.warnf("[WhatsApp dev] No existe el negocio %s; no se conectó el número de prueba.", negocio.get());
             return;
         }
-        n.waPhoneNumberId = phoneNumberId.get();
+        WhatsAppConfig.conectar(n, phoneNumberId.get());
         n.cambiarModulo(Modulo.WHATSAPP, true);
-        LOG.infof("[WhatsApp dev] %s conectado al número de prueba %s con el bot prendido.", n.nombre, n.waPhoneNumberId);
+        LOG.infof("[WhatsApp dev] %s conectado al número de prueba %s con el bot prendido.", n.nombre, phoneNumberId.get());
     }
 }

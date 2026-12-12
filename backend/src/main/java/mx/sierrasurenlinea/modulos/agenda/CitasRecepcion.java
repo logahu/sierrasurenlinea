@@ -72,8 +72,9 @@ public class CitasRecepcion {
     public List<Servicio> servicios(String slug) {
         return QuarkusTransaction.requiringNew().call(() -> {
             Negocio n = conAgenda(slug);
+            int minutos = AgendaConfig.de(n).minutosCita;
             return Producto.<Producto>list("categoria.negocio = ?1 and disponible = true order by categoria.orden, nombre", n)
-                    .stream().map(p -> new Servicio(p.id, p.nombre, p.precio, p.unidadPrecio, n.minutosCita * p.bloquesCita))
+                    .stream().map(p -> new Servicio(p.id, p.nombre, p.precio, p.unidadPrecio, minutos * p.bloquesCita))
                     .toList();
         });
     }
@@ -84,7 +85,7 @@ public class CitasRecepcion {
             Negocio n = conAgenda(slug);
             int bloques = Agenda.bloquesDe(lineas(n, servicios));
             LocalDate inicio = desde == null || desde.isBlank() ? Agenda.ahora().toLocalDate() : fecha(desde);
-            return new Disponibilidad(n.minutosCita * bloques,
+            return new Disponibilidad(AgendaConfig.de(n).minutosCita * bloques,
                     Agenda.disponibilidad(n, inicio, Math.max(1, Math.min(dias, 14)), bloques, empleadoId));
         });
     }

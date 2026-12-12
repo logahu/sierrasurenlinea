@@ -96,12 +96,18 @@ cambia el comportamiento para los visitantes.
      `Modulo` (AGENDA, WHATSAPP, TAXIS) reemplazan a `agendaActiva`, `botActivo` y `esTaxi()`.
      Las columnas viejas se siguen escribiendo (solo para poder volver atrás); el JSON no cambia
      y el panel recibe además la lista `modulos`. Cambiar el giro de un negocio ya no lo vuelve sitio de taxis.
-   - **5b. Configuración en tablas del módulo.** `horario_citas` y `minutos_cita` → `agenda_config`;
-     `wa_phone_number_id` → `whatsapp_config`; `modo_pedido`, `solo_mayores_edad` y
-     `tope_adelanto` → configuración de `pedidos`. El núcleo obtiene lo que muestra en público
-     por un contrato que llenan los módulos.
-   - **5c. Borrar las columnas viejas** de `negocio`, en una migración aparte, cuando 5a y 5b ya
-     estén desplegados y revisados en Neon.
+   - **5b. Configuración en tablas del módulo (hecho).** Migración `V50__config_agenda_whatsapp`:
+     `agenda_config (negocio_id, minutos_cita, horario_citas)` y
+     `whatsapp_config (negocio_id, phone_number_id)`, llenadas desde `negocio`. Entidades
+     `AgendaConfig` y `WhatsAppConfig` en su módulo; el núcleo pide los minutos de cita por el
+     contrato `DuracionDeCita` (sin agenda: 60). Las columnas viejas se siguen escribiendo. El JSON
+     público ya no trae `minutosCita` (nadie lo leía; la agenda lo da en su disponibilidad).
+     **Decisión:** `modo_pedido`, `solo_mayores_edad` y `tope_adelanto` se quedan en `negocio`:
+     dicen cómo vende el negocio en el catálogo del núcleo (compra, renta, cita o cotización;
+     aviso de mayores de edad; los mandados de Encarguitos), no la configuración de un módulo.
+   - **5c. Borrar las columnas viejas** de `negocio` (`agenda_activa`, `bot_activo`,
+     `horario_citas`, `minutos_cita`, `wa_phone_number_id`), en una migración aparte, cuando 5a y
+     5b ya estén desplegados y revisados en Neon.
 6. **Schemas por módulo.** Empezar con `taxis` y `tianguis` (los más aislados). Flyway con una
    ubicación por módulo. Probar en H2 (modo PostgreSQL) y en el job `pg` del CI.
 7. **Altas desde el panel.** Formulario de "nuevo negocio" con módulos activables; las semillas
@@ -148,6 +154,9 @@ Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
 
   Después del paso 5a: ArchUnit en 0; columnas de funciones en `negocio` que ya no se leen: 2
   (`agenda_activa`, `bot_activo`; se borran en 5c). Pruebas: 204.
+
+  Después del paso 5b: ArchUnit en 0; columnas de módulos en `negocio` que ya no se leen: 5
+  (se borran en 5c). Pruebas: 206.
 - Columnas de funciones en `negocio` (meta: 0).
 - Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
 
