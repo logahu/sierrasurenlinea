@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.plataforma.fotos;
 
+import io.quarkus.arc.All;
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 import java.util.List;
@@ -95,6 +96,16 @@ public class FotosResource {
     public record Fotos(List<FotoDto> fotos, long bytesEnUso, long bytesSinUsar, int borradas, long bytesLiberados) {
     }
 
+    @Inject
+    @All
+    List<UsosDeFoto> usosDeFoto;
+
+    /** Dónde se usa la foto, según el núcleo y cada módulo; vacío = se puede borrar. */
+    List<String> usos(Foto f) {
+        return usosDeFoto.stream().sorted(java.util.Comparator.comparingInt(UsosDeFoto::orden))
+                .flatMap(u -> u.usos(f.url).stream()).toList();
+    }
+
     /** Las fotos del negocio (sin las borradas), con dónde se usa cada una. */
     @GET
     @Transactional
@@ -103,7 +114,7 @@ public class FotosResource {
         List<Foto> todas = Foto.list("negocio = ?1 order by subida desc", n);
         List<FotoDto> vivas = todas.stream().filter(f -> f.borrada == null)
                 .map(f -> new FotoDto(f.id, f.url, f.tipo, f.bytes, f.subida,
-                        f.subidaPor == null ? null : f.subidaPor.nombre, f.usos()))
+                        f.subidaPor == null ? null : f.subidaPor.nombre, usos(f)))
                 .toList();
         long enUso = vivas.stream().filter(f -> !f.usos().isEmpty()).mapToLong(FotoDto::bytes).sum();
         long sinUsar = vivas.stream().filter(f -> f.usos().isEmpty()).mapToLong(FotoDto::bytes).sum();
@@ -124,7 +135,7 @@ public class FotosResource {
         if (f == null || !f.negocio.id.equals(n.id) || f.borrada != null) {
             throw Errores.de(Status.NOT_FOUND, "No existe esa foto.");
         }
-        List<String> usos = f.usos();
+        List<String> usos = usos(f);
         if (!usos.isEmpty()) {
             throw Errores.de(Status.CONFLICT, "Esa foto todavía se usa (" + String.join(", ", usos)
                     + "). Cámbiala ahí primero.");

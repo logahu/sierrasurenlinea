@@ -1,5 +1,7 @@
 package mx.sierrasurenlinea.modulos.pedidos;
 
+import mx.sierrasurenlinea.plataforma.comun.Ubicacion;
+
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.vertx.core.http.HttpServerRequest;

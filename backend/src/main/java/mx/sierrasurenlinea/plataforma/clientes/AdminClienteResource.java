@@ -14,12 +14,11 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
 import mx.sierrasurenlinea.plataforma.seguridad.Rol;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.comun.ResumenPedidos;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /** Clientes registrados, vistos por el administrador. Solo baja lógica (quitar acceso). */
 @Path("/api/admin/clientes")
@@ -30,6 +29,9 @@ public class AdminClienteResource {
 
     @jakarta.inject.Inject
     mx.sierrasurenlinea.plataforma.seguridad.SesionActual sesion;
+
+    @jakarta.inject.Inject
+    ResumenPedidos resumenPedidos;
 
     public record ClienteAdminDto(Long id, String nombre, String telefono, String correo, String direccion,
                                   boolean activo, Instant creado, Instant ultimoAcceso, long pedidos, boolean probador, boolean dePrueba) {
@@ -53,7 +55,7 @@ public class AdminClienteResource {
         }
         c.probador = p.probador();
         return new ClienteAdminDto(c.id, c.nombre, c.telefono, c.correo, c.direccion, c.activo, c.creado,
-                c.ultimoAcceso, Pedido.count("cliente", c), c.probador, c.dePrueba);
+                c.ultimoAcceso, resumenPedidos.deCliente(c.id), c.probador, c.dePrueba);
     }
 
     public record Activo(boolean activo) {
@@ -125,7 +127,7 @@ public class AdminClienteResource {
             case "todos" -> { }
             default -> donde.append(" and c.dePrueba = false");
         }
-        String cuenta = "(select count(p) from Pedido p where p.cliente = c)";
+        String cuenta = resumenPedidos.subconsultaPorCliente("c");
         if ("con".equals(pedidos)) {
             donde.append(" and ").append(cuenta).append(" > 0");
         } else if ("sin".equals(pedidos)) {
@@ -156,12 +158,7 @@ public class AdminClienteResource {
         Object[] c = grupos.getSingleResult();
         Conteos conteos = new Conteos(numero(c[0]), numero(c[1]), numero(c[2]), numero(c[3]));
 
-        Map<Long, Long> porCliente = clientes.isEmpty() ? Map.of()
-                : Pedido.getEntityManager()
-                        .createQuery("select p.cliente.id, count(p) from Pedido p where p.cliente in :c group by p.cliente.id",
-                                Object[].class)
-                        .setParameter("c", clientes).getResultList().stream()
-                        .collect(Collectors.toMap(f -> (Long) f[0], f -> (Long) f[1]));
+        Map<Long, Long> porCliente = resumenPedidos.porCliente(clientes.stream().map(x -> x.id).toList());
         List<ClienteAdminDto> filas = clientes.stream().map(x -> new ClienteAdminDto(x.id, x.nombre, x.telefono, x.correo,
                 x.direccion, x.activo, x.creado, x.ultimoAcceso, porCliente.getOrDefault(x.id, 0L), x.probador,
                 x.dePrueba)).toList();
@@ -186,6 +183,6 @@ public class AdminClienteResource {
         }
         c.activo = a.activo();
         return new ClienteAdminDto(c.id, c.nombre, c.telefono, c.correo, c.direccion, c.activo, c.creado,
-                c.ultimoAcceso, Pedido.count("cliente", c), c.probador, c.dePrueba);
+                c.ultimoAcceso, resumenPedidos.deCliente(c.id), c.probador, c.dePrueba);
     }
 }

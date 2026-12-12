@@ -133,7 +133,7 @@ public class AdminNegocioResource {
         }
         n.colonia = limpio(e.colonia());
         n.referencias = limpio(e.referencias());
-        mx.sierrasurenlinea.modulos.pedidos.Ubicacion u = mx.sierrasurenlinea.modulos.pedidos.Ubicacion.de(e.lat(), e.lng());
+        mx.sierrasurenlinea.plataforma.comun.Ubicacion u = mx.sierrasurenlinea.plataforma.comun.Ubicacion.de(e.lat(), e.lng());
         n.lat = u == null ? null : u.lat();
         n.lng = u == null ? null : u.lng();
         String mapsAntes = n.googleMapsUrl, resenasAntes = n.googleResenasUrl;

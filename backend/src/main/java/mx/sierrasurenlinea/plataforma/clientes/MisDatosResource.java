@@ -19,20 +19,20 @@ import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
 import mx.sierrasurenlinea.plataforma.fotos.Avatares;
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
-import mx.sierrasurenlinea.modulos.lealtad.MovimientoLealtad;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
-import mx.sierrasurenlinea.modulos.pedidos.PedidoLinea;
-import mx.sierrasurenlinea.modulos.pedidos.PushCliente;
+import io.quarkus.arc.All;
 
-import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Los datos son del cliente: los descarga, decide si recibe promociones y borra su cuenta,
  * todo desde «Mi cuenta» (reglas 3, 4 y 6 del checklist legal de SSL).
+ *
+ * <p>Lo que guarda cada módulo (pedidos, lealtad, viajes, pagos…) lo aportan sus beans
+ * {@link DatosDeCliente}; aquí solo se juntan.
  */
 @Path("/api/clientes")
 @Produces(MediaType.APPLICATION_JSON)
@@ -41,10 +41,14 @@ import java.util.stream.Collectors;
 public class MisDatosResource {
 
     /** Texto con que quedan los datos personales de una cuenta borrada. */
-    static final String ELIMINADO = "Cliente eliminado";
+    static final String ELIMINADO = DatosDeCliente.ELIMINADO;
 
     @Inject
     SesionCliente sesion;
+
+    @Inject
+    @All
+    List<DatosDeCliente> modulos;
 
     @Inject
     Avatares avatares;
@@ -59,47 +63,19 @@ public class MisDatosResource {
                                   String terminosVersion, boolean aceptaPromociones, Instant promocionesCambio) {
     }
 
-    public record LineaExportada(String nombre, int cantidad, BigDecimal precioUnitario, String persona,
-                                 String detalle, String nota) {
-    }
-
-    public record PedidoExportado(String folio, String negocio, String tipo, String modo, String estado,
-                                  String nombre, String telefono, String entregar, String colonia, String cuando,
-                                  String notas, BigDecimal totalEstimado, BigDecimal lat, BigDecimal lng,
-                                  Instant creado, List<LineaExportada> lineas) {
-    }
-
-    public record MovimientoExportado(String negocio, String tipo, int puntos, int sellos, String estado,
-                                      String detalle, Instant creado) {
-    }
-
-    public record MisDatos(Instant generado, ClienteDto cuenta, String origen, Consentimientos consentimientos,
-                           long dispositivosConAvisos, List<PedidoExportado> pedidos,
-                           List<MovimientoExportado> lealtad) {
-    }
-
     /** Todo lo que guardamos de mí, en un archivo que puedo descargar. */
     @GET
     @Path("/yo/datos")
     public Response descargar() {
         Cliente c = sesion.cliente();
-        List<Pedido> pedidos = Pedido.<Pedido>find(
-                "select p from Pedido p join fetch p.negocio where p.cliente = ?1 order by p.creado desc", c).list();
-        Map<Long, List<LineaExportada>> lineas = pedidos.isEmpty() ? Map.of()
-                : PedidoLinea.<PedidoLinea>list("pedido in ?1 order by orden", pedidos).stream()
-                        .collect(Collectors.groupingBy(l -> l.pedido.id, Collectors.mapping(
-                                l -> new LineaExportada(l.nombre, l.cantidad, l.precioUnitario, l.persona, l.detalle, l.nota),
-                                Collectors.toList())));
-        List<PedidoExportado> filas = pedidos.stream().map(p -> new PedidoExportado(p.folio, p.negocio.nombre, p.tipo,
-                p.modo, p.estado, p.clienteNombre, p.clienteTelefono, p.entregar, p.colonia, p.cuando, p.notas,
-                p.totalEstimado, p.lat, p.lng, p.creado, lineas.getOrDefault(p.id, List.of()))).toList();
-        List<MovimientoExportado> lealtad = MovimientoLealtad.<MovimientoLealtad>find(
-                        "select m from MovimientoLealtad m join fetch m.negocio where m.cliente = ?1 order by m.creado desc", c)
-                .list().stream()
-                .map(m -> new MovimientoExportado(m.negocio.nombre, m.tipo, m.puntos, m.sellos, m.estado, m.detalle, m.creado))
-                .toList();
-        MisDatos datos = new MisDatos(Instant.now(), ClienteDto.de(c), c.origen, consentimientos(c),
-                PushCliente.count("cliente", c), filas, lealtad);
+        Map<String, Object> datos = new LinkedHashMap<>();
+        datos.put("generado", Instant.now());
+        datos.put("cuenta", ClienteDto.de(c));
+        datos.put("origen", c.origen);
+        datos.put("consentimientos", consentimientos(c));
+        modulos.stream().filter(m -> m.clave() != null)
+                .sorted(Comparator.comparingInt(DatosDeCliente::orden))
+                .forEach(m -> datos.put(m.clave(), m.exportar(c)));
         String archivo = "mis-datos-sierrasurenlinea-" + c.telefono + ".json";
         return Response.ok(datos)
                 .header("Content-Disposition", "attachment; filename=\"" + archivo + "\"")
@@ -135,33 +111,14 @@ public class MisDatosResource {
         if (!c.tieneContrasena() || !Contrasenas.coincide(b.contrasena(), c.contrasenaHash)) {
             throw Errores.de(Status.BAD_REQUEST, "La contraseña no es correcta.");
         }
-        long enCurso = Pedido.count("cliente = ?1 and estado in ?2", c,
-                List.of(Pedido.POR_PAGAR, Pedido.NUEVO, Pedido.ACEPTADO, Pedido.EN_CAMINO));
-        if (enCurso > 0) {
-            throw Errores.de(Status.CONFLICT, "Tienes pedidos en curso. Cuando terminen podrás borrar tu cuenta.");
-        }
+        modulos.forEach(m -> m.antesDeBorrar(c));
         anonimizar(c);
         return Response.noContent().build();
     }
 
     private void anonimizar(Cliente c) {
-        var em = Pedido.getEntityManager();
-        em.createQuery("update PedidoLinea l set l.persona = null, l.nota = null"
-                        + " where l.pedido in (select p from Pedido p where p.cliente = :c)")
-                .setParameter("c", c).executeUpdate();
-        em.createQuery("update Viaje v set v.origenReferencia = null, v.destinoReferencia = null, v.origenLat = null,"
-                        + " v.origenLng = null, v.destinoLat = null, v.destinoLng = null, v.notas = null"
-                        + " where v.pedido in (select p from Pedido p where p.cliente = :c)")
-                .setParameter("c", c).executeUpdate();
-        em.createQuery("update Pago g set g.clienteNombre = :n, g.clienteTelefono = '-'"
-                        + " where g.pedido in (select p from Pedido p where p.cliente = :c)")
-                .setParameter("n", ELIMINADO).setParameter("c", c).executeUpdate();
-        em.createQuery("update Pedido p set p.clienteNombre = :n, p.clienteTelefono = '-', p.entregar = '-',"
-                        + " p.notas = null, p.lat = null, p.lng = null, p.mensaje = :m where p.cliente = :c")
-                .setParameter("n", ELIMINADO)
-                .setParameter("m", "Datos personales eliminados a petición del cliente.")
-                .setParameter("c", c).executeUpdate();
-        PushCliente.delete("cliente", c);
+        modulos.forEach(m -> m.anonimizar(c));
+        var em = Cliente.getEntityManager();
         // La bitácora conserva qué pasó, pero ya no a nombre de la persona.
         em.createQuery("update Bitacora b set b.actorNombre = :n where b.actorTipo = 'CLIENTE' and b.actorId = :id")
                 .setParameter("n", ELIMINADO).setParameter("id", c.id).executeUpdate();

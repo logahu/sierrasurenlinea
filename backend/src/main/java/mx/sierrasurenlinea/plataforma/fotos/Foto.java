@@ -55,24 +55,4 @@ public class Foto extends PanacheEntityBase {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "borrada_por")
     public Usuario borradaPor;
-
-    /** Dónde se usa esta foto (productos, portada, lugares de comida); vacío = se puede borrar. */
-    public java.util.List<String> usos() {
-        java.util.List<String> usos = new java.util.ArrayList<>();
-        mx.sierrasurenlinea.plataforma.catalogo.model.Producto.<mx.sierrasurenlinea.plataforma.catalogo.model.Producto>list(
-                        "imagenUrl = ?1 or galeria like ?2", url, "%" + url + "%")
-                .forEach(p -> usos.add("Producto: " + p.nombre));
-        if (Negocio.count("portadaUrl", url) > 0) {
-            usos.add("Portada del negocio");
-        }
-        mx.sierrasurenlinea.plataforma.catalogo.model.Restaurante.<mx.sierrasurenlinea.plataforma.catalogo.model.Restaurante>list("imagenUrl", url)
-                .forEach(r -> usos.add("Lugar de comida: " + r.nombre));
-        mx.sierrasurenlinea.plataforma.catalogo.model.Platillo.<mx.sierrasurenlinea.plataforma.catalogo.model.Platillo>list("imagenUrl", url)
-                .forEach(p -> usos.add("Platillo: " + p.nombre));
-        mx.sierrasurenlinea.modulos.publicidad.Anuncio.<mx.sierrasurenlinea.modulos.publicidad.Anuncio>list("imagenUrl", url)
-                .forEach(a -> usos.add("Anuncio: " + a.titulo));
-        mx.sierrasurenlinea.modulos.tianguis.AnuncioTianguis.<mx.sierrasurenlinea.modulos.tianguis.AnuncioTianguis>list("fotos like ?1", "%\"" + url + "\"%")
-                .forEach(a -> usos.add("Tianguis: " + a.titulo));
-        return usos;
-    }
 }

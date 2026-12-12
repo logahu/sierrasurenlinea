@@ -2,7 +2,6 @@ package mx.sierrasurenlinea.arquitectura;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
-import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
 
 import java.util.Collection;
@@ -74,12 +73,17 @@ class ArquitecturaTest {
                     .because("el núcleo debe poder usarse con cualquier combinación de módulos; "
                             + "si un módulo necesita reaccionar a algo del núcleo, se usa un evento CDI"));
 
-    /** 3. Los módulos funcionales no se usan entre sí directamente (solo vía núcleo o eventos). */
+    /**
+     * 3. Los módulos funcionales no se usan entre sí directamente (solo vía núcleo o eventos).
+     *
+     * <p>No se usa {@code slices().notDependOnEachOther()}: agrupa todas las dependencias de un par de
+     * módulos en una sola violación, y al quitar una sola dependencia la línea base la toma como
+     * nueva. Esta versión reporta cada dependencia por separado.
+     */
     @ArchTest
     static final ArchRule modulos_independientes_entre_si = freeze(
-            slices().matching(MODULOS + ".(*)..")
-                    .namingSlices("modulos.$1")
-                    .should().notDependOnEachOther()
+            classes().that().resideInAPackage(MODULOS + "..")
+                    .should(new SinUsarOtrosModulos())
                     .because("un negocio nuevo debe poder activar un módulo sin arrastrar a los demás"));
 
     /** 4. Nadie llama a un Resource (capa HTTP); la lógica compartida va en servicios. */
@@ -145,6 +149,27 @@ class ArquitecturaTest {
                         && aristas.contains(destino + ">" + origen)) {
                     eventos.add(SimpleConditionEvent.violated(d,
                             "ciclo " + origen + " <-> " + destino + ": " + d.getDescription()));
+                }
+            }
+        }
+    }
+
+    /** Reporta cada dependencia de un módulo funcional hacia otro módulo funcional. */
+    static final class SinUsarOtrosModulos extends ArchCondition<JavaClass> {
+
+        SinUsarOtrosModulos() {
+            super("no depender de otros módulos funcionales");
+        }
+
+        @Override
+        public void check(JavaClass c, ConditionEvents eventos) {
+            String origen = modulo(c);
+            for (Dependency d : c.getDirectDependenciesFromSelf()) {
+                String destino = modulo(d.getTargetClass());
+                if (origen != null && destino != null && !origen.equals(destino)
+                        && origen.startsWith("modulos.") && destino.startsWith("modulos.")) {
+                    eventos.add(SimpleConditionEvent.violated(d,
+                            origen + " -> " + destino + ": " + d.getDescription()));
                 }
             }
         }
