@@ -187,9 +187,9 @@ class CatalogoAdminTest {
 
     @Test
     void slugsLegibles() {
-        assertEquals("ramos-y-arreglos", AdminCatalogoResource.slug("  Ramos y Arreglos! "));
-        assertEquals("nino-feliz", AdminCatalogoResource.slug("Niño feliz"));
-        assertEquals("categoria", AdminCatalogoResource.slug("¡¡!!"));
+        assertEquals("ramos-y-arreglos", mx.sierrasurenlinea.plataforma.catalogo.CatalogoDeNegocio.slug("  Ramos y Arreglos! "));
+        assertEquals("nino-feliz", mx.sierrasurenlinea.plataforma.catalogo.CatalogoDeNegocio.slug("Niño feliz"));
+        assertEquals("categoria", mx.sierrasurenlinea.plataforma.catalogo.CatalogoDeNegocio.slug("¡¡!!"));
     }
 
     @Test

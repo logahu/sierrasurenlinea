@@ -50,7 +50,7 @@ public class LealtadClienteResource {
     }
 
     public record TarjetaCliente(Programa programa, Lealtad.Saldo saldo,
-                                 List<AdminLealtadResource.MovimientoDto> movimientos) {
+                                 List<LealtadDtos.MovimientoDto> movimientos) {
     }
 
     public record Resumen(String negocioSlug, String negocioNombre, boolean activo, Lealtad.Saldo saldo) {
@@ -119,7 +119,7 @@ public class LealtadClienteResource {
         m.creado = Instant.now();
         m.actualizado = m.creado;
         m.persist();
-        Bitacora.anotar(c, n, AdminLealtadResource.ENTIDAD, m.id, "Pidió el premio " + r.nombre, r.puntos + " puntos");
+        Bitacora.anotar(c, n, ProgramaLealtad.ENTIDAD, m.id, "Pidió el premio " + r.nombre, r.puntos + " puntos");
         return Response.status(Status.CREATED).entity(tarjeta(n, c)).build();
     }
 
@@ -134,7 +134,7 @@ public class LealtadClienteResource {
     }
 
     private static TarjetaCliente tarjeta(Negocio n, Cliente c) {
-        AdminLealtadResource.Tarjeta t = AdminLealtadResource.tarjeta(n, c);
+        LealtadDtos.Tarjeta t = ProgramaLealtad.tarjeta(n, c);
         return new TarjetaCliente(programa(n), t.saldo(), t.movimientos());
     }
 }
