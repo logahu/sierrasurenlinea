@@ -78,7 +78,7 @@ public class ChoferResource {
     @Transactional
     public jakarta.ws.rs.core.Response ubicacion(@Valid @NotNull MiUbicacion m) {
         Usuario u = sesion.usuario();
-        mx.sierrasurenlinea.modulos.pedidos.Ubicacion p = mx.sierrasurenlinea.modulos.pedidos.Ubicacion.de(m.lat(), m.lng());
+        mx.sierrasurenlinea.plataforma.comun.Ubicacion p = mx.sierrasurenlinea.plataforma.comun.Ubicacion.de(m.lat(), m.lng());
         if (p == null) {
             throw Errores.de(jakarta.ws.rs.core.Response.Status.BAD_REQUEST, "Ubicación fuera de rango.");
         }

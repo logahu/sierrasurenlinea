@@ -1,4 +1,4 @@
-package mx.sierrasurenlinea.plataforma.clientes;
+package mx.sierrasurenlinea.modulos.pedidos;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -8,9 +8,9 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import mx.sierrasurenlinea.plataforma.clientes.Cliente;
+import mx.sierrasurenlinea.plataforma.clientes.SesionCliente;
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
-import mx.sierrasurenlinea.modulos.pedidos.PedidoLinea;
 
 import java.math.BigDecimal;
 import java.time.Instant;

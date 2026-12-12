@@ -77,6 +77,17 @@ class PedidosTest {
     }
 
     @Test
+    void conPedidoEnCursoNoSeBorraLaCuentaYElPedidoSaleEnMisDatos() {
+        String ana = Clientes.nuevo("Ana Baja");
+        como(ana).body(pedido("Ana Baja")).when().post("/api/pedidos").then().statusCode(201);
+        como(ana).when().get("/api/clientes/yo/datos").then().statusCode(200)
+                .body("pedidos.size()", equalTo(1))
+                .body("pedidos[0].nombre", equalTo("Ana Baja"));
+        como(ana).body(Map.of("contrasena", "clave-cliente-1"))
+                .when().post("/api/clientes/yo/baja").then().statusCode(409);
+    }
+
+    @Test
     void flujoCompletoConRepartidores() {
         String dueno = Sesiones.dueno();
         int id = crear("Luis Flujo");

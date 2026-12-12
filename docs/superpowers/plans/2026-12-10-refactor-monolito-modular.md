@@ -60,8 +60,16 @@ cambia el comportamiento para los visitantes.
    es auth/usuarios (núcleo) de las pantallas de catálogo y comida (van con su módulo).
    El servicio de Render conserva su nombre y URL para no romper la app ni el webhook de Meta.
    Actualizar las reglas de ArchUnit a los paquetes nuevos y regenerar el registro en el mismo PR.
-3. **Romper los ciclos con eventos.** Primero `clientes ↔ pedidos`, `pedidos ↔ agenda`,
-   `pedidos ↔ cobros`; luego `catalogo → clientes` y `colonias → pedidos`.
+3. **Romper los ciclos.**
+   - **3a. El núcleo sin módulos (hecho).** Contratos en el núcleo que implementan los módulos:
+     `DatosDeCliente` (Mis datos / borrar cuenta), `UsosDeFoto`, `ResumenPedidos`, `Patrocinios`
+     (con `@DefaultBean` vacío si el módulo no está). «Mis pedidos», el historial del cliente y
+     sus avisos push pasan a `modulos.pedidos` con las mismas rutas; `Ubicacion` a
+     `plataforma.comun`. Núcleo → módulos queda en 0.
+   - **3b. Módulos entre sí.** `taxis`, `agenda`, `cobros`, `lealtad`, `whatsapp`/`recepcion` usan
+     `pedidos` directamente (sobre todo `Pedido`, `Notificador`, `EstadoCambiado`). Decidir qué
+     parte de pedidos es núcleo (la orden genérica y los avisos) y cuál es módulo, y comunicar el
+     resto con eventos CDI.
 4. **Capa de servicios.** Sacar la lógica de `TaxiPanelResource`, `PedidoResource`,
    `TianguisResource` y los `Admin*Resource` más grandes a servicios, con pruebas unitarias.
 5. **`negocio_modulo` y configuración por módulo** (migración V47+). Mover las columnas de
@@ -95,6 +103,10 @@ Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
   `modulos.agenda ↔ modulos.pedidos` 58, `plataforma.seguridad ↔ plataforma.catalogo` 85);
   núcleo → módulos 124; módulos entre sí 309 líneas; Resources 22. Regla nueva sin línea base:
   toda clase vive en `plataforma` o `modulos`.
+
+  Después del paso 3a: ciclos **457**; núcleo → módulos **0**; módulos entre sí **290**
+  dependencias (la regla 3 ahora registra cada dependencia por separado, igual que la de ciclos);
+  Resources 22.
 - Columnas de funciones en `negocio` (meta: 0).
 - Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
 

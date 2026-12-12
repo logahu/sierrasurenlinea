@@ -68,7 +68,7 @@ public class ViajeClienteResource {
         Cliente c = sesion.cliente();
         Negocio n = Negocio.visiblePorSlug(slug, c.probador)
                 .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe ese sitio."));
-        return Viajes.espera(n, mx.sierrasurenlinea.modulos.pedidos.Ubicacion.de(lat, lng));
+        return Viajes.espera(n, mx.sierrasurenlinea.plataforma.comun.Ubicacion.de(lat, lng));
     }
 
     /** Mi viaje en curso (o 204 si no tengo). */

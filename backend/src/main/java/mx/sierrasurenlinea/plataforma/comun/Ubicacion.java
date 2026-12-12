@@ -1,6 +1,5 @@
-package mx.sierrasurenlinea.modulos.pedidos;
+package mx.sierrasurenlinea.plataforma.comun;
 
-import mx.sierrasurenlinea.plataforma.comun.Errores;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;

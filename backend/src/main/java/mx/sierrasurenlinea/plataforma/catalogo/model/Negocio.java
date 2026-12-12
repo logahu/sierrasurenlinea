@@ -85,7 +85,7 @@ public class Negocio extends PanacheEntityBase {
     @Column(name = "bot_activo", nullable = false)
     public boolean botActivo;
 
-    /** {"1":["10:00","19:00"], ... "7":null}; 1 = lunes. Ver {@link mx.sierrasurenlinea.modulos.agenda.HorarioCitas}. */
+    /** {"1":["10:00","19:00"], ... "7":null}; 1 = lunes. Lo interpreta {@code HorarioCitas} del módulo agenda. */
     @Column(name = "horario_citas", length = 500)
     public String horarioCitas;
 

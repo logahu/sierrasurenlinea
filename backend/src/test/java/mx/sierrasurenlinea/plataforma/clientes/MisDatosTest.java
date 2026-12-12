@@ -72,7 +72,17 @@ class MisDatosTest {
                 .body("cuenta.telefono", equalTo(tel))
                 .body("consentimientos.terminosVersion", equalTo(ClienteResource.VERSION_TERMINOS))
                 .body("consentimientos.privacidadAceptada", notNullValue())
-                .body("pedidos.size()", equalTo(0));
+                .body("pedidos.size()", equalTo(0))
+                .body("dispositivosConAvisos", equalTo(0))
+                .body("lealtad.size()", equalTo(0));
+        // Los apartados que aportan los módulos van en el mismo orden que antes del refactor.
+        String json = given().auth().oauth2(token).when().get("/api/clientes/yo/datos").then().extract().asString();
+        int[] posiciones = java.util.stream.Stream.of("\"generado\"", "\"cuenta\"", "\"origen\"",
+                        "\"consentimientos\"", "\"dispositivosConAvisos\"", "\"pedidos\"", "\"lealtad\"")
+                .mapToInt(json::indexOf).toArray();
+        for (int i = 0; i < posiciones.length; i++) {
+            assertTrue(posiciones[i] >= 0 && (i == 0 || posiciones[i] > posiciones[i - 1]), "orden de apartados: " + json);
+        }
         given().when().get("/api/clientes/yo/datos").then().statusCode(401);
     }
 

@@ -31,6 +31,16 @@ modulos/      funciones que cada negocio activa: agenda, cobros, lealtad, pedido
 módulos no se usen entre sí y que no haya ciclos; un negocio nuevo con funciones propias va como
 módulo nuevo en `modulos/`.
 
+El núcleo no conoce a los módulos: define contratos que cada módulo implementa como bean
+`@ApplicationScoped`. Un módulo nuevo implementa los que le tocan:
+
+| Contrato (núcleo) | Implementarlo si el módulo… |
+|---|---|
+| `plataforma.clientes.DatosDeCliente` | guarda datos de clientes: los exporta en «Mis datos», puede impedir el borrado de la cuenta y los anonimiza al borrarla (checklist legal) |
+| `plataforma.fotos.UsosDeFoto` | guarda URLs de fotos subidas (si no, el panel las ve como sin usar y deja borrarlas) |
+| `plataforma.comun.ResumenPedidos` | (solo `pedidos`) da las cifras de pedidos al panel del núcleo |
+| `plataforma.catalogo.Patrocinios` | (solo `publicidad`) ordena el directorio por patrocinio |
+
 ## Requisitos
 - JDK 17 o superior (recomendado 21)
 - Maven 3.9+

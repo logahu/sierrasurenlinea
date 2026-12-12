@@ -1,10 +1,5 @@
 package mx.sierrasurenlinea.plataforma.clientes;
 
-import mx.sierrasurenlinea.modulos.pedidos.PushCliente;
-import mx.sierrasurenlinea.modulos.pedidos.Notificador;
-import mx.sierrasurenlinea.modulos.pedidos.AdminPedidoResource;
-import java.util.Map;
-import jakarta.ws.rs.DELETE;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.smallrye.jwt.build.Jwt;
@@ -29,9 +24,7 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
 
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -39,7 +32,8 @@ import java.util.Set;
 
 /**
  * Cuenta del cliente: registro con teléfono y contraseña, inicio de sesión (30 días),
- * sus datos y sus pedidos.
+ * y sus datos. Sus pedidos y sus avisos push los sirve el módulo de pedidos
+ * ({@code PedidosClienteResource}, {@code PushClienteResource}) en la misma ruta.
  */
 @Path("/api/clientes")
 @Produces(MediaType.APPLICATION_JSON)
@@ -88,11 +82,6 @@ public class ClienteResource {
     }
 
     public record SesionDto(String token, Instant expira, ClienteDto cliente) {
-    }
-
-    public record MiPedido(Long id, String folio, String negocioNombre, String tipo, String modo, String entrega,
-                           String entregar, String cuando, BigDecimal totalEstimado, String estado, Instant creado,
-                           BigDecimal lat, BigDecimal lng) {
     }
 
     @POST
@@ -198,7 +187,7 @@ public class ClienteResource {
         c.nombre = e.nombre().trim();
         c.correo = limpio(e.correo());
         c.direccion = limpio(e.direccion());
-        mx.sierrasurenlinea.modulos.pedidos.Ubicacion u = mx.sierrasurenlinea.modulos.pedidos.Ubicacion.de(e.lat(), e.lng());
+        mx.sierrasurenlinea.plataforma.comun.Ubicacion u = mx.sierrasurenlinea.plataforma.comun.Ubicacion.de(e.lat(), e.lng());
         c.lat = u == null ? null : u.lat();
         c.lng = u == null ? null : u.lng();
         mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(c, null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, c.id, "Actualizó sus datos", null);
@@ -245,64 +234,6 @@ public class ClienteResource {
         Contrasenas.validarNueva(c.nueva());
         cl.contrasenaHash = Contrasenas.cifrar(c.nueva());
         mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(cl, null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, cl.id, "Cambió su contraseña", null);
-    }
-
-    /** Sus pedidos, del más reciente al más viejo. */
-    @GET
-    @Path("/pedidos")
-    @RolesAllowed(SesionCliente.ROL)
-    public List<MiPedido> pedidos() {
-        Cliente c = sesion.cliente();
-        return Pedido.<Pedido>find("select p from Pedido p join fetch p.negocio where p.cliente = ?1 order by p.creado desc", c)
-                .page(0, 50).list().stream()
-                .map(p -> new MiPedido(p.id, p.folio, p.negocio.nombre, p.tipo, p.modo,
-                        p.entrega == null ? Pedido.DOMICILIO : p.entrega, p.entregar, p.cuando, p.totalEstimado,
-                        p.estado, p.creado, p.lat, p.lng))
-                .toList();
-    }
-
-    // ---------------------------------------------------------------- avisos push
-
-    @jakarta.inject.Inject
-    Notificador notificador;
-
-    @GET
-    @Path("/push/clave")
-    @RolesAllowed(SesionCliente.ROL)
-    public Map<String, String> clavePush() {
-        sesion.cliente();
-        return Map.of("clave", notificador.clavePublica());
-    }
-
-    /** Este celular quiere avisos cuando cambie el estado de sus pedidos. */
-    @POST
-    @Path("/push")
-    @RolesAllowed(SesionCliente.ROL)
-    @Transactional
-    public void suscribir(@Valid @NotNull AdminPedidoResource.Suscripcion s) {
-        Cliente c = sesion.cliente();
-        PushCliente pc = PushCliente.<PushCliente>find("endpoint", s.endpoint()).firstResultOptional()
-                .orElseGet(PushCliente::new);
-        if (pc.id == null) {
-            mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(c, null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, c.id, "Activó los avisos en un dispositivo", null);
-        }
-        pc.cliente = c;
-        pc.endpoint = s.endpoint();
-        pc.p256dh = s.p256dh();
-        pc.auth = s.auth();
-        pc.creado = Instant.now();
-        pc.persist();
-    }
-
-    @DELETE
-    @Path("/push")
-    @RolesAllowed(SesionCliente.ROL)
-    @Transactional
-    public void desuscribir(@Valid @NotNull AdminPedidoResource.Suscripcion s) {
-        Cliente c = sesion.cliente();
-        if (PushCliente.delete("endpoint = ?1 and cliente = ?2", s.endpoint(), c) > 0) {
-            mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(c, null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, c.id, "Desactivó los avisos en un dispositivo", null);
-        }
     }
 
     private static SesionDto sesionDe(Cliente c) {

@@ -66,14 +66,13 @@ public class AdminUsuarioResource {
     public record NuevaContrasena(@NotBlank String nueva) {
     }
 
+    @jakarta.inject.Inject
+    mx.sierrasurenlinea.plataforma.comun.ResumenPedidos resumenPedidos;
+
     @GET
     public List<UsuarioDto> listar() {
         sesion.usuario();
-        java.util.Map<Long, Long> entregas = mx.sierrasurenlinea.modulos.pedidos.Pedido.getEntityManager()
-                .createQuery("select p.repartidor.id, count(p) from Pedido p where p.repartidor is not null"
-                        + " and p.estado = :e group by p.repartidor.id", Object[].class)
-                .setParameter("e", mx.sierrasurenlinea.modulos.pedidos.Pedido.ENTREGADO).getResultList().stream()
-                .collect(java.util.stream.Collectors.toMap(f -> (Long) f[0], f -> (Long) f[1]));
+        java.util.Map<Long, Long> entregas = resumenPedidos.entregasPorRepartidor();
         return Usuario.<Usuario>listAll(Sort.by("rol").and("nombre")).stream()
                 .map(u -> UsuarioDto.de(u, entregas.getOrDefault(u.id, 0L))).toList();
     }

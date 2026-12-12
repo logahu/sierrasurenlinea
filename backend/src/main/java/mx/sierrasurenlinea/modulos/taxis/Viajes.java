@@ -22,7 +22,7 @@ import mx.sierrasurenlinea.modulos.lealtad.Lealtad;
 import mx.sierrasurenlinea.modulos.pedidos.EstadoCambiado;
 import mx.sierrasurenlinea.modulos.pedidos.Notificador;
 import mx.sierrasurenlinea.modulos.pedidos.Pedido;
-import mx.sierrasurenlinea.modulos.pedidos.Ubicacion;
+import mx.sierrasurenlinea.plataforma.comun.Ubicacion;
 
 import java.math.BigDecimal;
 import java.time.Instant;

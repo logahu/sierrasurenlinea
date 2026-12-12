@@ -1,9 +1,10 @@
-package mx.sierrasurenlinea.plataforma.clientes;
+package mx.sierrasurenlinea.modulos.pedidos;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
+import mx.sierrasurenlinea.plataforma.clientes.Clientes;
 import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
 import org.junit.jupiter.api.Test;
 

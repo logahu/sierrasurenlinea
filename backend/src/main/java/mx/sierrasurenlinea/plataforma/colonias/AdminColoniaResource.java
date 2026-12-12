@@ -26,7 +26,7 @@ import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
 import mx.sierrasurenlinea.plataforma.catalogo.model.TipoNegocio;
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.comun.ResumenPedidos;
 
 import java.time.Instant;
 import java.util.List;
@@ -58,13 +58,13 @@ public class AdminColoniaResource {
             @Size(max = 80) String zona) {
     }
 
+    @jakarta.inject.Inject
+    ResumenPedidos resumenPedidos;
+
     @GET
     public Catalogo listar() {
-        Map<String, Long> porColonia = Pedido.getEntityManager()
-                .createQuery("select p.colonia, count(p) from Pedido p where p.colonia is not null group by p.colonia",
-                        Object[].class)
-                .getResultList().stream()
-                .collect(Collectors.toMap(f -> Colonia.clave((String) f[0]), f -> (Long) f[1], Long::sum));
+        Map<String, Long> porColonia = resumenPedidos.porColonia().entrySet().stream()
+                .collect(Collectors.toMap(e -> Colonia.clave(e.getKey()), Map.Entry::getValue, Long::sum));
         List<ColoniaAdmin> colonias = Colonia.<Colonia>listAll(Sort.by("nombre")).stream()
                 .map(c -> new ColoniaAdmin(c.id, c.nombre, c.tipo, c.codigoPostal, c.zona, c.estado, c.origen,
                         c.solicitudes, c.creada, porColonia.getOrDefault(Colonia.clave(c.nombre), 0L)))
