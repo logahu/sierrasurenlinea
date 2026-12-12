@@ -78,6 +78,13 @@ public final class TianguisDtos {
 
     // ---- Fase 2: publicar y gestionar sin cuenta
 
+    public record SolicitudFoto(@jakarta.validation.constraints.NotNull String tipo,
+                                @jakarta.validation.constraints.NotNull Long bytes) {
+    }
+
+    public record PermisoFoto(String subirUrl, String url, String tipo, long bytes) {
+    }
+
     public record Publicacion(
             @NotBlank(message = "Elige la categoría.") String categoria,
             @NotBlank(message = "Escribe el título.") @Size(max = 80, message = "El título es de máximo 80 letras.") String titulo,
