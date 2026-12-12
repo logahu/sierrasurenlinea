@@ -1,5 +1,8 @@
 package mx.sierrasurenlinea.plataforma.clientes;
 
+import mx.sierrasurenlinea.plataforma.clientes.resource.ClienteResource;
+import mx.sierrasurenlinea.plataforma.clientes.resource.MisDatosResource;
+
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
@@ -110,12 +113,12 @@ class MisDatosTest {
             Cliente borrado = Cliente.findById(id);
             assertNotNull(borrado.eliminado);
             assertTrue(borrado.telefono.startsWith("X"));
-            assertEquals(MisDatosResource.ELIMINADO, borrado.nombre);
+            assertEquals(DatosDeCliente.ELIMINADO, borrado.nombre);
             assertNull(borrado.correo);
             assertNull(borrado.contrasenaHash);
             assertFalse(borrado.activo);
             assertEquals(0L, Bitacora.count("actorTipo = 'CLIENTE' and actorId = ?1 and actorNombre <> ?2",
-                    borrado.id, MisDatosResource.ELIMINADO));
+                    borrado.id, DatosDeCliente.ELIMINADO));
         });
     }
 }

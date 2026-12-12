@@ -1,4 +1,9 @@
-package mx.sierrasurenlinea.plataforma.clientes;
+package mx.sierrasurenlinea.plataforma.clientes.resource;
+
+import mx.sierrasurenlinea.plataforma.clientes.Cliente;
+import mx.sierrasurenlinea.plataforma.clientes.ClienteDto;
+import mx.sierrasurenlinea.plataforma.clientes.DatosDeCliente;
+import mx.sierrasurenlinea.plataforma.clientes.SesionCliente;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;

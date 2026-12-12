@@ -1,4 +1,8 @@
-package mx.sierrasurenlinea.plataforma.seguridad;
+package mx.sierrasurenlinea.plataforma.seguridad.arranque;
+
+import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;

@@ -1,4 +1,8 @@
-package mx.sierrasurenlinea.plataforma.fotos;
+package mx.sierrasurenlinea.plataforma.fotos.resource;
+
+import mx.sierrasurenlinea.plataforma.fotos.AlmacenFotos;
+import mx.sierrasurenlinea.plataforma.fotos.Foto;
+import mx.sierrasurenlinea.plataforma.fotos.UsosDeFoto;
 
 import io.quarkus.arc.All;
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;

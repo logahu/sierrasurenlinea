@@ -1,5 +1,7 @@
 package mx.sierrasurenlinea.plataforma.clientes;
 
+import mx.sierrasurenlinea.plataforma.clientes.resource.MisDatosResource;
+
 /**
  * Lo que un módulo guarda de un cliente, para «Mis datos» y «Borrar mi cuenta»
  * (reglas 3 y 4 del checklist legal de SSL).

@@ -1,4 +1,10 @@
-package mx.sierrasurenlinea.plataforma.seguridad;
+package mx.sierrasurenlinea.plataforma.seguridad.resource;
+
+import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
+import mx.sierrasurenlinea.plataforma.seguridad.Jwts;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
+import mx.sierrasurenlinea.plataforma.seguridad.UsuarioDto;
 
 import mx.sierrasurenlinea.plataforma.comun.Errores;
 

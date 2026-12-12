@@ -14,7 +14,8 @@ import org.eclipse.microprofile.jwt.JsonWebToken;
 public class SesionCliente {
 
     public static final String ROL = "CLIENTE";
-    static final String PREFIJO = "c:";
+    /** Prefijo del sujeto del token de los clientes (lo usa también el inicio de sesión). */
+    public static final String PREFIJO = "c:";
 
     @Inject
     JsonWebToken jwt;

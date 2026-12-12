@@ -1,4 +1,6 @@
-package mx.sierrasurenlinea.plataforma.historial;
+package mx.sierrasurenlinea.plataforma.historial.resource;
+
+import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 
 import io.quarkus.panache.common.Parameters;
 import jakarta.annotation.security.RolesAllowed;

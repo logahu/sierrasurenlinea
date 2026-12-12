@@ -45,6 +45,11 @@ El núcleo no conoce a los módulos: define contratos que cada módulo implement
 | `plataforma.ordenes.Anticipos` | (solo `cobros`) cobra el anticipo en línea de una cita |
 | `plataforma.avisos.AvisoAlCliente` | dice el aviso push al cliente a su manera (p. ej. `taxis`: «Tu taxi llegó») |
 
+En el núcleo, cada paquete tiene sus Resources en el subpaquete `resource` (y las tareas de arranque
+en `arranque`): son la capa de arriba y nada del núcleo los usa. Las entidades, los contratos y los
+servicios van en el paquete o en `model`. `ArquitecturaTest` no permite ciclos entre paquetes,
+subpaquetes incluidos.
+
 Para reaccionar a un pedido de otro módulo se escucha el evento síncrono
 `plataforma.ordenes.PedidoCambioDeEstado` (p. ej. `agenda` libera la hora al cancelar y `lealtad`
 suma al entregar); quien cambia el estado de un pedido lo dispara. Los observadores deben ser

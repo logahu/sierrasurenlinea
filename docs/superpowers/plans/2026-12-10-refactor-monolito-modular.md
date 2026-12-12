@@ -80,10 +80,14 @@ cambia el comportamiento para los visitantes.
      público: `CatalogoTianguis`, `PublicacionesTianguis` (`TianguisResource` 422 → 154). Reglas
      puras probadas sin Quarkus ni base (`FlotaTest`, `RegistroDePedidosTest`,
      `ReglasTianguisTest`). Ningún código depende de un Resource (regla 4 en 0).
-   - **4d (pendiente).** Los `Admin*Resource` de más de 300 líneas: `AdminTianguisResource`,
-     `AdminAgendaResource`, `AdminLealtadResource`, `AdminCatalogoResource`. De paso, bajar los
-     ciclos que quedan, que ya están todos dentro del núcleo (`catalogo ↔ historial`,
-     `seguridad ↔ catalogo`, `seguridad ↔ historial`, `seguridad ↔ clientes`).
+   - **4d (hecho).** Núcleo en capas: los Resources del núcleo viven en subpaquetes `resource` y el
+     arranque en `seguridad.arranque`; la regla de ciclos ahora mide por paquete completo y queda
+     en **0**. Panel: `ModeracionTianguis` + `PadronTianguis` (`AdminTianguisResource` 429 → 227),
+     `PanelAgenda` + `AgendaDtos` (`AdminAgendaResource` 367 → 123), `ProgramaLealtad` +
+     `LealtadDtos` (`AdminLealtadResource` 361 → 133; `LealtadClienteResource` ya no usa otro
+     Resource), `CatalogoDeNegocio` + `CatalogoAdminDtos` (`AdminCatalogoResource` 338 → 111).
+     Reglas puras probadas sin Quarkus ni base (`PanelAgendaTest`, `ProgramaLealtadTest`,
+     `ReglasPanelTianguisTest`, `CatalogoDeNegocioTest`). Mismo JSON y mismas URLs.
 5. **`negocio_modulo` y configuración por módulo** (migración V47+). Mover las columnas de
    funciones de `Negocio`, reemplazar `esTaxi()` y los flags por "módulo activo". Mantener la
    lectura de las columnas viejas una versión y borrarlas en una migración posterior.
@@ -126,6 +130,10 @@ Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
 
   Después del paso 4 (4a–4c): ciclos **260** (todos dentro de `plataforma`); núcleo → módulos **0**;
   módulos entre sí **0**; Resources **0**. Pruebas: 186 (20 unitarias nuevas).
+
+  Después del paso 4d: **las cuatro reglas en 0** (ciclos medidos por paquete completo, 260 → 0).
+  Todos los registros de `archunit_store` quedan vacíos: cualquier violación nueva rompe el CI.
+  Pruebas: 201 (15 unitarias nuevas).
 - Columnas de funciones en `negocio` (meta: 0).
 - Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
 
