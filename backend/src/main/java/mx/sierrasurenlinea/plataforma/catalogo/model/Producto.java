@@ -74,7 +74,7 @@ public class Producto extends PanacheEntityBase {
     public boolean disponible;
 
     /**
-     * En negocios con agenda: cuántos bloques de {@code negocio.minutosCita} ocupa este servicio
+     * En negocios con agenda: cuántos bloques de la agenda (minutos de {@code agenda_config}) ocupa este servicio
      * (p. ej. con bloques de 30 min, una limpieza 1 y una ortodoncia 2). Entre 1 y 8.
      */
     @Column(name = "bloques_cita", nullable = false)

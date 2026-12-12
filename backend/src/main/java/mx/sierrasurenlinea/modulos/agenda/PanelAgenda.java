@@ -61,7 +61,7 @@ public class PanelAgenda {
                         .map(x -> new Profesional(x.id, x.nombre, x.especialidades, x.rol, x.avatar)).toList();
         List<String> categorias = Categoria.delNegocio(n).stream().map(c -> c.nombre).toList();
         return new AgendaDto(n.slug, n.nombre, soloMias, profesionales, citas, categorias,
-                HorarioCitas.de(n.horarioCitas).comoMapa(), n.minutosCita,
+                AgendaConfig.de(n).horario().comoMapa(), AgendaConfig.de(n).minutosCita,
                 bloqueos.stream().map(b -> dto(b, 0)).toList());
     }
 
@@ -152,17 +152,23 @@ public class PanelAgenda {
     // ------------------------------------------------------------------ Configuración
 
     public Configuracion configuracion(Negocio n) {
-        return new Configuracion(n.tieneModulo(Modulo.AGENDA), n.minutosCita, HorarioCitas.de(n.horarioCitas).comoMapa());
+        AgendaConfig cfg = AgendaConfig.de(n);
+        return new Configuracion(n.tieneModulo(Modulo.AGENDA), cfg.minutosCita, cfg.horario().comoMapa());
     }
 
     public Configuracion guardarConfiguracion(Negocio n, EdicionConfiguracion c, Usuario quien) {
         Map<Integer, HorarioCitas.Turno> dias = horario(c.horario(), c.activa());
-        String antes = n.tieneModulo(Modulo.AGENDA) + " · " + n.minutosCita + " min · " + n.horarioCitas;
+        AgendaConfig cfg = AgendaConfig.de(n);
+        String antes = n.tieneModulo(Modulo.AGENDA) + " · " + cfg.minutosCita + " min · " + cfg.horarioCitas;
         n.cambiarModulo(Modulo.AGENDA, c.activa());
-        n.minutosCita = c.minutosCita();
-        n.horarioCitas = HorarioCitas.json(dias);
+        cfg.minutosCita = c.minutosCita();
+        cfg.horarioCitas = HorarioCitas.json(dias);
+        if (!cfg.isPersistent()) {
+            cfg.persist();
+        }
+        n.reflejarAgendaHeredada(cfg.minutosCita, cfg.horarioCitas);
         Bitacora.anotar(quien, n, Bitacora.NEGOCIO, n.id, "Cambió la agenda de citas de " + n.nombre,
-                antes + " → " + n.tieneModulo(Modulo.AGENDA) + " · " + n.minutosCita + " min · " + n.horarioCitas);
+                antes + " → " + n.tieneModulo(Modulo.AGENDA) + " · " + cfg.minutosCita + " min · " + cfg.horarioCitas);
         return configuracion(n);
     }
 

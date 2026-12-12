@@ -261,10 +261,14 @@ class WhatsAppWebhookTest {
                 .when().put(CONEXION).then().statusCode(401);
         QuarkusTransaction.requiringNew().run(() -> {
             Negocio n = Negocio.find("slug", SLUG).firstResult();
-            assertNotNull(n.waPhoneNumberId);
+            assertNotNull(WhatsAppConfig.phoneNumberIdDe(n));
+            // La columna vieja sigue al día mientras exista (paso 5c la borra).
+            assertEquals(WhatsAppConfig.phoneNumberIdDe(n), Negocio.getEntityManager()
+                    .createNativeQuery("select wa_phone_number_id from negocio where slug = ?1")
+                    .setParameter(1, SLUG).getSingleResult());
             assertTrue(n.tieneModulo(Modulo.WHATSAPP));
             Negocio t = Negocio.find("slug", "turamohoy").firstResult();
-            assertNull(t.waPhoneNumberId);
+            assertNull(WhatsAppConfig.phoneNumberIdDe(t));
             assertFalse(t.tieneModulo(Modulo.WHATSAPP));
         });
     }

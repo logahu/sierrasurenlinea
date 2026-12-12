@@ -69,7 +69,9 @@ public final class Agenda {
      * @param soloEmpleado si no es null, solo cuenta a esa persona
      */
     public static List<Dia> disponibilidad(Negocio n, LocalDate desde, int dias, int bloques, Long soloEmpleado) {
-        HorarioCitas horario = HorarioCitas.de(n.horarioCitas);
+        AgendaConfig cfg = AgendaConfig.de(n);
+        HorarioCitas horario = cfg.horario();
+        int minutos = cfg.minutosCita;
         List<Usuario> profesionales = Usuario.profesionalesDe(n).stream()
                 .filter(u -> soloEmpleado == null || u.id.equals(soloEmpleado)).toList();
         LocalDate hoy = ahora().toLocalDate();
@@ -78,7 +80,7 @@ public final class Agenda {
         LocalDate tope = hoy.plusDays(DIAS_ADELANTE);
         Set<String> ocupados = ocupados(n, inicio.atStartOfDay(), fin.atStartOfDay());
         List<AgendaBloqueo> bloqueos = AgendaBloqueo.entre(n, inicio.atStartOfDay(), fin.atStartOfDay());
-        long dur = (long) n.minutosCita * bloques;
+        long dur = (long) minutos * bloques;
 
         List<Dia> r = new ArrayList<>();
         for (LocalDate f = inicio; f.isBefore(fin); f = f.plusDays(1)) {
@@ -98,9 +100,9 @@ public final class Agenda {
                 continue;
             }
             List<Horario> horarios = new ArrayList<>();
-            for (LocalDateTime s : inicios(n, f, t, bloques)) {
+            for (LocalDateTime s : inicios(minutos, f, t, bloques)) {
                 List<Long> libres = profesionales.stream()
-                        .filter(u -> libre(ocupados, u.id, s, bloques, n.minutosCita))
+                        .filter(u -> libre(ocupados, u.id, s, bloques, minutos))
                         .filter(u -> sinBloqueo(bloqueos, u.id, s, s.plusMinutes(dur))).map(u -> u.id).toList();
                 if (!libres.isEmpty()) {
                     horarios.add(new Horario(s.toLocalTime().toString(), libres));
@@ -112,16 +114,16 @@ public final class Agenda {
     }
 
     /** Inicios posibles del día: alineados al tamaño del servicio, que quepan antes del cierre y aún no pasen. */
-    static List<LocalDateTime> inicios(Negocio n, LocalDate f, HorarioCitas.Turno t, int bloques) {
+    static List<LocalDateTime> inicios(int minutos, LocalDate f, HorarioCitas.Turno t, int bloques) {
         List<LocalDateTime> r = new ArrayList<>();
         LocalDateTime ahora = ahora();
-        for (LocalTime h = t.abre(); !h.plusMinutes((long) n.minutosCita * bloques).isAfter(t.cierra())
-                && h.isAfter(t.abre().minusMinutes(1)); h = h.plusMinutes(n.minutosCita)) {
+        for (LocalTime h = t.abre(); !h.plusMinutes((long) minutos * bloques).isAfter(t.cierra())
+                && h.isAfter(t.abre().minusMinutes(1)); h = h.plusMinutes(minutos)) {
             LocalDateTime s = f.atTime(h);
             if (s.isAfter(ahora)) {
                 r.add(s);
             }
-            if (h.plusMinutes(n.minutosCita).isBefore(h)) {
+            if (h.plusMinutes(minutos).isBefore(h)) {
                 break; // pasó de medianoche
             }
         }
@@ -157,13 +159,15 @@ public final class Agenda {
      */
     public static void apartar(Pedido p, LocalDate fecha, LocalTime hora, Long empleadoId, int bloques) {
         Negocio n = p.negocio;
-        HorarioCitas.Turno t = HorarioCitas.de(n.horarioCitas).turno(fecha.getDayOfWeek());
+        AgendaConfig cfg = AgendaConfig.de(n);
+        int minutos = cfg.minutosCita;
+        HorarioCitas.Turno t = cfg.horario().turno(fecha.getDayOfWeek());
         LocalDateTime s = fecha.atTime(hora);
-        if (t == null || !inicios(n, fecha, t, bloques).contains(s)
+        if (t == null || !inicios(minutos, fecha, t, bloques).contains(s)
                 || fecha.isAfter(ahora().toLocalDate().plusDays(DIAS_ADELANTE))) {
             throw Errores.de(Status.CONFLICT, "Ese horario ya no está disponible. Elige otro.");
         }
-        LocalDateTime termina = s.plusMinutes((long) n.minutosCita * bloques);
+        LocalDateTime termina = s.plusMinutes((long) minutos * bloques);
         Set<String> ocupados = ocupados(n, s, termina);
         List<AgendaBloqueo> sinServicio = AgendaBloqueo.entre(n, s, termina);
         List<Usuario> disponibles = Usuario.profesionalesDe(n).stream()
@@ -173,7 +177,7 @@ public final class Agenda {
             throw Errores.de(Status.CONFLICT, "Ese horario ya no está disponible. Elige otro.");
         }
         List<Usuario> candidatos = disponibles.stream()
-                .filter(u -> libre(ocupados, u.id, s, bloques, n.minutosCita)).toList();
+                .filter(u -> libre(ocupados, u.id, s, bloques, minutos)).toList();
         if (candidatos.isEmpty()) {
             throw Errores.de(Status.CONFLICT, "Ese horario se acaba de ocupar. Elige otro.");
         }
@@ -182,12 +186,12 @@ public final class Agenda {
             CitaBloque b = new CitaBloque();
             b.pedido = p;
             b.empleado = quien;
-            b.inicio = s.plusMinutes((long) n.minutosCita * i);
+            b.inicio = s.plusMinutes((long) minutos * i);
             b.persist();
         }
         p.empleado = quien;
         p.citaInicio = s;
-        p.citaFin = s.plusMinutes((long) n.minutosCita * bloques);
+        p.citaFin = s.plusMinutes((long) minutos * bloques);
         p.cuando = texto(p.citaInicio, p.citaFin) + " con " + quien.nombre;
     }
 

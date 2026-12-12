@@ -88,9 +88,10 @@ public class Negocio extends PanacheEntityBase {
     @Column(name = "agenda_activa", nullable = false)
     boolean agendaActivaHeredada;
 
-    /** "Phone number ID" de Meta con el que contesta la recepcionista de WhatsApp; null = sin conectar. */
+    /** Columna vieja del número de WhatsApp: manda {@code whatsapp_config}; igual que {@link #agendaActivaHeredada}. */
+    @Deprecated(forRemoval = true)
     @Column(name = "wa_phone_number_id", length = 30, unique = true)
-    public String waPhoneNumberId;
+    String waPhoneNumberIdHeredado;
 
     /** Columna vieja de la recepcionista de WhatsApp; igual que {@link #agendaActivaHeredada}. */
     @Deprecated(forRemoval = true)
@@ -108,12 +109,14 @@ public class Negocio extends PanacheEntityBase {
     @BatchSize(size = 100)
     Map<String, Boolean> modulos = new HashMap<>();
 
-    /** {"1":["10:00","19:00"], ... "7":null}; 1 = lunes. Lo interpreta {@code HorarioCitas} del módulo agenda. */
+    /** Columnas viejas de la agenda: manda {@code agenda_config}; igual que {@link #agendaActivaHeredada}. */
+    @Deprecated(forRemoval = true)
     @Column(name = "horario_citas", length = 500)
-    public String horarioCitas;
+    String horarioCitasHeredado;
 
+    @Deprecated(forRemoval = true)
     @Column(name = "minutos_cita", nullable = false)
-    public int minutosCita = 60;
+    int minutosCitaHeredado = 60;
 
     /** Pin del mapa (opcional). */
     @Column(precision = 9, scale = 6)
@@ -223,6 +226,22 @@ public class Negocio extends PanacheEntityBase {
     public List<String> modulosActivos() {
         return modulos.entrySet().stream().filter(e -> Boolean.TRUE.equals(e.getValue()))
                 .map(Map.Entry::getKey).sorted().toList();
+    }
+
+    /**
+     * Copia la configuración de la agenda a las columnas viejas (solo para poder volver a la versión
+     * anterior). Se quita junto con las columnas.
+     */
+    @Deprecated(forRemoval = true)
+    public void reflejarAgendaHeredada(int minutosCita, String horarioCitas) {
+        minutosCitaHeredado = minutosCita;
+        horarioCitasHeredado = horarioCitas;
+    }
+
+    /** Igual que {@link #reflejarAgendaHeredada}, para el número de WhatsApp. */
+    @Deprecated(forRemoval = true)
+    public void reflejarWhatsAppHeredado(String phoneNumberId) {
+        waPhoneNumberIdHeredado = phoneNumberId;
     }
 
     /** Prende o apaga un módulo del negocio. */

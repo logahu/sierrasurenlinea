@@ -25,9 +25,8 @@ public record NegocioDto(
         String horario,
         /** Ubicación: si tiene local, colonia, referencias y pin (cuando es solo en línea, van vacíos en lo público). */
         boolean atencionEnLocal,
-        /** Citas con horarios libres (y cuánto dura cada servicio). */
+        /** Citas con horarios libres (cuánto dura cada una lo da la disponibilidad de la agenda). */
         boolean agendaActiva,
-        int minutosCita,
         String colonia,
         String referencias,
         java.math.BigDecimal lat,
@@ -74,7 +73,7 @@ public record NegocioDto(
                                 boolean patrocinado) {
         return new NegocioDto(n.id, n.slug, n.nombre, n.eslogan, n.descripcion, n.tipo,
                 n.colorPrimario, n.portadaUrl, n.whatsapp, n.telefono, n.atencionEnLocal ? n.direccion : null, n.horario,
-                n.atencionEnLocal, n.tieneModulo(Modulo.AGENDA), n.minutosCita, n.atencionEnLocal ? n.colonia : null, n.atencionEnLocal ? n.referencias : null,
+                n.atencionEnLocal, n.tieneModulo(Modulo.AGENDA), n.atencionEnLocal ? n.colonia : null, n.atencionEnLocal ? n.referencias : null,
                 n.atencionEnLocal ? n.lat : null, n.atencionEnLocal ? n.lng : null,
                 n.googleMapsUrl, n.googleResenasUrl,
                 n.videoPresentacion, n.videoInicio, n.videoFin,

@@ -63,7 +63,6 @@ export interface Negocio {
   atencionEnLocal?: boolean;
   /** Citas con horarios libres (ver ElegirHorario). */
   agendaActiva?: boolean;
-  minutosCita?: number;
   colonia?: string | null;
   referencias?: string | null;
   /** Perfil en Google Maps («Ver en Google Maps») y enlace para calificar («Déjanos tu reseña»). */

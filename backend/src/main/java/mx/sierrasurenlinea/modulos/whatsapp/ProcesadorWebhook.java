@@ -54,7 +54,7 @@ public class ProcesadorWebhook {
                     JsonNode valor = cambio.path("value");
                     String phoneNumberId = valor.path("metadata").path("phone_number_id").asText("");
                     Negocio n = phoneNumberId.isEmpty() ? null
-                            : Negocio.<Negocio>find("waPhoneNumberId", phoneNumberId).firstResult();
+                            : WhatsAppConfig.negocioDe(phoneNumberId).orElse(null);
                     if (n == null) {
                         LOG.warnf("Aviso de WhatsApp para un número sin negocio (%s); se ignora.", phoneNumberId);
                         continue;
@@ -180,12 +180,13 @@ public class ProcesadorWebhook {
             }
             WaConversacion c = m.conversacion;
             Negocio n = c.negocio;
-            if (!n.tieneModulo(Modulo.WHATSAPP) || n.waPhoneNumberId == null || c.atiendeHumano(ahora) || !c.ventanaAbierta(ahora)) {
+            String numero = WhatsAppConfig.phoneNumberIdDe(n);
+            if (!n.tieneModulo(Modulo.WHATSAPP) || numero == null || c.atiendeHumano(ahora) || !c.ventanaAbierta(ahora)) {
                 return null;
             }
             return recepcionista.responder(c, m)
                     .filter(t -> !t.isBlank())
-                    .map(t -> new Respuesta(c.id, n.waPhoneNumberId, c.destino(), t))
+                    .map(t -> new Respuesta(c.id, numero, c.destino(), t))
                     .orElse(null);
         });
         if (r == null) {
