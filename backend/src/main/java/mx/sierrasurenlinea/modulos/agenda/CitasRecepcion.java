@@ -247,7 +247,7 @@ public class CitasRecepcion {
         n.telefono = telefono;
         n.origen = Pedido.WHATSAPP;
         n.privacidadAceptada = Instant.now();
-        n.privacidadVersion = mx.sierrasurenlinea.plataforma.clientes.ClienteResource.VERSION_PRIVACIDAD;
+        n.privacidadVersion = mx.sierrasurenlinea.plataforma.clientes.resource.ClienteResource.VERSION_PRIVACIDAD;
         n.creado = n.privacidadAceptada;
         n.persist();
         Bitacora.anotar(n, null, Bitacora.CLIENTE, n.id, "Se registró por WhatsApp", null);

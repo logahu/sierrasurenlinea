@@ -1,4 +1,8 @@
-package mx.sierrasurenlinea.plataforma.avisos;
+package mx.sierrasurenlinea.plataforma.avisos.resource;
+
+import mx.sierrasurenlinea.plataforma.avisos.Notificador;
+import mx.sierrasurenlinea.plataforma.avisos.PushCliente;
+import mx.sierrasurenlinea.plataforma.avisos.Suscripcion;
 
 
 import jakarta.annotation.security.RolesAllowed;

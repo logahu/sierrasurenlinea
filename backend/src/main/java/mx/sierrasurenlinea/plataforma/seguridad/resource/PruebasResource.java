@@ -1,4 +1,9 @@
-package mx.sierrasurenlinea.plataforma.seguridad;
+package mx.sierrasurenlinea.plataforma.seguridad.resource;
+
+import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
+import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
+import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 
 import mx.sierrasurenlinea.plataforma.comun.Errores;
 
@@ -13,7 +18,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.clientes.Cliente;
-import mx.sierrasurenlinea.plataforma.clientes.ClienteResource;
+import mx.sierrasurenlinea.plataforma.clientes.resource.ClienteResource;
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 
 import java.security.SecureRandom;

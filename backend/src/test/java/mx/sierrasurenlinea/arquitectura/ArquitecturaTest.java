@@ -52,8 +52,9 @@ class ArquitecturaTest {
                     .because("un paquete nuevo debe decidir si es núcleo o módulo");
 
     /**
-     * 1. No hay ciclos directos entre paquetes (A usa B y B usa A), contando cada paquete de
-     * {@code plataforma} y de {@code modulos} por separado (p. ej. plataforma.catalogo).
+     * 1. No hay ciclos directos entre paquetes (A usa B y B usa A). Cada paquete cuenta por separado,
+     * subpaquetes incluidos (p. ej. plataforma.catalogo.model y plataforma.catalogo.resource): así los
+     * Resources quedan como la capa de arriba de su paquete.
      *
      * <p>No se usa {@code slices().beFreeOfCycles()}: corta en 100 ciclos y su orden no es fijo,
      * así que no sirve como línea base congelada. Esta versión reporta cada dependencia que forma
@@ -119,20 +120,26 @@ class ArquitecturaTest {
         return partes.length < 2 ? null : partes[0] + "." + partes[1];
     }
 
+    /** Paquete completo bajo la raíz ("plataforma.catalogo.model"), o null si está fuera. */
+    static String paquete(JavaClass c) {
+        String pkg = c.getPackageName();
+        return pkg.startsWith(RAIZ + ".") ? pkg.substring(RAIZ.length() + 1) : null;
+    }
+
     /** Reporta cada dependencia A → B cuando también existe alguna dependencia B → A. */
     static final class SinCiclosDirectos extends ArchCondition<JavaClass> {
         private final Set<String> aristas = new HashSet<>();
 
         SinCiclosDirectos() {
-            super("no formar ciclos directos entre paquetes de primer nivel");
+            super("no formar ciclos directos entre paquetes");
         }
 
         @Override
         public void init(Collection<JavaClass> todas) {
             for (JavaClass c : todas) {
-                String origen = modulo(c);
+                String origen = paquete(c);
                 for (Dependency d : c.getDirectDependenciesFromSelf()) {
-                    String destino = modulo(d.getTargetClass());
+                    String destino = paquete(d.getTargetClass());
                     if (origen != null && destino != null && !origen.equals(destino)) {
                         aristas.add(origen + ">" + destino);
                     }
@@ -142,9 +149,9 @@ class ArquitecturaTest {
 
         @Override
         public void check(JavaClass c, ConditionEvents eventos) {
-            String origen = modulo(c);
+            String origen = paquete(c);
             for (Dependency d : c.getDirectDependenciesFromSelf()) {
-                String destino = modulo(d.getTargetClass());
+                String destino = paquete(d.getTargetClass());
                 if (origen != null && destino != null && !origen.equals(destino)
                         && aristas.contains(destino + ">" + origen)) {
                     eventos.add(SimpleConditionEvent.violated(d,

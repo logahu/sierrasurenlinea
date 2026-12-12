@@ -1,4 +1,6 @@
-package mx.sierrasurenlinea.plataforma.colonias;
+package mx.sierrasurenlinea.plataforma.colonias.resource;
+
+import mx.sierrasurenlinea.plataforma.colonias.Colonia;
 
 import io.quarkus.panache.common.Sort;
 import jakarta.annotation.security.RolesAllowed;

@@ -1,4 +1,8 @@
-package mx.sierrasurenlinea.plataforma.clientes;
+package mx.sierrasurenlinea.plataforma.clientes.resource;
+
+import mx.sierrasurenlinea.plataforma.clientes.Cliente;
+import mx.sierrasurenlinea.plataforma.clientes.ClienteDto;
+import mx.sierrasurenlinea.plataforma.clientes.SesionCliente;
 
 import io.quarkus.elytron.security.common.BcryptUtil;
 import io.quarkus.narayana.jta.QuarkusTransaction;
