@@ -3,7 +3,8 @@ package mx.sierrasurenlinea.modulos.lealtad;
 import jakarta.enterprise.context.ApplicationScoped;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.clientes.Cliente;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
+import mx.sierrasurenlinea.plataforma.ordenes.PedidoCambioDeEstado;
 
 import java.time.Instant;
 
@@ -37,6 +38,13 @@ public class Lealtad {
         }
         String tel = Cliente.normalizarTelefono(p.clienteTelefono);
         return tel == null ? null : Cliente.porTelefono(tel).orElse(null);
+    }
+
+    /** Pedido o viaje entregado: suma su sello y sus puntos, si el negocio tiene programa activo. */
+    void alCambiarEstado(@jakarta.enterprise.event.Observes PedidoCambioDeEstado e) {
+        if (e.a(Pedido.ENTREGADO)) {
+            acumular(e.pedido());
+        }
     }
 
     /** Se llama cuando el pedido queda entregado (en la misma transacción). */

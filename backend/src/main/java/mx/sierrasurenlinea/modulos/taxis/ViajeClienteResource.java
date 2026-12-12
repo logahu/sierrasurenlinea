@@ -18,7 +18,7 @@ import mx.sierrasurenlinea.plataforma.comun.Errores;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.clientes.Cliente;
 import mx.sierrasurenlinea.plataforma.clientes.SesionCliente;
-import mx.sierrasurenlinea.modulos.pedidos.LimitePedidos;
+import mx.sierrasurenlinea.plataforma.comun.LimitePedidos;
 
 /**
  * El pasajero (cliente con cuenta): pide un taxi a un sitio, sigue su viaje, le escribe al chofer

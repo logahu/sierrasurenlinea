@@ -1,4 +1,5 @@
-package mx.sierrasurenlinea.modulos.pedidos;
+package mx.sierrasurenlinea.plataforma.avisos;
+
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -43,7 +44,7 @@ public class PushClienteResource {
     @POST
     @Path("/push")
     @Transactional
-    public void suscribir(@Valid @NotNull AdminPedidoResource.Suscripcion s) {
+    public void suscribir(@Valid @NotNull Suscripcion s) {
         Cliente c = sesion.cliente();
         PushCliente pc = PushCliente.<PushCliente>find("endpoint", s.endpoint()).firstResultOptional()
                 .orElseGet(PushCliente::new);
@@ -61,7 +62,7 @@ public class PushClienteResource {
     @DELETE
     @Path("/push")
     @Transactional
-    public void desuscribir(@Valid @NotNull AdminPedidoResource.Suscripcion s) {
+    public void desuscribir(@Valid @NotNull Suscripcion s) {
         Cliente c = sesion.cliente();
         if (PushCliente.delete("endpoint = ?1 and cliente = ?2", s.endpoint(), c) > 0) {
             Bitacora.anotar(c, null, Bitacora.CLIENTE, c.id, "Desactivó los avisos en un dispositivo", null);

@@ -23,7 +23,6 @@ import mx.sierrasurenlinea.plataforma.comun.Errores;
 import mx.sierrasurenlinea.plataforma.seguridad.Rol;
 import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
 import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
-import mx.sierrasurenlinea.modulos.agenda.Agenda;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.clientes.Cliente;
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
@@ -170,7 +169,7 @@ public class TaxiPanelResource {
     }
 
     static LocalDate hoy() {
-        return LocalDate.now(Agenda.ZONA);
+        return LocalDate.now(mx.sierrasurenlinea.plataforma.comun.Hora.ZONA);
     }
 
     // ------------------------------------------------------------------ Resumen y turno
@@ -181,7 +180,7 @@ public class TaxiPanelResource {
         Negocio n = sitio(slug);
         TaxiSitio t = TaxiSitio.de(n);
         List<UnidadHoy> hoy = unidadesHoy(n);
-        LocalTime ahora = LocalTime.now(Agenda.ZONA);
+        LocalTime ahora = LocalTime.now(mx.sierrasurenlinea.plataforma.comun.Hora.ZONA);
         boolean enTurno = !ahora.isBefore(t.turnoInicio) && ahora.isBefore(t.turnoFin);
         Usuario u = sesion.usuario();
         return new Resumen(n.slug, n.nombre, n.colorPrimario, t.turnoInicio.toString(), t.turnoFin.toString(), hoy(),
@@ -590,7 +589,7 @@ public class TaxiPanelResource {
     private static ViajesSitio viajesDe(Negocio n) {
         List<Viajes.ViajeDto> activos = Viaje.<Viaje>list("negocio = ?1 and estado in ?2 order by creado", n, Viaje.ACTIVOS)
                 .stream().map(v -> Viajes.dto(v, false)).toList();
-        Instant inicio = hoy().atStartOfDay(Agenda.ZONA).toInstant();
+        Instant inicio = hoy().atStartOfDay(mx.sierrasurenlinea.plataforma.comun.Hora.ZONA).toInstant();
         List<Viajes.ViajeDto> deHoy = Viaje.<Viaje>list("negocio = ?1 and estado not in ?2 and creado >= ?3 order by creado desc",
                 n, Viaje.ACTIVOS, inicio).stream().map(v -> Viajes.dto(v, false)).toList();
         List<Viajes.ViajeDto> programados = Viaje.<Viaje>list("negocio = ?1 and estado = ?2 order by programadoPara",

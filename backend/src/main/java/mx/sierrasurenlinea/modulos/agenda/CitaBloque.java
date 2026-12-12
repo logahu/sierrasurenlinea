@@ -11,7 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
 
 import java.time.LocalDateTime;
 

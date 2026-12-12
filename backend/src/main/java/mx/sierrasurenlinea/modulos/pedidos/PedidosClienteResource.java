@@ -1,5 +1,7 @@
 package mx.sierrasurenlinea.modulos.pedidos;
 
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
+
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;

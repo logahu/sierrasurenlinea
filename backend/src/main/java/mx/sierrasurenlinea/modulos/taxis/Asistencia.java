@@ -3,7 +3,6 @@ package mx.sierrasurenlinea.modulos.taxis;
 import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
 import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
-import mx.sierrasurenlinea.modulos.agenda.Agenda;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 
@@ -174,7 +173,7 @@ public final class Asistencia {
     }
 
     private static String detalle(TaxiSitio sitio, EstadoDia antes, String tipo, String motivo, Instant ahora) {
-        LocalTime hora = LocalTime.ofInstant(ahora, Agenda.ZONA);
+        LocalTime hora = LocalTime.ofInstant(ahora, mx.sierrasurenlinea.plataforma.comun.Hora.ZONA);
         String h = hora.format(HORA);
         return switch (tipo) {
             case LLEGADA -> {

@@ -28,8 +28,8 @@ import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Categoria;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
-import mx.sierrasurenlinea.modulos.pedidos.PedidoLinea;
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
+import mx.sierrasurenlinea.plataforma.ordenes.PedidoLinea;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

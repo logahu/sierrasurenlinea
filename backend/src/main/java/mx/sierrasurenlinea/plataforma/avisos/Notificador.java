@@ -1,4 +1,8 @@
-package mx.sierrasurenlinea.modulos.pedidos;
+package mx.sierrasurenlinea.plataforma.avisos;
+
+import mx.sierrasurenlinea.plataforma.comun.Ajuste;
+import mx.sierrasurenlinea.plataforma.ordenes.EstadoCambiado;
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -23,6 +27,11 @@ import java.util.concurrent.CompletableFuture;
  */
 @ApplicationScoped
 public class Notificador {
+
+    /** Módulos que dicen el aviso al cliente a su manera (p. ej. taxis). */
+    @jakarta.inject.Inject
+    @io.quarkus.arc.All
+    List<AvisoAlCliente> avisosDeModulos;
 
     private static final Logger LOG = Logger.getLogger(Notificador.class);
     static final String CONTACTO = "https://sierrasurenlinea.com.mx";
@@ -74,8 +83,8 @@ public class Notificador {
                 String cuerpo = p.citaInicio != null ? p.clienteNombre + " · " + p.cuando : p.clienteNombre + " · " + p.entregar
                         + (p.totalEstimado != null ? " · aprox. $" + p.totalEstimado.stripTrailingZeros().toPlainString() : "");
                 String url = p.citaInicio != null ? "/admin/agenda"
-                        : mx.sierrasurenlinea.modulos.taxis.Viajes.MODO.equals(p.modo) ? "/admin/inicio" : "/admin/pedidos";
-                if (mx.sierrasurenlinea.modulos.taxis.Viajes.MODO.equals(p.modo)) {
+                        : Pedido.MODO_TAXI.equals(p.modo) ? "/admin/inicio" : "/admin/pedidos";
+                if (Pedido.MODO_TAXI.equals(p.modo)) {
                     titulo = (p.prueba ? "🧪 PRUEBA · " : "") + "🚕 " + p.negocio.nombre + ": viaje " + p.folio;
                     cuerpo = p.mensaje;
                 }
@@ -127,11 +136,12 @@ public class Notificador {
                 }
                 List<Destino> destinos = PushCliente.<PushCliente>list("cliente", p.cliente).stream()
                         .map(s -> new Destino(s.endpoint, s.p256dh, s.auth)).toList();
-                if (mx.sierrasurenlinea.modulos.taxis.Viajes.MODO.equals(p.modo)) {
-                    mx.sierrasurenlinea.modulos.taxis.Viaje v = mx.sierrasurenlinea.modulos.taxis.Viaje.findById(p.id);
-                    return new Datos("🚕 " + p.negocio.nombre + " · viaje " + p.folio,
-                            v == null ? mensajeParaCliente(p) : mx.sierrasurenlinea.modulos.taxis.Viajes.mensajeParaPasajero(v), destinos,
-                            "/" + p.negocio.slug);
+                for (AvisoAlCliente modulo : avisosDeModulos) {
+                    var aviso = modulo.para(p);
+                    if (aviso.isPresent()) {
+                        var a = aviso.get();
+                        return new Datos(a.titulo(), a.cuerpo() == null ? mensajeParaCliente(p) : a.cuerpo(), destinos, a.url());
+                    }
                 }
                 return new Datos("Tu pedido " + p.folio + " · " + p.negocio.nombre, mensajeParaCliente(p), destinos, "/cuenta");
             });
@@ -204,7 +214,7 @@ public class Notificador {
     }
 
     /** Formato que entiende el service worker de Angular (ngsw). */
-    static String carga(String titulo, String cuerpo, String etiqueta, String url) {
+    public static String carga(String titulo, String cuerpo, String etiqueta, String url) {
         return "{\"notification\":{"
                 + "\"title\":" + json(titulo) + ","
                 + "\"body\":" + json(cuerpo) + ","

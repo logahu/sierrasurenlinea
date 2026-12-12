@@ -1,4 +1,4 @@
-package mx.sierrasurenlinea.modulos.pedidos;
+package mx.sierrasurenlinea.plataforma.comun;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -13,8 +13,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @ApplicationScoped
 public class LimitePedidos {
 
+    /** Pedidos permitidos por ventana (público para que las pruebas lo puedan bajar). */
     @org.eclipse.microprofile.config.inject.ConfigProperty(name = "sierrasur.pedidos.limite", defaultValue = "6")
-    int maximo = 6;
+    public int maximo = 6;
     static final Duration VENTANA = Duration.ofMinutes(10);
 
     private final Map<String, Deque<Instant>> recientes = new ConcurrentHashMap<>();

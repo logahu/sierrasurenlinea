@@ -10,10 +10,10 @@ public final class RelojAgenda {
     }
 
     public static void fijar(LocalDateTime cuando) {
-        Agenda.reloj = Clock.fixed(cuando.atZone(Agenda.ZONA).toInstant(), Agenda.ZONA);
+        mx.sierrasurenlinea.plataforma.comun.Hora.usarReloj(Clock.fixed(cuando.atZone(Agenda.ZONA).toInstant(), Agenda.ZONA));
     }
 
     public static void real() {
-        Agenda.reloj = Clock.system(Agenda.ZONA);
+        mx.sierrasurenlinea.plataforma.comun.Hora.usarReloj(null);
     }
 }

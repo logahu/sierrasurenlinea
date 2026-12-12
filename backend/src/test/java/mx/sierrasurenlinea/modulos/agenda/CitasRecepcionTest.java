@@ -10,16 +10,14 @@ import mx.sierrasurenlinea.plataforma.seguridad.Sesiones;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
 import mx.sierrasurenlinea.plataforma.clientes.Cliente;
 import mx.sierrasurenlinea.plataforma.clientes.Clientes;
-import mx.sierrasurenlinea.modulos.pedidos.Pedido;
-import mx.sierrasurenlinea.modulos.recepcion.CitasRecepcion;
-import mx.sierrasurenlinea.modulos.recepcion.CitasRecepcion.Cita;
-import mx.sierrasurenlinea.modulos.recepcion.CitasRecepcion.Solicitud;
+import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
+import mx.sierrasurenlinea.modulos.agenda.CitasRecepcion.Cita;
+import mx.sierrasurenlinea.modulos.agenda.CitasRecepcion.Solicitud;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -54,12 +52,12 @@ class CitasRecepcionTest {
 
     @BeforeEach
     void lunesNueveYMedia() {
-        Agenda.reloj = Clock.fixed(LocalDateTime.of(2026, 11, 16, 9, 30).atZone(Agenda.ZONA).toInstant(), Agenda.ZONA);
+        RelojAgenda.fijar(LocalDateTime.of(2026, 11, 16, 9, 30));
     }
 
     @AfterEach
     void limpiar() {
-        Agenda.reloj = Clock.system(Agenda.ZONA);
+        RelojAgenda.real();
         if (largo != null) {
             bloques(largo, 1);
         }
