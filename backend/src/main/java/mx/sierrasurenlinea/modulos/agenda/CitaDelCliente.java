@@ -41,6 +41,11 @@ public class CitaDelCliente implements BotonesDelCliente {
     public static final String CONFIRMAR = "CONFIRMAR";
     public static final String CAMBIAR = "CAMBIAR";
     public static final String CANCELAR = "CANCELAR";
+    /** Botones del aviso de retoque. */
+    public static final String RETOQUE_SI = "RETOQUE_SI";
+    public static final String RETOQUE_NO = "RETOQUE_NO";
+    /** Ya no quiere promociones (el aviso de retoque es una): se apaga su permiso. */
+    public static final String RETOQUE_BAJA = "RETOQUE_BAJA";
 
     @ConfigProperty(name = "sierrasur.sitio.url", defaultValue = "https://sierrasurenlinea.com.mx")
     String sitio;
@@ -161,6 +166,23 @@ public class CitaDelCliente implements BotonesDelCliente {
             return Optional.of("No encontré esa cita a tu nombre.");
         }
         String token = partes[1];
+        if (RETOQUE_BAJA.equals(partes[0])) {
+            r.get().retoqueRespuesta = RecordatorioCita.NO;
+            if (p.cliente != null && p.cliente.aceptaPromociones) {
+                p.cliente.aceptaPromociones = false;
+                p.cliente.promocionesCambio = Instant.now();
+                anotar(p, "Ya no quiere recibir promociones (desde el aviso de retoque)", null);
+            }
+            return Optional.of("Listo, ya no te enviaremos avisos ni promociones. Tus citas y recordatorios siguen igual.");
+        }
+        if (RETOQUE_SI.equals(partes[0]) || RETOQUE_NO.equals(partes[0])) {
+            boolean si = RETOQUE_SI.equals(partes[0]);
+            r.get().retoqueRespuesta = si ? RecordatorioCita.APARTAR : RecordatorioCita.NO;
+            anotar(p, si ? "Quiere apartar su retoque (aviso de la cita " + p.folio + ")"
+                    : "No quiere retoque por ahora (aviso de la cita " + p.folio + ")", null);
+            return Optional.of(si ? "¡Qué bien, " + primerNombre(p) + "! Aparta tu cita aquí: " + sitio + "/" + n.slug
+                    : "Entendido, gracias. Aquí estaremos cuando lo necesites.");
+        }
         try {
             return Optional.of(switch (partes[0]) {
                 case CONFIRMAR -> {
