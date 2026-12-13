@@ -166,7 +166,6 @@ public class PanelAgenda {
         if (!cfg.isPersistent()) {
             cfg.persist();
         }
-        n.reflejarAgendaHeredada(cfg.minutosCita, cfg.horarioCitas);
         Bitacora.anotar(quien, n, Bitacora.NEGOCIO, n.id, "Cambió la agenda de citas de " + n.nombre,
                 antes + " → " + n.tieneModulo(Modulo.AGENDA) + " · " + cfg.minutosCita + " min · " + cfg.horarioCitas);
         return configuracion(n);

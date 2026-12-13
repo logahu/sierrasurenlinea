@@ -105,9 +105,11 @@ cambia el comportamiento para los visitantes.
      **Decisión:** `modo_pedido`, `solo_mayores_edad` y `tope_adelanto` se quedan en `negocio`:
      dicen cómo vende el negocio en el catálogo del núcleo (compra, renta, cita o cotización;
      aviso de mayores de edad; los mandados de Encarguitos), no la configuración de un módulo.
-   - **5c. Borrar las columnas viejas** de `negocio` (`agenda_activa`, `bot_activo`,
-     `horario_citas`, `minutos_cita`, `wa_phone_number_id`), en una migración aparte, cuando 5a y
-     5b ya estén desplegados y revisados en Neon.
+   - **5c. Borrar las columnas viejas (hecho).** Migración `V51__negocio_sin_columnas_de_modulos`
+     borra de `negocio` `agenda_activa`, `bot_activo`, `horario_citas`, `minutos_cita` y
+     `wa_phone_number_id` (con su índice único). Antes, el 13/dic/2026, se revisó en Neon que las
+     columnas y las tablas nuevas coincidieran en los 10 negocios (sin diferencias) y se creó la
+     rama de respaldo `antes-5c` (se borra sola el 20/dic/2026). Se quitó la doble escritura.
 6. **Schemas por módulo.** Empezar con `taxis` y `tianguis` (los más aislados). Flyway con una
    ubicación por módulo. Probar en H2 (modo PostgreSQL) y en el job `pg` del CI.
 7. **Altas desde el panel.** Formulario de "nuevo negocio" con módulos activables; las semillas
@@ -157,6 +159,9 @@ Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
 
   Después del paso 5b: ArchUnit en 0; columnas de módulos en `negocio` que ya no se leen: 5
   (se borran en 5c). Pruebas: 206.
+
+  Después del paso 5c: ArchUnit en 0; **columnas de módulos en `negocio`: 0** (meta cumplida).
+  Pruebas: 206.
 - Columnas de funciones en `negocio` (meta: 0).
 - Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
 

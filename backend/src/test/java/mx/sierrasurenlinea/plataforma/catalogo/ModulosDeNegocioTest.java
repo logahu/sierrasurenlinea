@@ -39,16 +39,6 @@ class ModulosDeNegocioTest {
         return QuarkusTransaction.requiringNew().call(() -> Negocio.porSlug(slug).orElseThrow());
     }
 
-    private static boolean columnaVieja(String columna, String slug) {
-        return (Boolean) valorViejo(columna, slug);
-    }
-
-    private static Object valorViejo(String columna, String slug) {
-        return QuarkusTransaction.requiringNew().call(() -> Negocio.getEntityManager()
-                .createNativeQuery("select " + columna + " from negocio where slug = ?1")
-                .setParameter(1, slug).getSingleResult());
-    }
-
     private static boolean conRenglon(String slug) {
         return QuarkusTransaction.requiringNew().call(() -> AgendaConfig.findById(Negocio.porSlug(slug).orElseThrow().id) != null);
     }
@@ -78,7 +68,7 @@ class ModulosDeNegocioTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void apagarLaAgendaCambiaElModuloYLaColumnaVieja() {
+    void apagarLaAgendaCambiaElModulo() {
         String dueno = Sesiones.dueno();
         Map<String, Object> antes = como(dueno).when().get(AGENDA).then().statusCode(200).extract().as(Map.class);
         Map<String, Object> apagada = new HashMap<>(antes);
@@ -86,14 +76,12 @@ class ModulosDeNegocioTest {
         try {
             como(dueno).body(apagada).when().put(AGENDA).then().statusCode(200).body("activa", equalTo(false));
             assertFalse(negocio("estudio-melgarejo").tieneModulo(Modulo.AGENDA));
-            assertFalse(columnaVieja("agenda_activa", "estudio-melgarejo"), "la columna vieja sigue al día");
             como(dueno).when().get("/api/admin/negocios/estudio-melgarejo").then().statusCode(200)
                     .body("agendaActiva", equalTo(false)).body("modulos", not(hasItem(Modulo.AGENDA)));
         } finally {
             como(dueno).body(antes).when().put(AGENDA).then().statusCode(200).body("activa", equalTo(true));
         }
         assertTrue(negocio("estudio-melgarejo").tieneModulo(Modulo.AGENDA));
-        assertTrue(columnaVieja("agenda_activa", "estudio-melgarejo"));
     }
 
     @Test
@@ -109,7 +97,7 @@ class ModulosDeNegocioTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void guardarLaAgendaEscribeSuTablaYLasColumnasViejas() {
+    void guardarLaAgendaEscribeSuTabla() {
         String dueno = Sesiones.dueno();
         Map<String, Object> antes = como(dueno).when().get(AGENDA).then().statusCode(200).extract().as(Map.class);
         Map<String, Object> cambio = new HashMap<>(antes);
@@ -117,11 +105,10 @@ class ModulosDeNegocioTest {
         try {
             como(dueno).body(cambio).when().put(AGENDA).then().statusCode(200).body("minutosCita", equalTo(30));
             assertEquals(30, agenda("estudio-melgarejo").minutosCita);
-            assertEquals(30, ((Number) valorViejo("minutos_cita", "estudio-melgarejo")).intValue());
             como(dueno).when().get("/api/admin/negocios/estudio-melgarejo").then().statusCode(200).body("minutosCita", equalTo(30));
         } finally {
             como(dueno).body(antes).when().put(AGENDA).then().statusCode(200).body("minutosCita", equalTo(60));
         }
-        assertEquals(60, ((Number) valorViejo("minutos_cita", "estudio-melgarejo")).intValue());
+        assertEquals(60, agenda("estudio-melgarejo").minutosCita);
     }
 }

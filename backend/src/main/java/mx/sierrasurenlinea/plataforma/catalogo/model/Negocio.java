@@ -81,24 +81,6 @@ public class Negocio extends PanacheEntityBase {
     public String referencias;
 
     /**
-     * Columna vieja de la agenda. Manda {@link #modulos}; esta solo se escribe para poder volver a la
-     * versión anterior y se borra en una migración posterior.
-     */
-    @Deprecated(forRemoval = true)
-    @Column(name = "agenda_activa", nullable = false)
-    boolean agendaActivaHeredada;
-
-    /** Columna vieja del número de WhatsApp: manda {@code whatsapp_config}; igual que {@link #agendaActivaHeredada}. */
-    @Deprecated(forRemoval = true)
-    @Column(name = "wa_phone_number_id", length = 30, unique = true)
-    String waPhoneNumberIdHeredado;
-
-    /** Columna vieja de la recepcionista de WhatsApp; igual que {@link #agendaActivaHeredada}. */
-    @Deprecated(forRemoval = true)
-    @Column(name = "bot_activo", nullable = false)
-    boolean botActivoHeredado;
-
-    /**
      * Módulos del negocio (tabla {@code negocio_modulo}): nombre → prendido. Ver {@link Modulo}.
      * Son pocos por negocio; en los listados se cargan de 100 en 100 negocios.
      */
@@ -108,15 +90,6 @@ public class Negocio extends PanacheEntityBase {
     @Column(name = "activo", nullable = false)
     @BatchSize(size = 100)
     Map<String, Boolean> modulos = new HashMap<>();
-
-    /** Columnas viejas de la agenda: manda {@code agenda_config}; igual que {@link #agendaActivaHeredada}. */
-    @Deprecated(forRemoval = true)
-    @Column(name = "horario_citas", length = 500)
-    String horarioCitasHeredado;
-
-    @Deprecated(forRemoval = true)
-    @Column(name = "minutos_cita", nullable = false)
-    int minutosCitaHeredado = 60;
 
     /** Pin del mapa (opcional). */
     @Column(precision = 9, scale = 6)
@@ -228,32 +201,9 @@ public class Negocio extends PanacheEntityBase {
                 .map(Map.Entry::getKey).sorted().toList();
     }
 
-    /**
-     * Copia la configuración de la agenda a las columnas viejas (solo para poder volver a la versión
-     * anterior). Se quita junto con las columnas.
-     */
-    @Deprecated(forRemoval = true)
-    public void reflejarAgendaHeredada(int minutosCita, String horarioCitas) {
-        minutosCitaHeredado = minutosCita;
-        horarioCitasHeredado = horarioCitas;
-    }
-
-    /** Igual que {@link #reflejarAgendaHeredada}, para el número de WhatsApp. */
-    @Deprecated(forRemoval = true)
-    public void reflejarWhatsAppHeredado(String phoneNumberId) {
-        waPhoneNumberIdHeredado = phoneNumberId;
-    }
-
     /** Prende o apaga un módulo del negocio. */
-    @SuppressWarnings("removal")
     public void cambiarModulo(String modulo, boolean activo) {
         modulos.put(modulo, activo);
-        // Mientras existan las columnas viejas se mantienen al día (para poder volver atrás).
-        if (Modulo.AGENDA.equals(modulo)) {
-            agendaActivaHeredada = activo;
-        } else if (Modulo.WHATSAPP.equals(modulo)) {
-            botActivoHeredado = activo;
-        }
     }
 
     public static Optional<Negocio> porSlug(String slug) {
