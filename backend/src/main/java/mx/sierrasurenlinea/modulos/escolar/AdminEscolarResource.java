@@ -56,6 +56,9 @@ public class AdminEscolarResource {
     @Inject
     ControlDeAlumnos alumnos;
 
+    @Inject
+    ImportacionDeAlumnos importacion;
+
     private Negocio escuela(String slug) {
         return ConfiguracionEscolar.exigirModulo(sesion.negocioEditable(slug));
     }
@@ -141,6 +144,19 @@ public class AdminEscolarResource {
     public Response crearAlumno(@PathParam("slug") String slug, @Valid @NotNull EdicionAlumno e) {
         AlumnoDetalle a = alumnos.crear(escuela(slug), e, sesion.usuario());
         return Response.status(Status.CREATED).entity(a).build();
+    }
+
+    /**
+     * Alta masiva desde un CSV (el cuerpo es el texto del archivo). Sin confirmar = vista previa:
+     * revisa todo y no guarda nada. Con confirmar=true guarda solo si no hubo errores.
+     */
+    @POST
+    @Path("/alumnos/importar")
+    @Consumes({"text/csv", MediaType.TEXT_PLAIN})
+    @Transactional
+    public ImportacionDeAlumnos.Resultado importar(@PathParam("slug") String slug,
+                                                   @QueryParam("confirmar") boolean confirmar, String csv) {
+        return importacion.importar(escuela(slug), csv, confirmar, sesion.usuario());
     }
 
     @GET
