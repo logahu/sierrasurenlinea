@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import mx.sierrasurenlinea.plataforma.avisos.BotonesDelCliente;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Lo que hace el sistema con cada aviso (webhook) de Meta:
@@ -43,6 +45,11 @@ public class ProcesadorWebhook {
 
     @Inject
     WhatsAppCliente cliente;
+
+    /** Los módulos que contestan los botones de sus plantillas (p. ej. agenda: el recordatorio de la cita). */
+    @Inject
+    @io.quarkus.arc.All
+    List<BotonesDelCliente> botones;
 
     /** Guarda lo que trae el aviso y devuelve los ids de los mensajes que la recepcionista debe contestar. */
     public List<Long> registrar(JsonNode raiz) {
@@ -99,7 +106,10 @@ public class ProcesadorWebhook {
             c.ultimoEntrante = ahora;
             c.actualizado = ahora;
             WaMensaje nuevo = WaMensaje.nuevo(c, WaMensaje.ENTRANTE, wamid, m.path("type").asText(), textoDe(m), ahora);
-            if (n.tieneModulo(Modulo.WHATSAPP) && !c.atiendeHumano(ahora)) {
+            nuevo.payload = payloadDe(m);
+            // Los botones de una plantilla (p. ej. confirmar la cita) se atienden aunque la recepcionista
+            // esté apagada o alguien del negocio haya tomado la conversación.
+            if (nuevo.payload != null || (n.tieneModulo(Modulo.WHATSAPP) && !c.atiendeHumano(ahora))) {
                 porContestar.add(nuevo.id);
             }
         }
@@ -163,6 +173,15 @@ public class ProcesadorWebhook {
         };
     }
 
+    /** El payload del botón de una plantilla que tocó el cliente; null si no es eso. */
+    static String payloadDe(JsonNode m) {
+        if (!"button".equals(m.path("type").asText())) {
+            return null;
+        }
+        String p = m.path("button").path("payload").asText("");
+        return p.isBlank() ? null : p.substring(0, Math.min(200, p.length()));
+    }
+
     /** Lo que se va a enviar, armado dentro de una transacción. */
     private record Respuesta(Long conversacionId, String phoneNumberId, String para, String texto) {
     }
@@ -181,6 +200,14 @@ public class ProcesadorWebhook {
             WaConversacion c = m.conversacion;
             Negocio n = c.negocio;
             String numero = WhatsAppConfig.phoneNumberIdDe(n);
+            if (numero != null && m.payload != null && c.ventanaAbierta(ahora)) {
+                for (BotonesDelCliente b : botones) {
+                    Optional<String> texto = b.responder(n, c.destino(), m.payload);
+                    if (texto.isPresent()) {
+                        return texto.filter(t -> !t.isBlank()).map(t -> new Respuesta(c.id, numero, c.destino(), t)).orElse(null);
+                    }
+                }
+            }
             if (!n.tieneModulo(Modulo.WHATSAPP) || numero == null || c.atiendeHumano(ahora) || !c.ventanaAbierta(ahora)) {
                 return null;
             }

@@ -307,3 +307,30 @@ En **Panel → Usuarios → Equipo**, al final, la tarjeta **🧪 Usuarios de pr
 - En el sitio: franja bajo el nombre del negocio («📍 dirección · horario · Ver ubicación ↓» o «💻 Atención solo en
   línea») y tarjeta **Datos del negocio** con mapa (se carga al llegar a ella), «Cómo llegar», WhatsApp y Llamar; o la
   leyenda de atención solo en línea. Si el negocio es solo en línea, el sitio no recibe su dirección ni su ubicación.
+
+## Recordatorio de cita por WhatsApp
+
+Un día antes de cada cita, el servidor manda al cliente la plantilla `recordatorio_cita` desde el
+número de WhatsApp del negocio, con botones **Confirmar**, **Cambiar horario** y **Cancelar**. Cada
+cita recibe a lo más uno, y no se manda si la cita se apartó hace menos de 12 horas. Corre cada hora.
+
+1. **Crear la plantilla en Meta** (WhatsApp Manager → Plantillas de mensajes), categoría
+   **Utilidad**, idioma **Español (MEX)** (`es_MX`), nombre `recordatorio_cita`:
+   - Cuerpo: `Hola {{1}}, te recordamos tu cita en {{2}}: {{3}}. ¿Nos confirmas que vienes?`
+     (`{{1}}` primer nombre, `{{2}}` negocio, `{{3}}` «Martes 1 de diciembre, 10:00 a 11:00 con Rosa»).
+   - Tres botones de **respuesta rápida**, en este orden: `Confirmar`, `Cambiar horario`, `Cancelar`.
+   Meta la revisa (suele tardar minutos u horas). Se crea en la cuenta de WhatsApp Business de cada número.
+2. **Prenderlo por negocio:** `agenda_config.recordatorios` (viene apagado porque Meta cobra cada
+   plantilla, ~MX$0.16). Por ahora se prende con `PUT /api/admin/agenda/negocios/{slug}/configuracion`
+   enviando `"recordatorios": true`; el interruptor del panel llega con el paso 8 del refactor.
+3. **El negocio necesita su número conectado** (Panel → WhatsApp, `whatsapp_config`). Sin número no se
+   manda nada. La recepcionista IA puede estar apagada: los botones se contestan igual.
+
+Qué pasa con cada botón:
+- **Confirmar:** se guarda la respuesta, el cliente recibe «Tu cita quedó confirmada» y el negocio un aviso push.
+- **Cambiar horario:** el cliente recibe el enlace `/cita/<token>`, donde elige otro día y hora.
+- **Cancelar:** la cita se cancela, la hora queda libre y el negocio recibe un aviso push.
+
+La página `/cita/<token>` también sirve sola (sin WhatsApp): ver, confirmar, cambiar o cancelar.
+Variables: `sierrasur.agenda.plantilla-recordatorio` (nombre de la plantilla) y
+`sierrasur.whatsapp.idioma-plantillas` (por omisión `es_MX`).

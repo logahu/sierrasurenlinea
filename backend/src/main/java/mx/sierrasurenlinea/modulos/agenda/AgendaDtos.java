@@ -28,7 +28,9 @@ public final class AgendaDtos {
                           /** Categoría del primer servicio (para el color en la agenda); null si no se sabe. */
                           String categoria,
                           /** Cae en un horario sin servicio: hay que avisar al cliente y reprogramarla. */
-                          boolean sinServicio) {
+                          boolean sinServicio,
+                          /** Lo que contestó el cliente al recordatorio: CONFIRMADA o CAMBIO; null si nada. */
+                          String respuestaCliente) {
     }
 
     /** Rango sin servicio; {@code empleadoId} null = todo el negocio. */
@@ -65,14 +67,18 @@ public final class AgendaDtos {
                             List<BloqueoDto> bloqueos) {
     }
 
-    public record Configuracion(boolean activa, int minutosCita, Map<Integer, List<String>> horario) {
+    public record Configuracion(boolean activa, int minutosCita, Map<Integer, List<String>> horario,
+                                /** Recordatorio por WhatsApp un día antes de cada cita. */
+                                boolean recordatorios) {
     }
 
     public record EdicionConfiguracion(
             boolean activa,
             @Min(value = 15, message = "Cada cita dura al menos 15 minutos.") @Max(240) int minutosCita,
             /** 1 = lunes … 7 = domingo; null o vacío = cerrado. */
-            @NotNull Map<Integer, List<String>> horario) {
+            @NotNull Map<Integer, List<String>> horario,
+            /** Recordatorio por WhatsApp un día antes; null = no cambia. */
+            Boolean recordatorios) {
     }
 
     public record CambioHorario(@NotBlank(message = "Elige el día.") String fecha,

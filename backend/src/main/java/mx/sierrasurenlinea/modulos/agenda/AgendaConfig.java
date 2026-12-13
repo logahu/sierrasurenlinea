@@ -30,6 +30,10 @@ public class AgendaConfig extends PanacheEntityBase {
     @Column(name = "horario_citas", length = 500)
     public String horarioCitas;
 
+    /** Manda el recordatorio por WhatsApp un día antes de cada cita (Meta cobra cada plantilla). */
+    @Column(name = "recordatorios", nullable = false)
+    public boolean recordatorios;
+
     /** La configuración guardada o, si nunca se configuró, la de omisión (sin guardar). */
     public static AgendaConfig de(Negocio n) {
         AgendaConfig c = findById(n.id);

@@ -73,12 +73,7 @@ public class Notificador {
                 // Administradores, el encargado y los repartidores del negocio; si hay que
                 // llevarlo, también los repartidores generales (sin negocio).
                 // De los empleados, solo quien atiende la cita.
-                String quienes = "usuario.activo = true and (usuario.rol = 'DUENO'"
-                        + " or (usuario.negocio = ?1 and usuario.rol <> 'EMPLEADO')"
-                        + (p.empleado != null ? " or usuario.id = " + p.empleado.id : "")
-                        + (p.aDomicilio() ? " or (usuario.rol = 'REPARTIDOR' and usuario.negocio is null)" : "") + ")";
-                List<Destino> destinos = PushSuscripcion.<PushSuscripcion>list(quienes, p.negocio)
-                        .stream().map(s -> new Destino(s.endpoint, s.p256dh, s.auth)).toList();
+                List<Destino> destinos = quienesAtienden(p);
                 String titulo = (p.prueba ? "🧪 PRUEBA · " : "") + p.negocio.nombre + ": " + p.tipo + " · " + p.folio;
                 String cuerpo = p.citaInicio != null ? p.clienteNombre + " · " + p.cuando : p.clienteNombre + " · " + p.entregar
                         + (p.totalEstimado != null ? " · aprox. $" + p.totalEstimado.stripTrailingZeros().toPlainString() : "");
@@ -93,6 +88,34 @@ public class Notificador {
             enviar(d.titulo(), d.cuerpo(), "pedido-" + pedidoId, d.url(), d.destinos());
         } catch (RuntimeException e) {
             LOG.warnf(e, "No se pudo avisar del pedido %d", pedidoId);
+        }
+    }
+
+    /** Administradores, el encargado y los repartidores del negocio; de los empleados, solo quien atiende la cita. */
+    private static List<Destino> quienesAtienden(Pedido p) {
+        String quienes = "usuario.activo = true and (usuario.rol = 'DUENO'"
+                + " or (usuario.negocio = ?1 and usuario.rol <> 'EMPLEADO')"
+                + (p.empleado != null ? " or usuario.id = " + p.empleado.id : "")
+                + (p.aDomicilio() ? " or (usuario.rol = 'REPARTIDOR' and usuario.negocio is null)" : "") + ")";
+        return PushSuscripcion.<PushSuscripcion>list(quienes, p.negocio)
+                .stream().map(s -> new Destino(s.endpoint, s.p256dh, s.auth)).toList();
+    }
+
+    /** Aviso al negocio sobre una cita (p. ej. «Lucía confirmó su cita»). No bloquea ni falla. */
+    public void citaDelCliente(Long pedidoId, String cuerpo) {
+        try {
+            record Datos(String titulo, List<Destino> destinos) {
+            }
+            Datos d = QuarkusTransaction.requiringNew().call(() -> {
+                Pedido p = Pedido.findById(pedidoId);
+                return p == null ? null : new Datos((p.prueba ? "🧪 PRUEBA · " : "") + p.negocio.nombre + ": cita " + p.folio,
+                        quienesAtienden(p));
+            });
+            if (d != null) {
+                enviar(d.titulo(), cuerpo, "cita-" + pedidoId, "/admin/agenda", d.destinos());
+            }
+        } catch (RuntimeException e) {
+            LOG.warnf(e, "No se pudo avisar de la cita %d", pedidoId);
         }
     }
 
