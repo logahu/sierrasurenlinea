@@ -81,6 +81,16 @@ public final class AgendaDtos {
             Boolean recordatorios) {
     }
 
+    /** Un servicio del negocio y cada cuántos días se invita a volver por él (null = sin aviso). */
+    public record RetoqueDto(Long productoId, String servicio, String categoria, Integer dias) {
+    }
+
+    public record CambioRetoque(
+            /** null quita el aviso. */
+            @Min(value = RetoqueDeServicio.MIN_DIAS, message = "El aviso de retoque es de 7 a 365 días.")
+            @Max(value = RetoqueDeServicio.MAX_DIAS, message = "El aviso de retoque es de 7 a 365 días.") Integer dias) {
+    }
+
     public record CambioHorario(@NotBlank(message = "Elige el día.") String fecha,
                                 @NotBlank(message = "Elige la hora.") String hora, Long empleadoId) {
     }
