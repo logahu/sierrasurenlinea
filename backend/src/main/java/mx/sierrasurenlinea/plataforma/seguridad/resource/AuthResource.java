@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.plataforma.seguridad.resource;
 
+import mx.sierrasurenlinea.plataforma.seguridad.AltaDeUsuarios;
 import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
 import mx.sierrasurenlinea.plataforma.seguridad.Jwts;
 import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
@@ -150,7 +151,7 @@ public class AuthResource {
         String carpeta = Avatares.carpetaDeUsuario(u.id);
         String nombre = u.nombre, correo = u.correo, avatar = u.avatar;
         u.nombre = e.nombre().trim();
-        u.correo = AdminUsuarioResource.correoLibre(e.correo(), u);
+        u.correo = AltaDeUsuarios.correoLibre(e.correo(), u);
         u.avatar = avatares.validar(e.avatar(), carpeta);
         avatares.borrarAnterior(avatar, u.avatar, carpeta);
         mx.sierrasurenlinea.plataforma.historial.Cambios c = new mx.sierrasurenlinea.plataforma.historial.Cambios().campo("Nombre", nombre, u.nombre)

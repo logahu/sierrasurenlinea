@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AdminApi } from './admin.api';
 import { mensajeDeError } from './autorizacion';
@@ -7,10 +8,13 @@ import { NegociosTabla } from './negocios-tabla';
 /** Mis negocios (administrador): todos, con su visibilidad y lo que les falta. */
 @Component({
   selector: 'app-negocios-page',
-  imports: [NegociosTabla],
+  imports: [NegociosTabla, RouterLink],
   template: `
     <header class="panel-titulo">
-      <h1>Mis negocios</h1>
+      <div class="titulo-con-accion">
+        <h1>Mis negocios</h1>
+        <a class="btn primario" routerLink="/admin/negocios/nuevo">＋ Nuevo negocio</a>
+      </div>
       <p class="ayuda">Entra a un negocio para cambiar su visibilidad, su catálogo y sus datos.</p>
       <p class="ayuda">
         <strong>Público:</strong> lo ven todos. <strong>En pruebas:</strong> solo los clientes probadores (sus pedidos
@@ -26,6 +30,10 @@ import { NegociosTabla } from './negocios-tabla';
     } @else {
       <p class="ayuda" role="status">Cargando negocios…</p>
     }
+  `,
+  styles: `
+    .titulo-con-accion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+    .titulo-con-accion h1 { margin: 0; }
   `,
 })
 export class NegociosPage {

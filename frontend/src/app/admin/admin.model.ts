@@ -259,6 +259,25 @@ export interface NegocioAdmin {
   giro?: string | null;
   /** Minutos de cada bloque de la agenda. */
   minutosCita?: number;
+  /** Módulos prendidos: agenda, whatsapp, taxis. Solo el administrador los cambia. */
+  modulos?: Modulo[];
+}
+
+/** Módulos que se pueden prender por negocio (mismos nombres que en el backend). */
+export type Modulo = 'agenda' | 'whatsapp' | 'taxis';
+
+/** Alta de un negocio desde «Mis negocios» (solo el administrador). Nace «en pruebas». */
+export interface AltaNegocio {
+  nombre: string;
+  /** Dirección web (sierrasurenlinea.com.mx/<slug>); vacía = la sugiere el servidor. */
+  slug: string | null;
+  giro: string;
+  tipo: TipoNegocio;
+  whatsapp: string;
+  colorPrimario: string;
+  modulos: Modulo[];
+  /** Opcional: si viene, se da de alta al encargado con estos datos. */
+  encargado: { nombre: string; telefono: string; correo: string | null; contrasena: string } | null;
 }
 
 /** Lo que se manda al guardar un negocio. */

@@ -2,6 +2,9 @@ package mx.sierrasurenlinea.plataforma.catalogo.model;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import org.hibernate.annotations.BatchSize;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -28,7 +31,10 @@ import java.util.Optional;
 @Table(name = "negocio")
 public class Negocio extends PanacheEntityBase {
 
+    /** Los negocios sembrados por migración tienen 1–10; los que se dan de alta en el panel, de 100 en adelante. */
     @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "negocio_seq")
+    @SequenceGenerator(name = "negocio_seq", sequenceName = "negocio_seq", allocationSize = 1)
     public Long id;
 
     /** Identificador para la URL, p. ej. "turamohoy" → /turamohoy. */

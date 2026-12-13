@@ -112,8 +112,16 @@ cambia el comportamiento para los visitantes.
      rama de respaldo `antes-5c` (se borra sola el 20/dic/2026). Se quitó la doble escritura.
 6. **Schemas por módulo.** Empezar con `taxis` y `tianguis` (los más aislados). Flyway con una
    ubicación por módulo. Probar en H2 (modo PostgreSQL) y en el job `pg` del CI.
-7. **Altas desde el panel.** Formulario de "nuevo negocio" con módulos activables; las semillas
-   de negocios salen de las migraciones nuevas (las viejas no se tocan: ya están aplicadas en Neon).
+7. **Altas desde el panel (hecho).** Decisiones (13/dic/2026): el negocio nace **en pruebas**;
+   el encargado se puede capturar en el mismo formulario (opcional); solo el administrador prende
+   o apaga módulos. Panel: «Mis negocios → ＋ Nuevo negocio» (nombre, dirección sugerida, giro,
+   tipo, WhatsApp, color, módulos y encargado) y una sección «Módulos» en el resumen del negocio.
+   Backend: `POST /api/admin/negocios` y `PUT /api/admin/negocios/{slug}/modulos/{modulo}` (solo
+   DUENO), servicio `AltaDeNegocios` (todo o nada: si el encargado falla, no queda el negocio),
+   reglas de usuarios en `AltaDeUsuarios`, `negocio_seq` (V52, ids desde 100) y portada provisional
+   `img/portada-nueva.svg`. Un negocio del giro Transporte nace con el módulo de taxis porque el
+   frontend todavía decide las pantallas de taxis por el giro (se corrige en el paso 8).
+   `MigracionesTest` rompe el CI si una migración posterior a V51 hace `INSERT INTO negocio`.
 8. **Frontend.** Partir `admin/` por módulo (`admin/pedidos`, `admin/taxis`…) con rutas lazy, y el
    menú del panel armado según los módulos activos del negocio.
 
@@ -162,6 +170,9 @@ Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
 
   Después del paso 5c: ArchUnit en 0; **columnas de módulos en `negocio`: 0** (meta cumplida).
   Pruebas: 206.
+
+  Después del paso 7: ArchUnit en 0; altas de negocios por migración prohibidas por prueba.
+  Pruebas: backend 216, frontend 191.
 - Columnas de funciones en `negocio` (meta: 0).
 - Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
 

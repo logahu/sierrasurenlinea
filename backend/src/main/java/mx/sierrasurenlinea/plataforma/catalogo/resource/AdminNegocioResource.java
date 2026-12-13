@@ -1,5 +1,10 @@
 package mx.sierrasurenlinea.plataforma.catalogo.resource;
 
+import jakarta.validation.constraints.Email;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.POST;
+import mx.sierrasurenlinea.plataforma.catalogo.AltaDeNegocios;
+import mx.sierrasurenlinea.plataforma.comun.Telefonos;
 import mx.sierrasurenlinea.plataforma.catalogo.DuracionDeCita;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
 import mx.sierrasurenlinea.plataforma.catalogo.dto.NegocioAdminDto;
@@ -38,8 +43,8 @@ import mx.sierrasurenlinea.plataforma.fotos.ImagenesPermitidas;
 import java.util.List;
 
 /**
- * Datos de cada negocio desde el panel. El dueño ve y edita los cinco; el encargado,
- * solo el suyo y sin poder cambiar nombre, color ni ocultarlo.
+ * Datos de cada negocio desde el panel. El dueño los ve y edita todos, da de alta negocios y
+ * prende o apaga sus módulos; el encargado, solo el suyo y sin poder cambiar nombre, color ni ocultarlo.
  */
 @Path("/api/admin/negocios")
 @Produces(MediaType.APPLICATION_JSON)
@@ -55,6 +60,9 @@ public class AdminNegocioResource {
 
     @Inject
     ImagenesPermitidas imagenes;
+
+    @Inject
+    AltaDeNegocios alta;
 
     /**
      * Lo que se puede cambiar. {@code nombre}, {@code colorPrimario} y {@code visible} solo
@@ -103,6 +111,54 @@ public class AdminNegocioResource {
                 ? Negocio.listAll(Sort.by("orden"))
                 : List.of(u.negocio);
         return negocios.stream().map(this::aDto).toList();
+    }
+
+    /** Alta de un negocio (nace «en pruebas»); el encargado es opcional. */
+    public record AltaNegocio(
+            @NotBlank(message = "El nombre es obligatorio.") @Size(max = 80) String nombre,
+            /** Dirección web; vacía = se sugiere a partir del nombre. */
+            @Size(max = 60) String slug,
+            @NotBlank(message = "Elige el giro del negocio.") String giro,
+            /** VENTA, RENTA o SERVICIO; vacío = VENTA. */
+            String tipo,
+            @NotBlank(message = "El WhatsApp es obligatorio.") String whatsapp,
+            String colorPrimario,
+            /** agenda, whatsapp, taxis. */
+            List<String> modulos,
+            @Valid EncargadoNuevo encargado) {
+    }
+
+    public record EncargadoNuevo(
+            @Size(max = 80) String nombre,
+            String telefono,
+            @Email(message = "El correo del encargado no es válido.") @Size(max = 120) String correo,
+            String contrasena) {
+    }
+
+    @POST
+    @RolesAllowed(Rol.DUENO)
+    @Transactional
+    public Response crear(@Valid @NotNull AltaNegocio a) {
+        EncargadoNuevo e = a.encargado();
+        Negocio n = alta.crear(new AltaDeNegocios.Alta(a.nombre(), a.slug(), a.giro(), a.tipo(), a.whatsapp(),
+                a.colorPrimario(), a.modulos(),
+                e == null ? null : new AltaDeNegocios.EncargadoNuevo(e.nombre(), e.telefono(), e.correo(), e.contrasena())),
+                sesion.usuario());
+        return Response.status(Status.CREATED).entity(aDto(n)).build();
+    }
+
+    public record CambioModulo(boolean activo) {
+    }
+
+    @PUT
+    @Path("/{slug}/modulos/{modulo}")
+    @RolesAllowed(Rol.DUENO)
+    @Transactional
+    public NegocioAdminDto cambiarModulo(@PathParam("slug") String slug, @PathParam("modulo") String modulo,
+                                         @NotNull CambioModulo c) {
+        Negocio n = sesion.negocioEditable(slug);
+        alta.cambiarModulo(n, modulo, c.activo(), sesion.usuario());
+        return aDto(n);
     }
 
     @GET
@@ -270,24 +326,6 @@ public class AdminNegocioResource {
         }
         String t = s.trim();
         return t.isEmpty() ? null : t;
-    }
-
-    /** Normaliza el número para wa.me: solo dígitos y con lada de país. */
-    static final class Telefonos {
-        private Telefonos() {
-        }
-
-        static String whatsapp(String capturado) {
-            String digitos = capturado == null ? "" : capturado.replaceAll("\\D", "");
-            if (digitos.length() == 10) {
-                digitos = "52" + digitos; // número mexicano capturado sin lada de país
-            }
-            if (digitos.length() < 11 || digitos.length() > 15) {
-                throw Errores.de(Status.BAD_REQUEST,
-                        "El WhatsApp debe tener 10 dígitos (o la lada de país y el número).");
-            }
-            return digitos;
-        }
     }
 
     private static String fragmento(Integer inicio, Integer fin) {

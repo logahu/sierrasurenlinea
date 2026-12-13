@@ -1,6 +1,7 @@
 package mx.sierrasurenlinea.plataforma.seguridad.resource;
 
 import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
+import mx.sierrasurenlinea.plataforma.seguridad.AltaDeUsuarios;
 import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
 import mx.sierrasurenlinea.plataforma.seguridad.Rol;
 import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
@@ -88,8 +89,8 @@ public class AdminUsuarioResource {
     @Transactional
     public Response crear(@Valid @NotNull NuevoEncargado req) {
         sesion.usuario();
-        String telefono = telefonoLibre(req.telefono(), null);
-        String correo = correoLibre(req.correo(), null);
+        String telefono = AltaDeUsuarios.telefonoLibre(req.telefono(), null);
+        String correo = AltaDeUsuarios.correoLibre(req.correo(), null);
         Contrasenas.validarNueva(req.contrasena());
         String rol = req.rol() == null || req.rol().isBlank() ? Rol.ENCARGADO : req.rol();
         if (!java.util.Set.of(Rol.DUENO, Rol.ENCARGADO, Rol.REPARTIDOR, Rol.EMPLEADO, Rol.BASE, Rol.CHOFER).contains(rol)) {
@@ -106,7 +107,7 @@ public class AdminUsuarioResource {
             }
             negocio = negocio(req.negocioSlug());
             if (Rol.ENCARGADO.equals(rol)) {
-                exigirSinEncargado(negocio, null);
+                AltaDeUsuarios.exigirSinEncargado(negocio, null);
             }
             if ((Rol.BASE.equals(rol) || Rol.CHOFER.equals(rol)) && !negocio.tieneModulo(Modulo.TAXIS)) {
                 throw Errores.de(Status.BAD_REQUEST, "Base y chofer son solo para los sitios de taxis.");
@@ -134,7 +135,7 @@ public class AdminUsuarioResource {
         Usuario u = buscar(id);
         u.nombre = req.nombre().trim();
         if (req.telefono() != null) {
-            String t = telefonoLibre(req.telefono(), u);
+            String t = AltaDeUsuarios.telefonoLibre(req.telefono(), u);
             if (!t.equals(u.telefono)) {
                 Bitacora.anotar(sesion.usuario(), u.negocio, Bitacora.USUARIO, u.id, "Cambió el teléfono de " + u.nombre,
                         (u.telefono == null ? "(vacío)" : u.telefono) + " → " + t);
@@ -142,7 +143,7 @@ public class AdminUsuarioResource {
             }
         }
         if (req.correo() != null) {
-            u.correo = req.correo().isBlank() ? null : correoLibre(req.correo(), u);
+            u.correo = req.correo().isBlank() ? null : AltaDeUsuarios.correoLibre(req.correo(), u);
         }
         if (u.esDueno()) {
             // Administradores: solo nombre y baja lógica; nadie se da de baja a sí mismo
@@ -162,7 +163,7 @@ public class AdminUsuarioResource {
         Negocio negocio = req.negocioSlug() == null ? u.negocio : negocio(req.negocioSlug());
         boolean activo = req.activo() == null ? u.activo : req.activo();
         if (activo && Rol.ENCARGADO.equals(u.rol)) {
-            exigirSinEncargado(negocio, u);
+            AltaDeUsuarios.exigirSinEncargado(negocio, u);
         }
         if (u.negocio != negocio) {
             Bitacora.anotar(sesion.usuario(), negocio, Bitacora.USUARIO, u.id, "Cambió de negocio a " + u.nombre,
@@ -219,33 +220,6 @@ public class AdminUsuarioResource {
                 .orElseThrow(() -> Errores.de(Status.BAD_REQUEST, "No existe el negocio " + slug + "."));
     }
 
-    /** Teléfono normalizado a 10 dígitos que nadie más del equipo usa. */
-    static String telefonoLibre(String telefono, Usuario excepto) {
-        String t = mx.sierrasurenlinea.plataforma.clientes.Cliente.normalizarTelefono(telefono);
-        if (t == null) {
-            throw Errores.de(Status.BAD_REQUEST, "El teléfono debe tener 10 dígitos.");
-        }
-        Usuario.<Usuario>find("telefono", t).firstResultOptional()
-                .filter(otro -> excepto == null || !otro.id.equals(excepto.id))
-                .ifPresent(otro -> {
-                    throw Errores.de(Status.CONFLICT, "El teléfono " + t + " ya es de " + otro.nombre + ".");
-                });
-        return t;
-    }
-
-    /** Correo normalizado (o null si no se dio) que nadie más del equipo usa. */
-    static String correoLibre(String correo, Usuario excepto) {
-        if (correo == null || correo.isBlank()) {
-            return null;
-        }
-        String c = Usuario.normalizarCorreo(correo);
-        Usuario.porCorreo(c).filter(otro -> excepto == null || !otro.id.equals(excepto.id))
-                .ifPresent(otro -> {
-                    throw Errores.de(Status.CONFLICT, "Ya existe un usuario con el correo " + c + ".");
-                });
-        return c;
-    }
-
     /** Máximo dos administradores activos. */
     static final int MAX_ADMINISTRADORES = 2;
 
@@ -256,12 +230,4 @@ public class AdminUsuarioResource {
         }
     }
 
-    private static void exigirSinEncargado(Negocio negocio, Usuario excepto) {
-        Usuario.encargadoDe(negocio)
-                .filter(otro -> excepto == null || !otro.id.equals(excepto.id))
-                .ifPresent(otro -> {
-                    throw Errores.de(Status.CONFLICT,
-                            negocio.nombre + " ya tiene encargado: " + otro.nombre + ". Desactívalo primero.");
-                });
-    }
 }
