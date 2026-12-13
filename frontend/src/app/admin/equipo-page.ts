@@ -5,6 +5,7 @@ import { AdminApi } from './admin.api';
 import { ConfiguracionAgenda, Usuario } from './admin.model';
 import { mensajeDeError } from './autorizacion';
 import { NegocioTabs } from './negocio-tabs';
+import { SesionService } from './sesion';
 import { MINIMO_CONTRASENA as MINIMO } from '../cuenta/cuenta.model';
 import { telefonoLegible } from './usuarios-filtros';
 import { VerContrasena } from '../compartido/ver-contrasena';
@@ -118,7 +119,13 @@ export function horarioDesde(dias: DiaHorario[]): ConfiguracionAgenda['horario']
           {{ minutos() }} minutos y varios servicios van seguidos con la misma persona.
         </p>
         @if (config.value()) {
-          <label class="en-linea"><input type="checkbox" [checked]="activa()" (change)="activa.set($any($event.target).checked)" /> Agenda activa</label>
+          @if (sesion.esDueno()) {
+            <label class="en-linea"><input type="checkbox" [checked]="activa()" (change)="activa.set($any($event.target).checked)" /> Agenda activa</label>
+          } @else {
+            <p class="ayuda" role="status">
+              {{ activa() ? 'La agenda está activa.' : 'La agenda está apagada. Pide al administrador del sitio que la active.' }}
+            </p>
+          }
           <label class="minutos">Cada servicio dura
             <select (change)="minutos.set(+$any($event.target).value)">
               @for (m of [30, 45, 60, 90, 120]; track m) { <option [value]="m" [selected]="m === minutos()">{{ m }} minutos</option> }
@@ -186,6 +193,7 @@ export function horarioDesde(dias: DiaHorario[]): ConfiguracionAgenda['horario']
 export class EquipoPage {
   readonly slug = input.required<string>();
   private readonly api = inject(AdminApi);
+  protected readonly sesion = inject(SesionService);
   protected readonly minimo = MINIMO;
   protected readonly tel = telefonoLegible;
 

@@ -55,7 +55,9 @@ public record NegocioDto(
         boolean patrocinado,
         List<CategoriaDto> categorias,
         /** Solo servicios: tarjetas visibles de la lista del mandado. */
-        List<TipoEncargoDto> tiposEncargo) {
+        List<TipoEncargoDto> tiposEncargo,
+        /** Módulos prendidos (agenda, whatsapp, taxis): deciden qué pantallas muestra el sitio. */
+        List<String> modulos) {
 
     public static NegocioDto resumen(Negocio n) {
         return de(n, List.of(), List.of());
@@ -79,6 +81,6 @@ public record NegocioDto(
                 n.videoPresentacion, n.videoInicio, n.videoFin,
                 mx.sierrasurenlinea.plataforma.catalogo.model.VideosYoutube.separar(n.videosProceso),
                 n.soloMayoresEdad, n.visibleApp, n.estado, n.topeAdelanto, n.modoPedido(), GiroDto.Resumen.de(n.giro),
-                n.creadoEn, patrocinado, categorias, tiposEncargo);
+                n.creadoEn, patrocinado, categorias, tiposEncargo, n.modulosActivos());
     }
 }

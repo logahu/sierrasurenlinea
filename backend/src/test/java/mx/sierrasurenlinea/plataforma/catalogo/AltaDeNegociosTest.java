@@ -61,6 +61,7 @@ class AltaDeNegociosTest {
                     em.createNativeQuery("delete from bitacora where negocio_id = ?1").setParameter(1, n.id).executeUpdate();
                     em.createNativeQuery("delete from usuario where negocio_id = ?1").setParameter(1, n.id).executeUpdate();
                     em.createNativeQuery("delete from negocio_modulo where negocio_id = ?1").setParameter(1, n.id).executeUpdate();
+                    em.createNativeQuery("delete from agenda_config where negocio_id = ?1").setParameter(1, n.id).executeUpdate();
                     em.createNativeQuery("delete from negocio where id = ?1").setParameter(1, n.id).executeUpdate();
                 });
             }
@@ -121,10 +122,39 @@ class AltaDeNegociosTest {
     }
 
     @Test
-    void unSitioDelGiroTransporteNaceConElModuloDeTaxis() {
+    void elGiroYaNoDecideLosModulos() {
+        // Paso 8: las pantallas de taxis salen del módulo, no del giro Transporte.
         String dueno = Sesiones.dueno();
-        String slug = crear(dueno, alta("Sitio Libertad", "transporte"));
-        como(dueno).when().get(NEGOCIOS + "/" + slug).then().body("modulos", contains(Modulo.TAXIS));
+        String sinTaxis = crear(dueno, alta("Mudanzas Libertad", "transporte"));
+        como(dueno).when().get(NEGOCIOS + "/" + sinTaxis).then().body("modulos", empty());
+        String sitio = crear(dueno, alta("Sitio Libertad", "transporte", "modulos", List.of("taxis")));
+        como(dueno).when().get(NEGOCIOS + "/" + sitio).then().body("modulos", contains(Modulo.TAXIS));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void elEncargadoNoPrendeNiApagaLaAgenda() {
+        String dueno = Sesiones.dueno();
+        String slug = crear(dueno, alta("Barbería Don Beto", "belleza", "modulos", List.of("agenda"),
+                "encargado", Map.of("nombre", "Don Beto", "telefono", Clientes.telefonoNuevo(),
+                        "correo", "donbeto@sierrasur.local", "contrasena", "clave-segura-7")));
+        String agenda = "/api/admin/agenda/negocios/" + slug + "/configuracion";
+        String encargado = Sesiones.entrar("donbeto@sierrasur.local", "clave-segura-7");
+        Map<String, Object> config = new HashMap<>(como(encargado).when().get(agenda).then().statusCode(200)
+                .extract().as(Map.class));
+        config.put("horario", Map.of("1", List.of("10:00", "18:00")));
+        config.put("activa", false);
+        // El encargado cambia el horario, pero la agenda sigue prendida.
+        como(encargado).body(config).when().put(agenda).then().statusCode(200).body("activa", equalTo(true));
+        // El administrador sí la apaga.
+        como(dueno).body(config).when().put(agenda).then().statusCode(200).body("activa", equalTo(false));
+        como(dueno).when().get(NEGOCIOS + "/" + slug).then().body("modulos", empty());
+    }
+
+    @Test
+    void elSitioPublicoRecibeLosModulos() {
+        given().when().get("/api/negocios/estudio-melgarejo").then().statusCode(404); // en pruebas
+        given().when().get("/api/negocios/turamohoy").then().statusCode(200).body("modulos", empty());
     }
 
     @Test

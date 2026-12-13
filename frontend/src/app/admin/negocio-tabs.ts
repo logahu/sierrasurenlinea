@@ -24,7 +24,7 @@ interface Enlace {
 
 /** Las secciones de un negocio, agrupadas como en el menú lateral del negocio. */
 export function seccionesDe(
-  n: (Pick<NegocioAdmin, 'tipo' | 'modoPedido'> & { giro?: string | null }) | undefined,
+  n: (Pick<NegocioAdmin, 'tipo' | 'modoPedido'> & { modulos?: string[] }) | undefined,
 ): { titulo: string | null; enlaces: Enlace[] }[] {
   const taxi = esTaxi(n);
   const textos = textosCatalogo(n?.tipo, taxi, n?.modoPedido === 'COTIZA');

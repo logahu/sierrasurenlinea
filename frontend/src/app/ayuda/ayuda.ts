@@ -1,4 +1,5 @@
 import { Negocio } from '../catalogo/catalogo.model';
+import { esTaxi } from '../catalogo/taxi';
 import { modoDe } from '../catalogo/carrito';
 
 /** Una pregunta frecuente. La respuesta admite enlaces internos con [texto](/ruta). */
@@ -152,7 +153,7 @@ const CONSEJOS: Record<string, string[]> = {
 
 /** Arma la guía de un negocio según cómo se pide en él. */
 export function guiaDe(
-  n: Pick<Negocio, 'slug' | 'nombre' | 'tipo' | 'modoPedido' | 'colorPrimario' | 'soloMayoresEdad' | 'agendaActiva'> & { giro?: Negocio['giro'] },
+  n: Pick<Negocio, 'slug' | 'nombre' | 'tipo' | 'modoPedido' | 'colorPrimario' | 'soloMayoresEdad' | 'agendaActiva'> & { giro?: Negocio['giro']; modulos?: string[] },
 ): Guia {
   const base = { slug: n.slug, nombre: n.nombre, color: n.colorPrimario, consejos: CONSEJOS[n.slug] ?? [] };
   if (n.slug === 'tianguis') {
@@ -171,7 +172,7 @@ export function guiaDe(
       ],
     };
   }
-  if (n.giro?.slug === 'transporte') {
+  if (esTaxi(n)) {
     return {
       ...base,
       resumen: 'Pide tu taxi por WhatsApp o por teléfono; la base te confirma la unidad y el tiempo de llegada.',

@@ -1,10 +1,9 @@
-/** Giro de los sitios de taxis: cada sitio («Sitio Azteca», «Sitio Libertad»…) es un negocio de este giro. */
-export const GIRO_TAXI = 'transporte';
-
-/** Si el negocio es un sitio de taxis. Acepta el giro como slug (panel) o como objeto (sitio público). */
-export function esTaxi(n: { giro?: string | { slug: string } | null } | null | undefined): boolean {
-  const g = n?.giro;
-  return (typeof g === 'string' ? g : g?.slug) === GIRO_TAXI;
+/**
+ * Si el negocio es un sitio de taxis («Sitio Azteca», «Sitio Libertad»…): lo decide el módulo
+ * «taxis» que prende el administrador, no el giro.
+ */
+export function esTaxi(n: { modulos?: readonly string[] | null } | null | undefined): boolean {
+  return !!n?.modulos?.includes('taxis');
 }
 
 /** Mensaje de WhatsApp para pedir un taxi, listo para completar. */

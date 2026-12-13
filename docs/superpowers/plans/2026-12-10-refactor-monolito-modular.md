@@ -119,11 +119,17 @@ cambia el comportamiento para los visitantes.
    Backend: `POST /api/admin/negocios` y `PUT /api/admin/negocios/{slug}/modulos/{modulo}` (solo
    DUENO), servicio `AltaDeNegocios` (todo o nada: si el encargado falla, no queda el negocio),
    reglas de usuarios en `AltaDeUsuarios`, `negocio_seq` (V52, ids desde 100) y portada provisional
-   `img/portada-nueva.svg`. Un negocio del giro Transporte nace con el módulo de taxis porque el
-   frontend todavía decide las pantallas de taxis por el giro (se corrige en el paso 8).
+   `img/portada-nueva.svg`. (Mientras el frontend decidía los taxis por el giro, un negocio de
+   Transporte nacía con el módulo de taxis; se quitó en el paso 8a.)
    `MigracionesTest` rompe el CI si una migración posterior a V51 hace `INSERT INTO negocio`.
-8. **Frontend.** Partir `admin/` por módulo (`admin/pedidos`, `admin/taxis`…) con rutas lazy, y el
-   menú del panel armado según los módulos activos del negocio.
+8. **Frontend.** En dos partes:
+   - **8a. Pantallas por módulo (hecho).** El sitio y el panel deciden las pantallas de taxis por el
+     módulo `taxis` (`esTaxi(n)` lee `n.modulos`), ya no por el giro Transporte: menú del negocio,
+     textos del catálogo, directorio («Taxis»), guía de ayuda, contacto, usuarios y cuentas de
+     prueba. El JSON público del negocio trae `modulos`. El alta ya no prende taxis por el giro.
+     Prender o apagar la agenda es solo del administrador (el encargado cambia horario y duración).
+   - **8b. Carpetas por módulo.** Partir `admin/` por módulo (`admin/pedidos`, `admin/taxis`…) con
+     rutas lazy.
 
 Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
 
@@ -173,6 +179,8 @@ Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
 
   Después del paso 7: ArchUnit en 0; altas de negocios por migración prohibidas por prueba.
   Pruebas: backend 216, frontend 191.
+
+  Después del paso 8a: ningún código decide por el giro Transporte. Pruebas: backend 218, frontend 191.
 - Columnas de funciones en `negocio` (meta: 0).
 - Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
 

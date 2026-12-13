@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.plataforma.seguridad.resource;
 
+import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
 import mx.sierrasurenlinea.plataforma.seguridad.Rol;
 import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
@@ -99,7 +100,7 @@ public class PruebasResource {
     public List<CuentaDePrueba> equipoDe(@PathParam("slug") String slug) {
         Negocio n = Negocio.porSlug(slug)
                 .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe ese negocio."));
-        boolean taxi = n.giro != null && "transporte".equals(n.giro.slug);
+        boolean taxi = n.tieneModulo(Modulo.TAXIS);
         String base = "55530" + String.format("%03d", n.id % 1000);
         List<CuentaDePrueba> filas = new ArrayList<>();
         CuentaDePrueba enc = encargado(n, "5550002" + String.format("%03d", n.id % 1000));
