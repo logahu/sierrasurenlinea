@@ -38,7 +38,6 @@ public class WhatsAppConfig extends PanacheEntityBase {
     }
 
     /** Conecta el negocio a ese número; null lo desconecta. */
-    @SuppressWarnings("removal")
     public static void conectar(Negocio n, String phoneNumberId) {
         WhatsAppConfig c = findById(n.id);
         if (phoneNumberId == null) {
@@ -53,6 +52,5 @@ public class WhatsAppConfig extends PanacheEntityBase {
         } else {
             c.phoneNumberId = phoneNumberId;
         }
-        n.reflejarWhatsAppHeredado(phoneNumberId);
     }
 }
