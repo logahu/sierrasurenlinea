@@ -6,7 +6,7 @@ import { VerContrasena } from '../compartido/ver-contrasena';
 import { Usuario } from './admin.model';
 import { mensajeDeError } from './autorizacion';
 import { SesionService } from './sesion';
-import { telefonoLegible } from './usuarios-filtros';
+import { telefonoLegible } from './usuarios/usuarios-filtros';
 
 const MINIMO = 10;
 

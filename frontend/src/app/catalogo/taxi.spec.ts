@@ -1,7 +1,7 @@
 import { esTaxi, mensajeTaxi } from './taxi';
 import { tipoDe } from './directorio';
-import { seccionesDe } from '../admin/negocio-tabs';
-import { textosCatalogo } from '../admin/textos';
+import { seccionesDe } from '../admin/negocios/negocio-tabs';
+import { textosCatalogo } from '../admin/catalogo/textos';
 
 describe('sitios de taxis', () => {
   it('lo decide el módulo de taxis, no el giro', () => {

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { ChoferBreve, UnidadTaxi } from '../admin/taxis.api';
+import { ChoferBreve, UnidadTaxi } from '../admin/taxis/taxis.api';
 
 export type EstadoViaje = 'PROGRAMADO' | 'SOLICITADO' | 'ASIGNADO' | 'LLEGO' | 'A_BORDO' | 'TERMINADO' | 'CANCELADO';
 export type QuienEscribe = 'PASAJERO' | 'CHOFER' | 'BASE';
