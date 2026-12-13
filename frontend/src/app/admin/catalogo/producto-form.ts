@@ -80,7 +80,7 @@ import { PLANTILLAS_CARACTERISTICAS, renglones, textosCatalogo } from './textos'
             <label>
               Duración de la cita
               <select formControlName="bloquesCita">
-                @for (b of opcionesBloques; track b) {
+                @for (b of opcionesBloques(); track b) {
                   <option [ngValue]="b">{{ textoDuracion(b) }}</option>
                 }
               </select>
@@ -157,7 +157,12 @@ export class ProductoForm {
     destacado: [false],
     bloquesCita: [1],
   });
-  protected readonly opcionesBloques = [1, 2, 3, 4, 5, 6, 7, 8];
+  /** De 1 bloque hasta 6 horas (máximo 24 bloques), según lo que dura cada bloque del negocio. */
+  protected readonly opcionesBloques = computed(() => {
+    const minutos = this.negocio.value()?.minutosCita ?? 60;
+    const cuantos = Math.max(1, Math.min(24, Math.floor(360 / minutos)));
+    return Array.from({ length: cuantos }, (_, i) => i + 1);
+  });
 
   /** «1 bloque · 30 min», «3 bloques · 1 h 30 min». */
   protected textoDuracion(bloques: number): string {

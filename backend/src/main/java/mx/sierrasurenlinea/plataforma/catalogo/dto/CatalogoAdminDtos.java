@@ -71,8 +71,8 @@ public final class CatalogoAdminDtos {
             /** Fotos adicionales en orden; null = no cambia, lista vacía = sin galería. */
             @Size(max = MAX_GALERIA, message = "La galería puede tener hasta 8 fotos.") List<String> galeria,
             /** Negocios con agenda: bloques que ocupa el servicio; null = no cambia. */
-            @Min(value = 1, message = "La duración es de 1 a 8 bloques.")
-            @Max(value = 8, message = "La duración es de 1 a 8 bloques.")
+            @Min(value = 1, message = "La duración es de 1 a 24 bloques.")
+            @Max(value = 24, message = "La duración es de 1 a 24 bloques.")
             Integer bloquesCita) {
     }
 

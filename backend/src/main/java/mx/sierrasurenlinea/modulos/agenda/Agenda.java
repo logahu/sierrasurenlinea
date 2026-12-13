@@ -30,8 +30,8 @@ public final class Agenda {
     public static final ZoneId ZONA = mx.sierrasurenlinea.plataforma.comun.Hora.ZONA;
     /** Hasta cuántos días adelante se puede apartar. */
     public static final int DIAS_ADELANTE = 30;
-    /** Lo más larga que puede ser una cita, en bloques. */
-    public static final int MAX_BLOQUES = 8;
+    /** Lo más larga que puede ser una cita, en minutos (un set de pestañas o un microblading caben). */
+    public static final int MAX_MINUTOS = 360;
     private static final Locale ES = Locale.forLanguageTag("es-MX");
 
     private Agenda() {
@@ -206,10 +206,15 @@ public final class Agenda {
                 .thenComparing(u -> u.id)).orElseThrow();
     }
 
-    /** Bloques que ocupa una cita con estos servicios: la suma de los de cada uno (al menos 1). */
-    public static int bloquesDe(List<mx.sierrasurenlinea.plataforma.ordenes.PedidoLinea> lineas) {
+    /** Cuántos bloques caben en la cita más larga, según lo que dura cada bloque del negocio. */
+    public static int maxBloques(int minutosPorBloque) {
+        return Math.max(1, MAX_MINUTOS / Math.max(1, minutosPorBloque));
+    }
+
+    /** Bloques que ocupa una cita con estos servicios: la suma de los de cada uno (al menos 1, hasta 6 h). */
+    public static int bloquesDe(List<mx.sierrasurenlinea.plataforma.ordenes.PedidoLinea> lineas, int minutosPorBloque) {
         int total = lineas.stream().mapToInt(l -> l.producto == null ? 1 : Math.max(1, l.producto.bloquesCita)).sum();
-        return Math.max(1, Math.min(total, MAX_BLOQUES));
+        return Math.max(1, Math.min(total, maxBloques(minutosPorBloque)));
     }
 
     /** Libera las horas (al cancelar). */
