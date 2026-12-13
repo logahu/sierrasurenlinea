@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="Portada provisional: sierra al atardecer">
+  <defs>
+    <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6e7c8"/>
+      <stop offset="1" stop-color="#f2c999"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#cielo)"/>
+  <circle cx="860" cy="210" r="70" fill="#f7d58a"/>
+  <path d="M0 380 L170 250 L300 330 L470 190 L640 320 L780 240 L960 340 L1080 270 L1200 330 V600 H0 Z" fill="#9bb59a"/>
+  <path d="M0 450 L140 360 L290 420 L430 330 L610 430 L760 360 L930 440 L1070 380 L1200 420 V600 H0 Z" fill="#5f8b6c"/>
+  <path d="M0 520 L180 460 L360 510 L540 450 L720 520 L900 470 L1080 520 L1200 490 V600 H0 Z" fill="#2f6b4f"/>
+</svg>

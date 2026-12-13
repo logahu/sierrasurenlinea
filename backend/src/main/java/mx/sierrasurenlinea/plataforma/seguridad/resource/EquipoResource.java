@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.plataforma.seguridad.resource;
 
+import mx.sierrasurenlinea.plataforma.seguridad.AltaDeUsuarios;
 import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
 import mx.sierrasurenlinea.plataforma.seguridad.Rol;
 import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
@@ -80,7 +81,7 @@ public class EquipoResource {
     @Transactional
     public Response crear(@PathParam("slug") String slug, @Valid @NotNull NuevoEmpleado req) {
         Negocio n = sesion.negocioEditable(slug);
-        String telefono = AdminUsuarioResource.telefonoLibre(req.telefono(), null);
+        String telefono = AltaDeUsuarios.telefonoLibre(req.telefono(), null);
         Contrasenas.validarNueva(req.contrasena());
         Usuario u = new Usuario();
         u.nombre = req.nombre().trim();
@@ -103,7 +104,7 @@ public class EquipoResource {
         Usuario u = empleado(n, id);
         u.nombre = req.nombre().trim();
         if (req.telefono() != null && !req.telefono().isBlank()) {
-            u.telefono = AdminUsuarioResource.telefonoLibre(req.telefono(), u);
+            u.telefono = AltaDeUsuarios.telefonoLibre(req.telefono(), u);
         }
         u.especialidades = limpio(req.especialidades());
         if (req.activo() != null && req.activo() != u.activo) {

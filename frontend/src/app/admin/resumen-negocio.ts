@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { AdminApi } from './admin.api';
 import { mensajeDeError } from './autorizacion';
 import { PasoConfiguracion, pasosDe } from './configuracion';
+import { ModulosNegocio } from './modulos-negocio';
 import { NegocioTabs } from './negocio-tabs';
 import { SesionService } from './sesion';
 import { textosCatalogo } from './textos';
@@ -12,7 +13,7 @@ import { textosCatalogo } from './textos';
 /** Resumen de un negocio: qué le falta para quedar completo (cada paso lleva a donde se resuelve) y atajos. */
 @Component({
   selector: 'app-resumen-negocio',
-  imports: [RouterLink, NegocioTabs],
+  imports: [RouterLink, NegocioTabs, ModulosNegocio],
   template: `
     <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="resumen" />
 
@@ -44,6 +45,10 @@ import { textosCatalogo } from './textos';
         </ul>
       </section>
 
+      @if (sesion.esDueno()) {
+        <app-modulos-negocio [negocio]="n" (cambiado)="negocio.set($event)" />
+      }
+
       <section aria-label="Atajos" class="atajos">
         <a class="pendiente" [routerLink]="['/admin/negocios', n.slug, 'productos', 'nuevo']"><span>＋ Agregar {{ textos().singular }}</span></a>
         @if (n.modoPedido === 'CITA') {
@@ -74,6 +79,7 @@ import { textosCatalogo } from './textos';
     .paso-texto { flex: 1; min-width: 0; }
     .pasos a { color: var(--acento-texto); font-size: .92rem; white-space: nowrap; }
     .pasos a.fuerte { font-weight: 700; }
+    app-modulos-negocio { display: block; margin-top: 1rem; }
     .atajos { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin-top: 1rem; }
   `,
 })

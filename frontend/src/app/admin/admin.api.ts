@@ -6,7 +6,7 @@ import { Platillo, Restaurante, TipoEncargo } from '../catalogo/catalogo.model';
 import {
   AnuncioAdmin, AnuncioEdicion, AgendaPanel, BloqueoAgenda, CitaAgenda, NuevoBloqueo, ResultadoBloqueo, CategoriaAdmin, CategoriaEdicion, ClienteAdmin, ColoniaAdmin, ConfiguracionAgenda, CuentaDePrueba, DatosColonia,
   ConfiguracionCobros, EdicionCobros, NuevoCobro, PagoAdmin,
-  EquipoNegocio, FotosNegocio, PaginaClientes, PaginaHistorial, Tablero, NegocioAdmin, NegocioEdicion, ProductoAdmin, ProductoEdicion, Usuario,
+  AltaNegocio, EquipoNegocio, FotosNegocio, Modulo, PaginaClientes, PaginaHistorial, Tablero, NegocioAdmin, NegocioEdicion, ProductoAdmin, ProductoEdicion, Usuario,
 } from './admin.model';
 
 /** Endpoints del panel (/api/admin/...). El token lo agrega autorizacionInterceptor. */
@@ -38,6 +38,16 @@ export class AdminApi {
 
   negocio(slug: string): Observable<NegocioAdmin> {
     return this.http.get<NegocioAdmin>(`${this.base}/negocios/${encodeURIComponent(slug)}`);
+  }
+
+  /** Alta de un negocio (solo el administrador). */
+  crearNegocio(datos: AltaNegocio): Observable<NegocioAdmin> {
+    return this.http.post<NegocioAdmin>(`${this.base}/negocios`, datos);
+  }
+
+  /** Prende o apaga un módulo del negocio (solo el administrador). */
+  cambiarModulo(slug: string, modulo: Modulo, activo: boolean): Observable<NegocioAdmin> {
+    return this.http.put<NegocioAdmin>(`${this.base}/negocios/${encodeURIComponent(slug)}/modulos/${modulo}`, { activo });
   }
 
   guardarNegocio(slug: string, datos: NegocioEdicion): Observable<NegocioAdmin> {

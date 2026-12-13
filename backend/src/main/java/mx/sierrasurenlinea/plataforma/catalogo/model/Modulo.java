@@ -14,6 +14,9 @@ public final class Modulo {
     /** Sitio de taxis: viajes, choferes y unidades. */
     public static final String TAXIS = "taxis";
 
+    /** Todos los módulos que se pueden prender, en el orden en que los muestra el panel. */
+    public static final java.util.List<String> TODOS = java.util.List.of(AGENDA, WHATSAPP, TAXIS);
+
     private Modulo() {
     }
 }

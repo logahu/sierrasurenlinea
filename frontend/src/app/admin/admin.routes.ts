@@ -63,6 +63,12 @@ export const ADMIN_ROUTES: Routes = [
                 loadComponent: () => import('./negocios-page').then((m) => m.NegociosPage),
               },
               {
+                path: 'negocios/nuevo',
+                title: 'Nuevo negocio · Panel',
+                canActivate: [soloDueno],
+                loadComponent: () => import('./nuevo-negocio').then((m) => m.NuevoNegocio),
+              },
+              {
                 path: 'negocios/:slug',
                 title: 'Resumen del negocio · Panel',
                 loadComponent: () => import('./resumen-negocio').then((m) => m.ResumenNegocio),
