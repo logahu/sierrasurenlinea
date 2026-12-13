@@ -128,8 +128,13 @@ cambia el comportamiento para los visitantes.
      textos del catálogo, directorio («Taxis»), guía de ayuda, contacto, usuarios y cuentas de
      prueba. El JSON público del negocio trae `modulos`. El alta ya no prende taxis por el giro.
      Prender o apagar la agenda es solo del administrador (el encargado cambia horario y duración).
-   - **8b. Carpetas por módulo.** Partir `admin/` por módulo (`admin/pedidos`, `admin/taxis`…) con
-     rutas lazy.
+   - **8b. Carpetas por módulo (hecho).** `frontend/src/app/admin` (75 archivos en una carpeta)
+     queda como el backend: raíz = armado del panel (rutas, marco, sesión, menú, API, pedidos,
+     fotos); núcleo = `negocios/`, `catalogo/`, `usuarios/`, `sitio/`; módulos = `agenda/`,
+     `cobros/`, `lealtad/`, `pedidos/`, `publicidad/`, `tablero/`, `taxis/`, `tianguis/`. Las
+     pantallas ya cargaban por separado (`loadComponent`). `scripts/revisar-modulos.mjs` corre antes
+     de cada `npm run build` y falla si un módulo usa otro o el núcleo usa un módulo (solo
+     `admin.routes.ts`, `panel-layout.ts` e `inicio-panel.ts` los juntan). Ver `admin/README.md`.
 
 Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
 
@@ -181,6 +186,8 @@ Después, solo si hace falta: extraer `taxis` o `whatsapp` como servicio propio.
   Pruebas: backend 216, frontend 191.
 
   Después del paso 8a: ningún código decide por el giro Transporte. Pruebas: backend 218, frontend 191.
+
+  Después del paso 8b: panel en carpetas por módulo, 0 cruces entre módulos (revisado en cada build).
 - Columnas de funciones en `negocio` (meta: 0).
 - Migraciones nuevas sin `INSERT INTO negocio` (regla de revisión en PR).
 

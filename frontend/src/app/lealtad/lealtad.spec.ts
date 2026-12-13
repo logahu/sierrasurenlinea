@@ -1,6 +1,6 @@
 import { casillas, textoMovimiento } from './lealtad.model';
 import { resumenPrograma } from './aviso-lealtad';
-import { ejemploRegla } from '../admin/lealtad-page';
+import { ejemploRegla } from '../admin/lealtad/lealtad-page';
 
 describe('programa de lealtad', () => {
   const saldo = (sellos: number, meta = 10) => ({

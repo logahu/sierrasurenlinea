@@ -1,5 +1,5 @@
 import { Component, ElementRef, effect, input, output, signal, viewChild } from '@angular/core';
-import { hora } from '../admin/asistencia';
+import { hora } from '../admin/taxis/asistencia';
 import { MensajeViaje, QuienEscribe } from './viaje';
 
 /** Mensajes del viaje entre el pasajero, el chofer y la base, con respuestas rápidas. */

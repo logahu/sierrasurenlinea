@@ -1,0 +1,266 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { subirFotoPerfil } from '../../compartido/foto-perfil';
+import type { EstadoViaje, ViajeTaxi } from '../../catalogo/viaje';
+
+/** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o null. */
+export interface ChoferBreve { id: number; nombre: string; telefono: string; avatar: string | null }
+
+export type TipoMovimiento = 'LLEGADA' | 'FALTA' | 'COMIDA' | 'PERMISO' | 'REGRESO' | 'SALIDA';
+export type EstadoChofer = 'SIN_LISTA' | 'EN_SERVICIO' | 'COMIDA' | 'PERMISO' | 'FALTA' | 'TERMINO';
+
+export interface MovimientoDia {
+  tipo: TipoMovimiento;
+  hora: string;
+  motivo: string | null;
+  unidad: string | null;
+  registradoPor: string | null;
+}
+
+/** Cómo va el día del chofer: el estado lo deja su último movimiento. */
+export interface EstadoDia {
+  estado: EstadoChofer;
+  desde: string | null;
+  motivo: string | null;
+  comidaUsada: boolean;
+  /** A qué hora debe regresar de comer (solo en COMIDA). */
+  comidaVence: string | null;
+  minutosExcedidos: number;
+  movimientos: MovimientoDia[];
+}
+
+/** Un renglón del pase de lista; sin unidad = se movió hoy pero ya no maneja (p. ej. faltó). */
+export interface FilaLista {
+  unidad: UnidadTaxi | null;
+  chofer: ChoferBreve | null;
+  confirmado: boolean;
+  dia: EstadoDia | null;
+  acciones: TipoMovimiento[];
+  /** Folio del viaje que trae en curso. */
+  enViaje: string | null;
+}
+
+export interface ViajesSitio { activos: ViajeTaxi[]; programados: ViajeTaxi[]; deHoy: ViajeTaxi[] }
+
+/** Un taxi en el mapa de la base; {@code vigente}: ubicación de los últimos 3 min. */
+export interface TaxiMapa {
+  chofer: ChoferBreve;
+  unidad: string | null;
+  estado: EstadoChofer;
+  enViaje: string | null;
+  lat: number;
+  lng: number;
+  rumbo: number | null;
+  actualizado: string;
+  vigente: boolean;
+}
+
+/** Lo que manda el celular del chofer. */
+export interface MiUbicacion { lat: number; lng: number; precision: number | null; rumbo: number | null; velocidad: number | null }
+export interface MisViajes { enCurso: ViajeTaxi | null; disponibles: ViajeTaxi[]; puedeTomar: boolean; programados: ViajeTaxi[] }
+
+export interface UnidadTaxi {
+  id: number;
+  numero: string;
+  placas: string | null;
+  modelo: string | null;
+  color: string | null;
+  activa: boolean;
+  titular: ChoferBreve | null;
+}
+
+/** Una unidad hoy: el chofer confirmado o, si nadie lo ha confirmado, el titular sugerido. */
+export interface UnidadHoy {
+  unidad: UnidadTaxi;
+  chofer: ChoferBreve | null;
+  confirmado: boolean;
+  asignadoPor: string | null;
+  actualizado: string | null;
+}
+
+export interface ResumenSitio {
+  slug: string;
+  nombre: string;
+  color: string;
+  turnoInicio: string;
+  turnoFin: string;
+  hoy: string;
+  enTurno: boolean;
+  /** Administrador o presidente: puede cambiar el turno. */
+  esPresidente: boolean;
+  unidades: number;
+  choferes: number;
+  conChoferHoy: number;
+  unidadesHoy: UnidadHoy[];
+  /** Sus taxis libres aparecen (aproximados) en el mapa del pasajero. Solo lo cambia el administrador. */
+  mapaPasajero: boolean;
+}
+
+export interface ChoferTaxi {
+  id: number;
+  nombre: string;
+  telefono: string;
+  activo: boolean;
+  licencia: string | null;
+  licenciaVence: string | null;
+  licenciaVencida: boolean;
+  notas: string | null;
+  unidadTitular: string | null;
+  unidadHoy: string | null;
+  dePrueba: boolean;
+  avatar: string | null;
+}
+
+export interface EdicionUnidad {
+  numero: string;
+  placas: string | null;
+  modelo: string | null;
+  color: string | null;
+  titularId: number | null;
+  activa: boolean;
+}
+
+export interface EdicionChofer {
+  nombre: string;
+  telefono: string;
+  licencia: string | null;
+  licenciaVence: string | null;
+  notas: string | null;
+  activo?: boolean;
+}
+
+export interface ChoferNuevo { chofer: ChoferTaxi; contrasena: string }
+
+export interface MiTurno {
+  sitio: string;
+  sitioSlug: string;
+  color: string;
+  turnoInicio: string;
+  turnoFin: string;
+  enTurno: boolean;
+  hoy: string;
+  unidad: UnidadTaxi | null;
+  esTitular: boolean;
+  asignadoPor: string | null;
+  licencia: string | null;
+  licenciaVence: string | null;
+  licenciaVencida: boolean;
+  nombre: string;
+  avatar: string | null;
+  dia: EstadoDia;
+  acciones: TipoMovimiento[];
+  minutosComida: number;
+}
+
+/** Panel de un sitio de taxis (administrador, presidente y base) y el turno del chofer. */
+@Injectable({ providedIn: 'root' })
+export class TaxisApi {
+  private readonly http = inject(HttpClient);
+  private url(slug: string, resto = ''): string {
+    return `${environment.apiUrl}/admin/negocios/${encodeURIComponent(slug)}/taxis${resto}`;
+  }
+
+  resumen(slug: string): Observable<ResumenSitio> {
+    return this.http.get<ResumenSitio>(this.url(slug));
+  }
+  /** Solo el administrador. */
+  mapaPasajero(slug: string, activo: boolean): Observable<ResumenSitio> {
+    return this.http.put<ResumenSitio>(this.url(slug, '/mapa-pasajero'), { activo });
+  }
+  turno(slug: string, inicio: string, fin: string): Observable<ResumenSitio> {
+    return this.http.put<ResumenSitio>(this.url(slug, '/turno'), { inicio, fin });
+  }
+  unidades(slug: string): Observable<UnidadTaxi[]> {
+    return this.http.get<UnidadTaxi[]>(this.url(slug, '/unidades'));
+  }
+  crearUnidad(slug: string, u: EdicionUnidad): Observable<UnidadTaxi> {
+    return this.http.post<UnidadTaxi>(this.url(slug, '/unidades'), u);
+  }
+  editarUnidad(slug: string, id: number, u: EdicionUnidad): Observable<UnidadTaxi> {
+    return this.http.put<UnidadTaxi>(this.url(slug, `/unidades/${id}`), u);
+  }
+  choferes(slug: string): Observable<ChoferTaxi[]> {
+    return this.http.get<ChoferTaxi[]>(this.url(slug, '/choferes'));
+  }
+  crearChofer(slug: string, c: EdicionChofer): Observable<ChoferNuevo> {
+    return this.http.post<ChoferNuevo>(this.url(slug, '/choferes'), c);
+  }
+  editarChofer(slug: string, id: number, c: EdicionChofer): Observable<ChoferTaxi> {
+    return this.http.put<ChoferTaxi>(this.url(slug, `/choferes/${id}`), c);
+  }
+  contrasenaChofer(slug: string, id: number): Observable<ChoferNuevo> {
+    return this.http.post<ChoferNuevo>(this.url(slug, `/choferes/${id}/contrasena`), {});
+  }
+  asignar(slug: string, unidadId: number, choferId: number | null): Observable<UnidadHoy[]> {
+    return this.http.put<UnidadHoy[]>(this.url(slug, `/hoy/${unidadId}`), { choferId });
+  }
+  lista(slug: string): Observable<FilaLista[]> {
+    return this.http.get<FilaLista[]>(this.url(slug, '/lista'));
+  }
+  marcar(slug: string, choferId: number, tipo: TipoMovimiento, motivo: string | null = null): Observable<FilaLista[]> {
+    return this.http.post<FilaLista[]>(this.url(slug, `/lista/${choferId}`), { tipo, motivo });
+  }
+  /** Sube la foto del chofer (recortada y comprimida) y la deja guardada. */
+  async subirFoto(slug: string, choferId: number, archivo: File): Promise<ChoferTaxi> {
+    const url = await subirFotoPerfil(this.http, this.url(slug, `/choferes/${choferId}/foto`), archivo);
+    return firstValueFrom(this.guardarFoto(slug, choferId, url));
+  }
+  guardarFoto(slug: string, choferId: number, avatar: string | null): Observable<ChoferTaxi> {
+    return this.http.put<ChoferTaxi>(this.url(slug, `/choferes/${choferId}/foto`), { avatar });
+  }
+  viajes(slug: string): Observable<ViajesSitio> {
+    return this.http.get<ViajesSitio>(this.url(slug, '/viajes'));
+  }
+  asignarViaje(slug: string, id: number, choferId: number): Observable<ViajesSitio> {
+    return this.http.put<ViajesSitio>(this.url(slug, `/viajes/${id}/chofer`), { choferId });
+  }
+  /** Reserva (o quita con null) el chofer de un viaje programado. */
+  reservarViaje(slug: string, id: number, choferId: number | null): Observable<ViajesSitio> {
+    return this.http.put<ViajesSitio>(this.url(slug, `/viajes/${id}/reserva`), { choferId });
+  }
+  cancelarViaje(slug: string, id: number, motivo: string): Observable<ViajesSitio> {
+    return this.http.post<ViajesSitio>(this.url(slug, `/viajes/${id}/cancelar`), { motivo });
+  }
+  escribirViaje(slug: string, id: number, texto: string): Observable<ViajesSitio> {
+    return this.http.post<ViajesSitio>(this.url(slug, `/viajes/${id}/mensajes`), { texto });
+  }
+
+  mapa(slug: string): Observable<TaxiMapa[]> {
+    return this.http.get<TaxiMapa[]>(this.url(slug, '/mapa'));
+  }
+
+  // Chofer
+  enviarUbicacion(u: MiUbicacion): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/chofer/ubicacion`, u);
+  }
+  dejarDeCompartir(): Observable<void> {
+    return this.http.delete<void>(`${environment.apiUrl}/chofer/ubicacion`);
+  }
+  misViajes(): Observable<MisViajes> {
+    return this.http.get<MisViajes>(`${environment.apiUrl}/chofer/viajes`);
+  }
+  tomar(id: number): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/tomar`, {});
+  }
+  avanzar(id: number, estado: EstadoViaje, cobrado: number | null = null): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/estado`, { estado, cobrado });
+  }
+  soltar(id: number, motivo: string): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/soltar`, { motivo });
+  }
+  noSePresento(id: number, motivo: string): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/cancelar`, { motivo });
+  }
+  escribirComoChofer(id: number, texto: string): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/mensajes`, { texto });
+  }
+  miTurno(): Observable<MiTurno> {
+    return this.http.get<MiTurno>(`${environment.apiUrl}/chofer/hoy`);
+  }
+  /** El chofer: comida, permiso (con motivo), regreso o fin de turno. */
+  miEstado(tipo: TipoMovimiento, motivo: string | null = null): Observable<MiTurno> {
+    return this.http.post<MiTurno>(`${environment.apiUrl}/chofer/estado`, { tipo, motivo });
+  }
+}
