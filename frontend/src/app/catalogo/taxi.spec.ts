@@ -4,10 +4,10 @@ import { seccionesDe } from '../admin/negocio-tabs';
 import { textosCatalogo } from '../admin/textos';
 
 describe('sitios de taxis', () => {
-  it('reconoce el giro Transporte como slug o como objeto', () => {
-    expect(esTaxi({ giro: 'transporte' })).toBe(true);
-    expect(esTaxi({ giro: { slug: 'transporte' } })).toBe(true);
-    expect(esTaxi({ giro: 'servicios' })).toBe(false);
+  it('lo decide el módulo de taxis, no el giro', () => {
+    expect(esTaxi({ modulos: ['taxis'] })).toBe(true);
+    expect(esTaxi({ modulos: ['agenda', 'whatsapp'] })).toBe(false);
+    expect(esTaxi({ modulos: [] })).toBe(false);
     expect(esTaxi(undefined)).toBe(false);
   });
 
@@ -18,11 +18,12 @@ describe('sitios de taxis', () => {
   });
 
   it('en el panel no muestra lista del mandado ni comida, y sus tarifas son por viaje', () => {
-    const enlaces = seccionesDe({ tipo: 'SERVICIO', modoPedido: null, giro: 'transporte' }).flatMap((g) => g.enlaces.map((e) => e.texto));
+    const enlaces = seccionesDe({ tipo: 'SERVICIO', modoPedido: null, modulos: ['taxis'] }).flatMap((g) => g.enlaces.map((e) => e.texto));
     expect(enlaces).not.toContain('Lista del mandado');
     expect(enlaces).not.toContain('Comida');
     expect(enlaces).toContain('Contacto y base');
     expect(textosCatalogo('SERVICIO', true).unidades).toContain('por viaje');
-    expect(tipoDe({ tipo: 'SERVICIO', modoPedido: null, giro: { slug: 'transporte', nombre: 'Transporte' } })).toBe('Taxis');
+    expect(tipoDe({ tipo: 'SERVICIO', modoPedido: null, giro: { slug: 'transporte', nombre: 'Transporte' }, modulos: ['taxis'] })).toBe('Taxis');
+    expect(tipoDe({ tipo: 'SERVICIO', modoPedido: null, giro: { slug: 'transporte', nombre: 'Transporte' } })).toBe('Servicio');
   });
 });

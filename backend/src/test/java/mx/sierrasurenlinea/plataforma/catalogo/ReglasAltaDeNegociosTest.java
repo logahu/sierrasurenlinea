@@ -34,10 +34,10 @@ class ReglasAltaDeNegociosTest {
     }
 
     @Test
-    void losModulosSeValidanYTransporteLlevaTaxis() {
-        assertEquals(List.of(Modulo.AGENDA), List.copyOf(AltaDeNegocios.modulos(List.of(" Agenda ", "agenda"), "belleza")));
-        assertEquals(List.of(Modulo.TAXIS), List.copyOf(AltaDeNegocios.modulos(null, "transporte")));
-        assertEquals(400, estado(() -> AltaDeNegocios.modulos(List.of("cohetes"), "belleza")));
+    void losModulosSeValidanSinRepetir() {
+        assertEquals(List.of(Modulo.AGENDA), List.copyOf(AltaDeNegocios.modulos(List.of(" Agenda ", "agenda"))));
+        assertEquals(List.of(), List.copyOf(AltaDeNegocios.modulos(null)));
+        assertEquals(400, estado(() -> AltaDeNegocios.modulos(List.of("cohetes"))));
     }
 
     @Test

@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { esTaxi } from '../catalogo/taxi';
 import { telefonoValido } from '../catalogo/encargo';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -463,7 +464,7 @@ export class UsuariosPage {
   /** value() lanza un error si la carga falló. */
   protected readonly listaUsuarios = computed(() => (this.usuarios.hasValue() ? this.usuarios.value() : []));
   protected readonly listaNegocios = computed(() => (this.negocios.hasValue() ? this.negocios.value() : []));
-  protected readonly sitiosTaxi = computed(() => this.listaNegocios().filter((n) => n.giro === 'transporte'));
+  protected readonly sitiosTaxi = computed(() => this.listaNegocios().filter((n) => esTaxi(n)));
   protected readonly equipo = computed(() => filtrarEquipo(this.listaUsuarios(), this.fe()));
   protected readonly hayFiltrosEquipo = computed(() => {
     const f = this.fe();

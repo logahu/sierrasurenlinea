@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { esTaxi } from '../catalogo/taxi';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FotoCampo } from './foto-campo';
@@ -126,7 +127,7 @@ export function whatsappValido(texto: string): boolean {
             </p>
           }
         </fieldset>
-        @if (n.tipo === 'SERVICIO' && n.giro !== 'transporte') {
+        @if (n.tipo === 'SERVICIO' && !esTaxi(n)) {
           <fieldset>
             <legend>Mandados</legend>
             <label>
@@ -258,6 +259,7 @@ export function whatsappValido(texto: string): boolean {
 })
 export class EditarNegocio {
   readonly slug = input.required<string>();
+  protected readonly esTaxi = esTaxi;
   /** Parte de los datos: identidad (con giro y color), contacto (y ubicación) o google. */
   readonly seccion = input<string>('identidad');
   protected readonly parte = computed<'identidad' | 'contacto' | 'google'>(() => {

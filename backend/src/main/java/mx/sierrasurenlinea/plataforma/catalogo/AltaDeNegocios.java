@@ -30,9 +30,6 @@ public class AltaDeNegocios {
     public static final String PORTADA = "img/portada-nueva.svg";
     /** Color si no se elige otro. */
     public static final String COLOR = "#2f6b4f";
-    /** Giro de los sitios de taxis: el panel todavía lo usa para mostrar las pantallas de taxis. */
-    static final String GIRO_TAXIS = "transporte";
-
     /**
      * Direcciones que ya usa el sitio ({@code sierrasurenlinea.com.mx/<slug>}); un negocio no puede
      * llamarse igual.
@@ -57,7 +54,7 @@ public class AltaDeNegocios {
         Giro giro = Giro.porSlug(a.giro() == null ? "" : a.giro().trim())
                 .orElseThrow(() -> Errores.de(Status.BAD_REQUEST, "Elige el giro del negocio."));
         String slug = a.slug() == null || a.slug().isBlank() ? slugLibre(slugDe(nombre)) : slugValido(a.slug());
-        Set<String> modulos = modulos(a.modulos(), giro.slug);
+        Set<String> modulos = modulos(a.modulos());
 
         Negocio n = new Negocio();
         n.slug = slug;
@@ -136,8 +133,8 @@ public class AltaDeNegocios {
         return s;
     }
 
-    /** Los módulos pedidos, sin repetir; un negocio del giro Transporte siempre lleva taxis. */
-    static Set<String> modulos(List<String> pedidos, String giro) {
+    /** Los módulos pedidos, sin repetir. */
+    static Set<String> modulos(List<String> pedidos) {
         Set<String> m = new LinkedHashSet<>();
         if (pedidos != null) {
             for (String p : pedidos) {
@@ -147,9 +144,6 @@ public class AltaDeNegocios {
                 }
                 m.add(x);
             }
-        }
-        if (GIRO_TAXIS.equals(giro)) {
-            m.add(Modulo.TAXIS);
         }
         return m;
     }

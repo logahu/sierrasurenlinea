@@ -1,10 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TipoNegocio } from '../catalogo/catalogo.model';
 import { CatalogoService } from '../catalogo/catalogo.service';
-import { GIRO_TAXI } from '../catalogo/taxi';
 import { AdminApi } from './admin.api';
 import { AltaNegocio, Modulo } from './admin.model';
 import { mensajeDeError } from './autorizacion';
@@ -30,7 +29,7 @@ export function direccionValida(slug: string): boolean {
 export const MODULOS: { clave: Modulo; nombre: string; ayuda: string }[] = [
   { clave: 'agenda', nombre: 'Agenda de citas', ayuda: 'Sus clientes apartan cita en horarios libres (estéticas, consultorios…).' },
   { clave: 'whatsapp', nombre: 'Recepcionista de WhatsApp', ayuda: 'Una IA contesta su WhatsApp Business y aparta citas.' },
-  { clave: 'taxis', nombre: 'Sitio de taxis', ayuda: 'Viajes, choferes y unidades. Va siempre con el giro Transporte.' },
+  { clave: 'taxis', nombre: 'Sitio de taxis', ayuda: 'Viajes, choferes y unidades del sitio.' },
 ];
 
 const TIPOS: { clave: TipoNegocio; nombre: string }[] = [
@@ -97,7 +96,7 @@ const TIPOS: { clave: TipoNegocio; nombre: string }[] = [
         <p class="ayuda">Lo que contrató. Puedes prenderlos o apagarlos después desde su resumen.</p>
         @for (m of modulos; track m.clave) {
           <label class="modulo">
-            <input type="checkbox" [checked]="elegido(m.clave)" [disabled]="m.clave === 'taxis' && esTaxi()"
+            <input type="checkbox" [checked]="elegido(m.clave)"
                    (change)="alternar(m.clave, $any($event.target).checked)" />
             <span><strong>{{ m.nombre }}</strong><small>{{ m.ayuda }}</small></span>
           </label>
@@ -173,8 +172,6 @@ export class NuevoNegocio {
   /** Si ya escribió la dirección a mano (entonces el nombre deja de cambiarla). */
   protected readonly slugTocado = signal(false);
   private readonly elegidos = signal<Set<Modulo>>(new Set());
-  private readonly giro = toSignal(this.form.controls.giro.valueChanges, { initialValue: '' });
-  protected readonly esTaxi = computed(() => this.giro() === GIRO_TAXI);
   protected readonly guardando = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -185,7 +182,7 @@ export class NuevoNegocio {
   }
 
   protected elegido(m: Modulo): boolean {
-    return (m === 'taxis' && this.esTaxi()) || this.elegidos().has(m);
+    return this.elegidos().has(m);
   }
 
   protected alternar(m: Modulo, activo: boolean): void {

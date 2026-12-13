@@ -1,4 +1,5 @@
 import { Params } from '@angular/router';
+import { esTaxi } from './taxi';
 import { Giro, Negocio } from './catalogo.model';
 
 /** Orden del directorio. «Recomendados» es el del servidor: patrocinados y luego el orden del sitio. */
@@ -75,9 +76,9 @@ export function esNuevo(n: Negocio, hoy: Date = new Date()): boolean {
 }
 
 /** Venta, Renta, Servicio o Citas. */
-export function tipoDe(n: Pick<Negocio, 'tipo' | 'modoPedido'> & { giro?: Negocio['giro'] }): string {
+export function tipoDe(n: Pick<Negocio, 'tipo' | 'modoPedido'> & { giro?: Negocio['giro']; modulos?: string[] }): string {
   if (n.giro?.slug === 'tianguis') return 'Compra-venta y servicios';
-  if (n.giro?.slug === 'transporte') return 'Taxis';
+  if (esTaxi(n)) return 'Taxis';
   if (n.tipo === 'SERVICIO') return 'Servicio';
   if (n.modoPedido === 'COTIZA') return 'Cotización';
   if (n.modoPedido === 'CITA') return 'Citas';

@@ -63,6 +63,8 @@ export interface Negocio {
   atencionEnLocal?: boolean;
   /** Citas con horarios libres (ver ElegirHorario). */
   agendaActiva?: boolean;
+  /** Módulos prendidos (agenda, whatsapp, taxis): deciden qué pantallas se muestran. */
+  modulos?: string[];
   colonia?: string | null;
   referencias?: string | null;
   /** Perfil en Google Maps («Ver en Google Maps») y enlace para calificar («Déjanos tu reseña»). */

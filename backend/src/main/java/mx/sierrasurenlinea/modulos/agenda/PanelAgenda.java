@@ -157,10 +157,12 @@ public class PanelAgenda {
     }
 
     public Configuracion guardarConfiguracion(Negocio n, EdicionConfiguracion c, Usuario quien) {
-        Map<Integer, HorarioCitas.Turno> dias = horario(c.horario(), c.activa());
+        // Prender o apagar la agenda es del administrador (paso 7); el encargado solo cambia horario y duración.
+        boolean activa = quien.esDueno() ? c.activa() : n.tieneModulo(Modulo.AGENDA);
+        Map<Integer, HorarioCitas.Turno> dias = horario(c.horario(), activa);
         AgendaConfig cfg = AgendaConfig.de(n);
         String antes = n.tieneModulo(Modulo.AGENDA) + " · " + cfg.minutosCita + " min · " + cfg.horarioCitas;
-        n.cambiarModulo(Modulo.AGENDA, c.activa());
+        n.cambiarModulo(Modulo.AGENDA, activa);
         cfg.minutosCita = c.minutosCita();
         cfg.horarioCitas = HorarioCitas.json(dias);
         if (!cfg.isPersistent()) {
