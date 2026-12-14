@@ -13,9 +13,11 @@ public final class Modulo {
     public static final String WHATSAPP = "whatsapp";
     /** Sitio de taxis: viajes, choferes y unidades. */
     public static final String TAXIS = "taxis";
+    /** Control escolar: niveles, ciclos, grupos, alumnos y tutores de una escuela particular. */
+    public static final String ESCOLAR = "escolar";
 
     /** Todos los módulos que se pueden prender, en el orden en que los muestra el panel. */
-    public static final java.util.List<String> TODOS = java.util.List.of(AGENDA, WHATSAPP, TAXIS);
+    public static final java.util.List<String> TODOS = java.util.List.of(AGENDA, WHATSAPP, TAXIS, ESCOLAR);
 
     private Modulo() {
     }
