@@ -1,0 +1,443 @@
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
+import { AdminApi } from '../admin.api';
+import { mensajeDeError } from '../autorizacion';
+import { NegocioTabs } from '../negocios/negocio-tabs';
+import { EscolarApi } from './escolar.api';
+import { ESTILOS_ESCOLAR } from './escolar.estilos';
+import {
+  AlumnoDetalle, Cargo, EstadoDeCuenta, FORMAS_PAGO, FormaPago, PARENTESCOS, Parentesco, PagoEscolar, hoyEnMexico, pesos, saldoDe, telefonoLegible,
+} from './escolar.model';
+
+/**
+ * Expediente de un alumno: sus datos, tutores e inscripción, y su cuenta: beca, cargos, pagos en caja
+ * (con folio de recibo) y cancelaciones.
+ */
+@Component({
+  selector: 'app-alumno-page',
+  imports: [NegocioTabs, RouterLink],
+  template: `
+    <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-alumnos" />
+    <p class="migas"><a [routerLink]="['/admin/negocios', slug(), 'escolar', 'alumnos']">Alumnos</a> / {{ a()?.nombre ?? '…' }}</p>
+    @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
+
+    @if (detalle.error(); as e) {
+      <p class="error" role="alert">{{ mensaje(e) }}</p>
+    } @else if (a(); as al) {
+      <header class="escolar-cabeza">
+        <h2 class="subtitulo">{{ al.nombre }} {{ al.apellidoPaterno }} {{ al.apellidoMaterno ?? '' }}
+          @if (al.estado !== 'ACTIVO') { <span class="chip-escolar alerta">{{ al.estado === 'BAJA' ? 'Dado de baja' : 'Egresado' }}</span> }
+        </h2>
+        <p class="ayuda">CURP <code>{{ al.curp }}</code> · nació el {{ al.fechaNacimiento }} · {{ grupoActual() ?? 'sin grupo en el ciclo actual' }}</p>
+      </header>
+
+      <section class="ficha" aria-labelledby="t-cuenta">
+        <h3 id="t-cuenta">Cuenta</h3>
+        @if (cuenta.value(); as c) {
+          <div class="cifras">
+            <div><strong>{{ pesos(c.saldo) }}</strong><small>Debe en total</small></div>
+            <div><strong [class.rojo]="c.saldoVencido > 0">{{ pesos(c.saldoVencido) }}</strong><small>Vencido</small></div>
+            <div><strong>{{ c.beca ? c.beca.porcentaje + ' %' : 'Sin beca' }}</strong><small>Beca {{ c.beca?.ciclo ?? '' }}</small></div>
+          </div>
+          <div class="desplazable">
+            <table class="tabla-escolar">
+              <thead><tr><th></th><th>Concepto</th><th>Vence</th><th class="num">Importe</th><th class="num">Pagado</th><th class="num">Saldo</th><th></th></tr></thead>
+              <tbody>
+                @for (g of c.cargos; track g.id) {
+                  <tr [class.vencido]="g.vencido" [class.cerrado]="g.estado !== 'PENDIENTE'">
+                    <td>@if (g.estado === 'PENDIENTE') {
+                      <input type="checkbox" [attr.aria-label]="'Pagar ' + g.descripcion" [checked]="elegidos().has(g.id)" (change)="elegir(g.id)" />
+                    }</td>
+                    <td>{{ g.descripcion }}
+                      @if (g.descuento > 0) { <small>Beca −{{ pesos(g.descuento) }}</small> }
+                      @if (g.recargo > 0) { <small>Recargo +{{ pesos(g.recargo) }}</small> }
+                      @if (g.estado === 'CANCELADO') { <small>Cancelado</small> }</td>
+                    <td class="fecha">{{ g.vence }}</td>
+                    <td class="num">{{ pesos(g.monto) }}</td>
+                    <td class="num">{{ pesos(g.pagado) }}</td>
+                    <td class="num"><strong>{{ pesos(g.saldo) }}</strong></td>
+                    <td class="num">@if (g.estado === 'PENDIENTE' && g.pagado === 0) {
+                      <button type="button" class="btn peligro" [disabled]="ocupado()" (click)="cancelarCargo(g)">Cancelar</button>
+                    }</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="7" class="ayuda">Sin cargos todavía.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (c.saldo > 0) {
+            <form class="formulario pago" (submit)="$event.preventDefault(); pagar(c)" novalidate>
+              <p class="ancho"><strong>Registrar pago</strong> ·
+                <small class="ayuda">{{ elegidos().size ? 'Se aplica a los cargos marcados.' : 'Se aplica a lo más antiguo primero.' }}</small></p>
+              <label>Monto
+                <input type="number" min="0.01" step="0.01" inputmode="decimal" [value]="monto() ?? ''" (input)="monto.set(numero($any($event.target).value))"
+                       [placeholder]="sugerido(c)" />
+              </label>
+              <label>Forma
+                <select [value]="forma()" (change)="forma.set($any($event.target).value)">
+                  @for (f of formas; track f.clave) { <option [value]="f.clave">{{ f.nombre }}</option> }
+                </select>
+              </label>
+              <label>Referencia <small>(opcional)</small>
+                <input maxlength="60" [value]="referencia()" (input)="referencia.set($any($event.target).value)" placeholder="Folio SPEI, últimos 4 de la tarjeta…" />
+              </label>
+              <label>Fecha <input type="date" [max]="hoy" [value]="fecha()" (input)="fecha.set($any($event.target).value)" /></label>
+              @if (forma() === 'EFECTIVO') { <p class="ayuda ancho">En efectivo la colegiatura no es deducible para los padres.</p> }
+              <div class="acciones"><button type="submit" class="btn primario" [disabled]="ocupado()">Cobrar {{ pesos(monto() ?? sugeridoNumero(c)) }}</button></div>
+            </form>
+          }
+          @if (recibo(); as r) {
+            <p class="exito" role="status">Pago registrado con folio <strong>{{ r.folio }}</strong> por {{ pesos(r.monto) }}.</p>
+          }
+
+          <details>
+            <summary>Cargo suelto (uniforme, libro, excursión…)</summary>
+            <form class="formulario" (submit)="$event.preventDefault(); cargar()">
+              <label>Concepto
+                <select [value]="conceptoSuelto() ?? ''" (change)="conceptoSuelto.set(+$any($event.target).value || null)">
+                  <option value="">Elige…</option>
+                  @for (k of conceptosActivos(); track k.id) { <option [value]="k.id">{{ k.nombre }} · {{ pesos(k.monto) }}</option> }
+                </select>
+              </label>
+              <label>Monto <small>(vacío = el del concepto)</small>
+                <input type="number" min="0.01" step="0.01" [value]="montoSuelto() ?? ''" (input)="montoSuelto.set(numero($any($event.target).value))" />
+              </label>
+              <label class="ancho">Descripción <small>(opcional)</small>
+                <input maxlength="120" [value]="descripcionSuelto()" (input)="descripcionSuelto.set($any($event.target).value)" placeholder="Uniforme deportivo talla 8" />
+              </label>
+              <div class="acciones"><button type="submit" class="btn" [disabled]="ocupado() || !conceptoSuelto()">Agregar cargo</button></div>
+            </form>
+          </details>
+
+          <details>
+            <summary>Beca del ciclo actual</summary>
+            <form class="formulario" (submit)="$event.preventDefault(); guardarBeca()">
+              <label>Porcentaje <small>(0 la quita)</small>
+                <input type="number" min="0" max="100" step="1" [value]="becaPorcentaje()" (input)="becaPorcentaje.set(+$any($event.target).value)" />
+              </label>
+              <label class="ancho">Motivo <small>(opcional)</small>
+                <input maxlength="120" [value]="becaMotivo()" (input)="becaMotivo.set($any($event.target).value)" placeholder="Hermanos, excelencia, convenio…" />
+              </label>
+              <p class="ayuda ancho">Se descuenta de las colegiaturas que se generen de aquí en adelante.</p>
+              <div class="acciones"><button type="submit" class="btn" [disabled]="ocupado()">Guardar beca</button></div>
+            </form>
+          </details>
+
+          @if (c.pagos.length) {
+            <h4>Pagos</h4>
+            <ul class="lista">
+              @for (p of c.pagos; track p.id) {
+                <li [class.apagado]="p.estado === 'CANCELADO'">
+                  <div><strong>Folio {{ p.folio }}</strong> · {{ pesos(p.monto) }} · {{ forma_(p.forma) }} · {{ p.fecha }}
+                    <small>{{ aplicadoA(p) }}@if (p.referencia) { · Ref. {{ p.referencia }} }@if (p.estado === 'CANCELADO') { · Cancelado: {{ p.motivoCancelacion }} }</small></div>
+                  @if (p.estado === 'APLICADO') {
+                    <button type="button" class="btn peligro" [disabled]="ocupado()" (click)="cancelarPago(p)">Cancelar</button>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        } @else {
+          <p class="ayuda">Cargando la cuenta…</p>
+        }
+      </section>
+
+      <section class="ficha" aria-labelledby="t-grupo">
+        <h3 id="t-grupo">Grupo</h3>
+        @if (al.estado === 'ACTIVO') {
+          <form class="formulario" (submit)="$event.preventDefault(); inscribir()">
+            <label>Grupo del ciclo actual
+              <select [value]="grupoElegido() ?? ''" (change)="grupoElegido.set(+$any($event.target).value || null)">
+                <option value="">Elige…</option>
+                @for (g of grupos.value() ?? []; track g.id) {
+                  @if (g.activo) { <option [value]="g.id">{{ g.etiqueta }} ({{ g.inscritos }}{{ g.cupo ? '/' + g.cupo : '' }})</option> }
+                }
+              </select>
+            </label>
+            <div class="acciones"><button type="submit" class="btn primario" [disabled]="ocupado() || !grupoElegido()">{{ grupoActual() ? 'Cambiar de grupo' : 'Inscribir' }}</button></div>
+          </form>
+        }
+        @if (al.inscripciones.length) {
+          <ul class="lista">
+            @for (i of al.inscripciones; track i.id) {
+              <li [class.apagado]="i.estado === 'BAJA'"><span>{{ i.ciclo }} · {{ i.grupo }}@if (i.estado === 'BAJA') { · baja }</span></li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="ficha" aria-labelledby="t-tutores">
+        <h3 id="t-tutores">Tutores</h3>
+        <ul class="lista">
+          @for (t of al.tutores; track t.id) {
+            <li>
+              <div><strong>{{ t.nombre }}</strong> · {{ parentesco(t.parentesco) }} @if (t.paga) { <span class="chip-escolar bien">Paga</span> }
+                <small>{{ telefono(t.telefono) }}@if (t.correo) { · {{ t.correo }} }</small></div>
+              <button type="button" class="btn" [disabled]="ocupado()" (click)="quitarTutor(t.id, t.nombre)">Quitar</button>
+            </li>
+          } @empty {
+            <li class="ayuda">Sin tutores. El primero que agregues será el que paga.</li>
+          }
+        </ul>
+        <form class="formulario" (submit)="$event.preventDefault(); agregarTutor()" novalidate>
+          <label>Nombre <input maxlength="80" [value]="tNombre()" (input)="tNombre.set($any($event.target).value)" /></label>
+          <label>Teléfono (WhatsApp) <input type="tel" inputmode="tel" maxlength="15" [value]="tTelefono()" (input)="tTelefono.set($any($event.target).value)" placeholder="951 123 4567" /></label>
+          <label>Correo <small>(opcional)</small> <input type="email" maxlength="120" [value]="tCorreo()" (input)="tCorreo.set($any($event.target).value)" /></label>
+          <label>Parentesco
+            <select [value]="tParentesco()" (change)="tParentesco.set($any($event.target).value)">
+              @for (p of parentescos; track p.clave) { <option [value]="p.clave">{{ p.nombre }}</option> }
+            </select>
+          </label>
+          <label class="en-linea ancho"><input type="checkbox" [checked]="tPaga()" (change)="tPaga.set($any($event.target).checked)" /> Es quien paga (recibe los cobros y, más adelante, las facturas)</label>
+          <div class="acciones"><button type="submit" class="btn" [disabled]="ocupado()">Agregar tutor</button></div>
+        </form>
+      </section>
+
+      <section class="ficha" aria-labelledby="t-datos">
+        <h3 id="t-datos">Datos del alumno</h3>
+        <form class="formulario" (submit)="$event.preventDefault(); guardarDatos(al)" novalidate>
+          <label>Nombre(s) <input #n maxlength="60" [value]="al.nombre" /></label>
+          <label>Apellido paterno <input #ap maxlength="40" [value]="al.apellidoPaterno" /></label>
+          <label>Apellido materno <input #am maxlength="40" [value]="al.apellidoMaterno ?? ''" /></label>
+          <label>CURP <input #cu maxlength="18" [value]="al.curp" (input)="cu.value = cu.value.toUpperCase()" /></label>
+          <div class="acciones">
+            @if (al.estado === 'ACTIVO') {
+              <button type="button" class="btn peligro" [disabled]="ocupado()" (click)="baja(al)">Dar de baja</button>
+            } @else {
+              <button type="button" class="btn" [disabled]="ocupado()" (click)="reactivar()">Reactivar</button>
+            }
+            <button type="submit" class="btn primario" [disabled]="ocupado()" (click)="datos = { nombre: n.value, apellidoPaterno: ap.value, apellidoMaterno: am.value, curp: cu.value }">Guardar datos</button>
+          </div>
+        </form>
+      </section>
+    } @else {
+      <p class="ayuda" role="status">Cargando…</p>
+    }
+  `,
+  styles: [ESTILOS_ESCOLAR, `
+    .migas { margin: 0 0 .5rem; }
+    .rojo { color: #b02a37; }
+    .pago { margin-top: .9rem; padding-top: .8rem; border-top: 1px dashed var(--linea); }
+    .pago p { margin: 0; }
+    details { margin-top: .8rem; }
+    details summary { cursor: pointer; font-weight: 600; }
+    details .formulario { margin-top: .6rem; }
+    h4 { margin: 1rem 0 .5rem; font-size: .95rem; }
+    .tabla-escolar small { display: block; color: var(--tinta-suave); }
+    code { font-size: .85rem; }
+  `],
+})
+export class AlumnoPage {
+  readonly slug = input.required<string>();
+  /** Id del alumno (de la ruta). */
+  readonly alumno = input.required<string>();
+
+  private readonly admin = inject(AdminApi);
+  private readonly api = inject(EscolarApi);
+  protected readonly mensaje = mensajeDeError;
+  protected readonly pesos = pesos;
+  protected readonly formas = FORMAS_PAGO;
+  protected readonly parentescos = PARENTESCOS;
+  protected readonly hoy = hoyEnMexico();
+
+  private readonly id = computed(() => Number(this.alumno()));
+  protected readonly negocio = rxResource({ params: () => this.slug(), stream: ({ params }) => this.admin.negocio(params) });
+  protected readonly detalle = rxResource({
+    params: () => ({ slug: this.slug(), id: this.id() }),
+    stream: ({ params }) => this.api.alumno(params.slug, params.id),
+  });
+  protected readonly cuenta = rxResource({
+    params: () => ({ slug: this.slug(), id: this.id() }),
+    stream: ({ params }) => this.api.estadoDeCuenta(params.slug, params.id),
+  });
+  protected readonly grupos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.grupos(params) });
+  protected readonly conceptos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.conceptos(params) });
+
+  protected readonly a = computed<AlumnoDetalle | undefined>(() => (this.detalle.hasValue() ? this.detalle.value() : undefined));
+  protected readonly grupoActual = computed(() => {
+    const ids = new Set((this.grupos.value() ?? []).map((g) => g.id));
+    return this.a()?.inscripciones.find((i) => i.estado === 'INSCRITO' && ids.has(i.grupoId))?.grupo ?? null;
+  });
+  protected readonly conceptosActivos = computed(() => (this.conceptos.value() ?? []).filter((k) => k.activo));
+
+  protected readonly elegidos = signal<ReadonlySet<number>>(new Set());
+  protected readonly monto = signal<number | null>(null);
+  protected readonly forma = signal<FormaPago>('EFECTIVO');
+  protected readonly referencia = signal('');
+  protected readonly fecha = signal(this.hoy);
+  protected readonly recibo = signal<PagoEscolar | null>(null);
+
+  protected readonly conceptoSuelto = signal<number | null>(null);
+  protected readonly montoSuelto = signal<number | null>(null);
+  protected readonly descripcionSuelto = signal('');
+
+  protected readonly becaPorcentaje = linkedSignal(() => (this.cuenta.hasValue() ? this.cuenta.value().beca?.porcentaje ?? 0 : 0));
+  protected readonly becaMotivo = linkedSignal(() => (this.cuenta.hasValue() ? this.cuenta.value().beca?.motivo ?? '' : ''));
+
+  protected readonly grupoElegido = signal<number | null>(null);
+
+  protected readonly tNombre = signal('');
+  protected readonly tTelefono = signal('');
+  protected readonly tCorreo = signal('');
+  protected readonly tParentesco = signal<Parentesco>('MADRE');
+  protected readonly tPaga = signal(false);
+
+  /** Lo que se escribió en «Datos del alumno» al pulsar Guardar. */
+  protected datos = { nombre: '', apellidoPaterno: '', apellidoMaterno: '', curp: '' };
+
+  protected readonly ocupado = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected numero(v: string): number | null {
+    const n = Number(v);
+    return v === '' || Number.isNaN(n) ? null : n;
+  }
+
+  protected forma_(f: FormaPago): string {
+    return FORMAS_PAGO.find((x) => x.clave === f)?.nombre ?? f;
+  }
+
+  protected readonly telefono = telefonoLegible;
+
+  protected parentesco(p: Parentesco): string {
+    return PARENTESCOS.find((x) => x.clave === p)?.nombre ?? p;
+  }
+
+  protected aplicadoA(p: PagoEscolar): string {
+    return p.aplicado.map((x) => `${x.descripcion} ${pesos(x.monto)}`).join(', ');
+  }
+
+  protected elegir(id: number): void {
+    const s = new Set(this.elegidos());
+    if (s.has(id)) s.delete(id); else s.add(id);
+    this.elegidos.set(s);
+    this.monto.set(null);
+  }
+
+  /** Lo que se cobra si no se escribe monto: lo marcado o, sin marcar, todo lo vencido (o todo). */
+  protected sugeridoNumero(c: EstadoDeCuenta): number {
+    if (this.elegidos().size) return saldoDe(c.cargos, this.elegidos());
+    return c.saldoVencido > 0 ? c.saldoVencido : c.saldo;
+  }
+
+  protected sugerido(c: EstadoDeCuenta): string {
+    return String(this.sugeridoNumero(c));
+  }
+
+  protected pagar(c: EstadoDeCuenta): void {
+    const monto = this.monto() ?? this.sugeridoNumero(c);
+    if (!(monto > 0)) {
+      this.error.set('Escribe el monto del pago.');
+      return;
+    }
+    this.recibo.set(null);
+    this.hacer(this.api.pagar(this.slug(), this.id(), {
+      monto, forma: this.forma(), referencia: this.referencia().trim() || null, fecha: this.fecha() || null,
+      cargos: [...this.elegidos()],
+    }), (p) => {
+      this.recibo.set(p);
+      this.elegidos.set(new Set());
+      this.monto.set(null);
+      this.referencia.set('');
+      this.cuenta.reload();
+    });
+  }
+
+  protected cancelarPago(p: PagoEscolar): void {
+    const motivo = prompt(`¿Por qué se cancela el pago con folio ${p.folio} (${pesos(p.monto)})? Lo pagado regresa a deberse.`);
+    if (!motivo?.trim()) return;
+    this.hacer(this.api.cancelarPago(this.slug(), p.id, motivo.trim()), () => this.cuenta.reload());
+  }
+
+  protected cancelarCargo(g: Cargo): void {
+    if (!confirm(`¿Cancelar el cargo «${g.descripcion}» por ${pesos(g.saldo)}?`)) return;
+    this.hacer(this.api.cancelarCargo(this.slug(), this.id(), g.id), (c) => this.cuenta.set(c));
+  }
+
+  protected cargar(): void {
+    const concepto = this.conceptoSuelto();
+    if (!concepto) return;
+    this.hacer(this.api.cargar(this.slug(), this.id(), concepto, this.montoSuelto(), this.descripcionSuelto().trim() || null), (c) => {
+      this.cuenta.set(c);
+      this.conceptoSuelto.set(null);
+      this.montoSuelto.set(null);
+      this.descripcionSuelto.set('');
+    });
+  }
+
+  protected guardarBeca(): void {
+    this.hacer(this.api.guardarBeca(this.slug(), this.id(), this.becaPorcentaje(), this.becaMotivo().trim() || null),
+      () => this.cuenta.reload());
+  }
+
+  protected inscribir(): void {
+    const g = this.grupoElegido();
+    if (!g) return;
+    this.hacer(this.api.inscribir(this.slug(), this.id(), g), (d) => {
+      this.detalle.set(d);
+      this.grupoElegido.set(null);
+      this.grupos.reload();
+    });
+  }
+
+  protected agregarTutor(): void {
+    if (!this.tNombre().trim() || !this.tTelefono().trim()) {
+      this.error.set('Escribe el nombre y el teléfono del tutor.');
+      return;
+    }
+    this.hacer(this.api.agregarTutor(this.slug(), this.id(), {
+      nombre: this.tNombre().trim(), telefono: this.tTelefono().trim(), correo: this.tCorreo().trim() || null,
+      parentesco: this.tParentesco(), paga: this.tPaga(),
+    }), (d) => {
+      this.detalle.set(d);
+      this.tNombre.set('');
+      this.tTelefono.set('');
+      this.tCorreo.set('');
+      this.tPaga.set(false);
+    });
+  }
+
+  protected quitarTutor(tutor: number, nombre: string): void {
+    if (!confirm(`¿Quitar a ${nombre} como tutor?`)) return;
+    this.hacer(this.api.quitarTutor(this.slug(), this.id(), tutor), (d) => this.detalle.set(d));
+  }
+
+  protected guardarDatos(al: AlumnoDetalle): void {
+    const d = this.datos;
+    this.hacer(this.api.editarAlumno(this.slug(), al.id, {
+      nombre: d.nombre.trim(), apellidoPaterno: d.apellidoPaterno.trim(), apellidoMaterno: d.apellidoMaterno.trim() || null,
+      curp: d.curp.trim(), fechaNacimiento: null,
+    }), (nuevo) => this.detalle.set(nuevo));
+  }
+
+  protected baja(al: AlumnoDetalle): void {
+    if (!confirm(`¿Dar de baja a ${al.nombre}? Deja su lugar en el grupo; su expediente y su cuenta se conservan.`)) return;
+    this.hacer(this.api.baja(this.slug(), al.id), (d) => {
+      this.detalle.set(d);
+      this.grupos.reload();
+    });
+  }
+
+  protected reactivar(): void {
+    this.hacer(this.api.reactivar(this.slug(), this.id()), (d) => this.detalle.set(d));
+  }
+
+  private hacer<T>(op: Observable<T>, despues: (r: T) => void): void {
+    this.error.set(null);
+    this.ocupado.set(true);
+    op.subscribe({
+      next: (r) => {
+        this.ocupado.set(false);
+        despues(r);
+      },
+      error: (e) => {
+        this.error.set(mensajeDeError(e));
+        this.ocupado.set(false);
+      },
+    });
+  }
+}

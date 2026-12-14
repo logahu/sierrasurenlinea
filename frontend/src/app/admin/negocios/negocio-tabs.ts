@@ -12,7 +12,8 @@ import { acentoLegible } from '../../color';
 /** Sección del negocio que está abierta. */
 export type SeccionNegocio =
   | 'resumen' | 'catalogo' | 'lista' | 'comida' | 'categorias' | 'fotos' | 'equipo'
-  | 'identidad' | 'contacto' | 'google' | 'datos' | 'cobros' | 'cobros-config' | 'lealtad' | 'taxis';
+  | 'identidad' | 'contacto' | 'google' | 'datos' | 'cobros' | 'cobros-config' | 'lealtad' | 'taxis'
+  | 'escolar' | 'escolar-alumnos' | 'escolar-cobranza';
 
 interface Enlace {
   texto: string;
@@ -66,6 +67,16 @@ export function seccionesDe(
       ? [{
           titulo: 'Sitio de taxis',
           enlaces: [{ texto: 'Unidades, choferes y chofer del día', ruta: ['taxis'], seccion: 'taxis' as const }],
+        }]
+      : []),
+    ...(n?.modulos?.includes('escolar')
+      ? [{
+          titulo: 'Escuela',
+          enlaces: [
+            { texto: 'Alumnos', ruta: ['escolar', 'alumnos'], seccion: 'escolar-alumnos' as const },
+            { texto: 'Cobranza', ruta: ['escolar', 'cobranza'], seccion: 'escolar-cobranza' as const },
+            { texto: 'Niveles, ciclos y grupos', ruta: ['escolar'], seccion: 'escolar' as const },
+          ],
         }]
       : []),
     {

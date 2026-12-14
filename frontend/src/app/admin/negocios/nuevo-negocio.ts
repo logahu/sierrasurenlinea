@@ -30,6 +30,7 @@ export const MODULOS: { clave: Modulo; nombre: string; ayuda: string }[] = [
   { clave: 'agenda', nombre: 'Agenda de citas', ayuda: 'Sus clientes apartan cita en horarios libres (estéticas, consultorios…).' },
   { clave: 'whatsapp', nombre: 'Recepcionista de WhatsApp', ayuda: 'Una IA contesta su WhatsApp Business y aparta citas.' },
   { clave: 'taxis', nombre: 'Sitio de taxis', ayuda: 'Viajes, choferes y unidades del sitio.' },
+  { clave: 'escolar', nombre: 'Control escolar', ayuda: 'Alumnos, grupos, colegiaturas y pagos de una escuela particular.' },
 ];
 
 const TIPOS: { clave: TipoNegocio; nombre: string }[] = [

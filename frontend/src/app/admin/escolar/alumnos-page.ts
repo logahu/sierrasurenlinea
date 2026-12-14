@@ -1,0 +1,185 @@
+import { Component, inject, input, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { AdminApi } from '../admin.api';
+import { mensajeDeError } from '../autorizacion';
+import { NegocioTabs } from '../negocios/negocio-tabs';
+import { EscolarApi } from './escolar.api';
+import { ESTILOS_ESCOLAR } from './escolar.estilos';
+import { PLANTILLA_CSV, ResultadoImportacion, resumenImportacion } from './escolar.model';
+
+/**
+ * Alumnos de la escuela: búsqueda por nombre o CURP, lista por grupo, alta de uno en uno e
+ * importación de muchos desde un CSV (con vista previa antes de guardar).
+ */
+@Component({
+  selector: 'app-alumnos-page',
+  imports: [NegocioTabs, RouterLink],
+  template: `
+    <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-alumnos" />
+
+    <header class="escolar-cabeza">
+      <h2 class="subtitulo">Alumnos</h2>
+    </header>
+
+    <section class="ficha" aria-labelledby="t-buscar">
+      <h3 id="t-buscar">Buscar</h3>
+      <form class="formulario" (submit)="$event.preventDefault(); buscar()">
+        <label class="busca">Nombre o CURP
+          <input type="search" [value]="texto()" (input)="texto.set($any($event.target).value)" placeholder="Ana Pérez" />
+        </label>
+        <label>Grupo
+          <select [value]="grupo() ?? ''" (change)="grupo.set(+$any($event.target).value || null); buscar()">
+            <option value="">Todos</option>
+            @for (g of grupos.value() ?? []; track g.id) { <option [value]="g.id">{{ g.etiqueta }} ({{ g.inscritos }})</option> }
+          </select>
+        </label>
+        <div class="acciones"><button type="submit" class="btn">Buscar</button></div>
+      </form>
+      @if (alumnos.error(); as e) { <p class="error" role="alert">{{ mensaje(e) }}</p> }
+      <div class="desplazable">
+        <table class="tabla-escolar">
+          <thead><tr><th>Alumno</th><th>CURP</th><th>Grupo</th></tr></thead>
+          <tbody>
+            @for (a of alumnos.value() ?? []; track a.id) {
+              <tr [class.cerrado]="a.estado !== 'ACTIVO'">
+                <td><a [routerLink]="[a.id]">{{ a.nombreCompleto }}</a>
+                  @if (a.estado !== 'ACTIVO') { <span class="chip-escolar">{{ a.estado === 'BAJA' ? 'Baja' : 'Egresado' }}</span> }</td>
+                <td><code>{{ a.curp }}</code></td>
+                <td>{{ a.grupo ?? 'Sin grupo' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="3" class="ayuda">{{ alumnos.isLoading() ? 'Cargando…' : 'No hay alumnos con ese filtro.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ficha" aria-labelledby="t-alta">
+      <h3 id="t-alta">Nuevo alumno</h3>
+      <form class="formulario" (submit)="$event.preventDefault(); crear()" novalidate>
+        <label>Nombre(s) <input maxlength="60" [value]="nombre()" (input)="nombre.set($any($event.target).value)" /></label>
+        <label>Apellido paterno <input maxlength="40" [value]="paterno()" (input)="paterno.set($any($event.target).value)" /></label>
+        <label>Apellido materno <input maxlength="40" [value]="materno()" (input)="materno.set($any($event.target).value)" /></label>
+        <label>CURP <input maxlength="18" autocapitalize="characters" [value]="curp()" (input)="curp.set($any($event.target).value.toUpperCase())" /></label>
+        @if (errorAlta(); as e) { <p class="error ancho" role="alert">{{ e }}</p> }
+        <div class="acciones">
+          <span class="ayuda">La fecha de nacimiento se toma de la CURP. Tutores y grupo se agregan en su expediente.</span>
+          <button type="submit" class="btn primario" [disabled]="ocupado()">Dar de alta</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="ficha" aria-labelledby="t-importar">
+      <h3 id="t-importar">Importar desde Excel</h3>
+      <p class="ayuda">En Excel: Archivo → Guardar como → CSV. Las columnas obligatorias son nombre, apellido_paterno y curp; nivel, grado y grupo
+        inscriben al alumno en el ciclo actual. <a [href]="plantilla" download="plantilla-alumnos.csv">Descargar plantilla</a></p>
+      <label>Archivo CSV
+        <input type="file" accept=".csv,text/csv" (change)="elegirArchivo($any($event.target).files?.[0])" />
+      </label>
+      @if (resultado(); as r) {
+        <p [class]="r.errores.length ? 'error' : r.aplicado ? 'exito' : 'aviso'" role="status">{{ resumen(r) }}</p>
+        @if (r.errores.length) {
+          <ul class="lista">
+            @for (e of r.errores; track e.renglon) { <li><span><strong>Renglón {{ e.renglon }}:</strong> {{ e.mensaje }}</span></li> }
+          </ul>
+        } @else if (!r.aplicado && r.nuevos > 0) {
+          <div class="acciones"><button type="button" class="btn primario" [disabled]="ocupado()" (click)="importar(true)">Guardar {{ r.nuevos }} alumnos</button></div>
+        }
+      }
+      @if (errorImportar(); as e) { <p class="error" role="alert">{{ e }}</p> }
+    </section>
+  `,
+  styles: [ESTILOS_ESCOLAR, `.busca { grid-column: span 2; } code { font-size: .85rem; }`],
+})
+export class AlumnosPage {
+  readonly slug = input.required<string>();
+
+  private readonly admin = inject(AdminApi);
+  private readonly api = inject(EscolarApi);
+  private readonly router = inject(Router);
+  protected readonly mensaje = mensajeDeError;
+  protected readonly resumen = resumenImportacion;
+  protected readonly plantilla = 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + PLANTILLA_CSV);
+
+  protected readonly negocio = rxResource({ params: () => this.slug(), stream: ({ params }) => this.admin.negocio(params) });
+  protected readonly grupos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.grupos(params) });
+
+  protected readonly texto = signal('');
+  protected readonly grupo = signal<number | null>(null);
+  /** El filtro con el que se buscó (cambia al buscar, no al teclear). */
+  private readonly filtro = signal<{ q: string; grupo: number | null }>({ q: '', grupo: null });
+  protected readonly alumnos = rxResource({
+    params: () => ({ slug: this.slug(), ...this.filtro() }),
+    stream: ({ params }) => this.api.alumnos(params.slug, params),
+  });
+
+  protected readonly nombre = signal('');
+  protected readonly paterno = signal('');
+  protected readonly materno = signal('');
+  protected readonly curp = signal('');
+  protected readonly errorAlta = signal<string | null>(null);
+
+  private csv = '';
+  protected readonly resultado = signal<ResultadoImportacion | null>(null);
+  protected readonly errorImportar = signal<string | null>(null);
+  protected readonly ocupado = signal(false);
+
+  protected buscar(): void {
+    this.filtro.set({ q: this.texto(), grupo: this.grupo() });
+  }
+
+  protected crear(): void {
+    if (!this.nombre().trim() || !this.paterno().trim() || this.curp().trim().length !== 18) {
+      this.errorAlta.set('Escribe nombre, apellido paterno y la CURP completa (18 caracteres).');
+      return;
+    }
+    this.errorAlta.set(null);
+    this.ocupado.set(true);
+    this.api.crearAlumno(this.slug(), {
+      nombre: this.nombre().trim(), apellidoPaterno: this.paterno().trim(), apellidoMaterno: this.materno().trim() || null,
+      curp: this.curp().trim(), fechaNacimiento: null,
+    }).subscribe({
+      next: (a) => {
+        this.ocupado.set(false);
+        this.router.navigate(['/admin/negocios', this.slug(), 'escolar', 'alumnos', a.id]);
+      },
+      error: (e) => {
+        this.errorAlta.set(mensajeDeError(e));
+        this.ocupado.set(false);
+      },
+    });
+  }
+
+  protected async elegirArchivo(archivo: File | undefined): Promise<void> {
+    this.resultado.set(null);
+    this.errorImportar.set(null);
+    if (!archivo) return;
+    if (archivo.size > 2_000_000) {
+      this.errorImportar.set('El archivo es muy grande: sube a lo más 2,000 alumnos por archivo.');
+      return;
+    }
+    this.csv = await archivo.text();
+    this.importar(false);
+  }
+
+  /** Sin confirmar = vista previa. */
+  protected importar(confirmar: boolean): void {
+    this.ocupado.set(true);
+    this.api.importar(this.slug(), this.csv, confirmar).subscribe({
+      next: (r) => {
+        this.resultado.set(r);
+        this.ocupado.set(false);
+        if (r.aplicado) {
+          this.grupos.reload();
+          this.alumnos.reload();
+        }
+      },
+      error: (e) => {
+        this.errorImportar.set(mensajeDeError(e));
+        this.ocupado.set(false);
+      },
+    });
+  }
+}

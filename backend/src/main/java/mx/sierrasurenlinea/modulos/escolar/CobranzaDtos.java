@@ -93,8 +93,9 @@ public final class CobranzaDtos {
     public record CancelacionPago(@NotBlank(message = "Escribe por qué se cancela el pago.") @Size(max = 200) String motivo) {
     }
 
+    /** beca = la del ciclo actual, o null. */
     public record EstadoDeCuenta(Long alumnoId, String alumno, BigDecimal saldo, BigDecimal saldoVencido,
-                                 List<CargoDto> cargos, List<PagoDto> pagos) {
+                                 BecaDto beca, List<CargoDto> cargos, List<PagoDto> pagos) {
     }
 
     public record Adeudo(Long alumnoId, String alumno, String grupo, int cargosVencidos, BigDecimal saldoVencido,

@@ -114,6 +114,26 @@ export const ADMIN_ROUTES: Routes = [
                 loadComponent: () => import('./cobros/cobros-config-page').then((m) => m.CobrosConfigPage),
               },
               {
+                path: 'negocios/:slug/escolar',
+                title: 'Escuela · Panel',
+                loadComponent: () => import('./escolar/escuela-page').then((m) => m.EscuelaPage),
+              },
+              {
+                path: 'negocios/:slug/escolar/alumnos',
+                title: 'Alumnos · Panel',
+                loadComponent: () => import('./escolar/alumnos-page').then((m) => m.AlumnosPage),
+              },
+              {
+                path: 'negocios/:slug/escolar/alumnos/:alumno',
+                title: 'Alumno · Panel',
+                loadComponent: () => import('./escolar/alumno-page').then((m) => m.AlumnoPage),
+              },
+              {
+                path: 'negocios/:slug/escolar/cobranza',
+                title: 'Cobranza escolar · Panel',
+                loadComponent: () => import('./escolar/cobranza-page').then((m) => m.CobranzaPage),
+              },
+              {
                 path: 'negocios/:slug/lealtad',
                 title: 'Programa de lealtad · Panel',
                 loadComponent: () => import('./lealtad/lealtad-page').then((m) => m.LealtadPage),

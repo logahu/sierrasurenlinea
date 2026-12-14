@@ -276,7 +276,7 @@ export interface NegocioAdmin {
 }
 
 /** Módulos que se pueden prender por negocio (mismos nombres que en el backend). */
-export type Modulo = 'agenda' | 'whatsapp' | 'taxis';
+export type Modulo = 'agenda' | 'whatsapp' | 'taxis' | 'escolar';
 
 /** Alta de un negocio desde «Mis negocios» (solo el administrador). Nace «en pruebas». */
 export interface AltaNegocio {

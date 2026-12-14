@@ -396,8 +396,10 @@ public class Cobranza {
                 .map(Cobranza::pagoDto).toList();
         BigDecimal saldo = cargos.stream().map(CargoDto::saldo).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal vencido = cargos.stream().filter(CargoDto::vencido).map(CargoDto::saldo).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BecaDto beca = CicloEscolar.actualDe(n).flatMap(c -> Beca.de(a, c))
+                .map(b -> new BecaDto(a.id, b.ciclo.id, b.ciclo.nombre, b.porcentaje, b.motivo)).orElse(null);
         return new EstadoDeCuenta(a.id, a.nombreCompleto(), ReglasDeCobranza.pesos(saldo), ReglasDeCobranza.pesos(vencido),
-                cargos, pagos);
+                beca, cargos, pagos);
     }
 
     /** Alumnos con algo vencido, del que más debe al que menos, con el tutor que paga para cobrarle. */
