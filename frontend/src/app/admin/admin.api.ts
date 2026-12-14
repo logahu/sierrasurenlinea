@@ -6,7 +6,7 @@ import { Platillo, Restaurante, TipoEncargo } from '../catalogo/catalogo.model';
 import {
   AnuncioAdmin, AnuncioEdicion, AgendaPanel, BloqueoAgenda, CitaAgenda, NuevoBloqueo, ResultadoBloqueo, CategoriaAdmin, CategoriaEdicion, ClienteAdmin, ColoniaAdmin, ConfiguracionAgenda, CuentaDePrueba, DatosColonia,
   ConfiguracionCobros, EdicionCobros, NuevoCobro, PagoAdmin,
-  AltaNegocio, EquipoNegocio, FotosNegocio, Modulo, PaginaClientes, PaginaHistorial, Tablero, NegocioAdmin, NegocioEdicion, ProductoAdmin, ProductoEdicion, Usuario,
+  AltaNegocio, EquipoNegocio, FotosNegocio, Modulo, PaginaClientes, PaginaHistorial, Tablero, NegocioAdmin, NegocioEdicion, ProductoAdmin, ProductoEdicion, Usuario, RetoqueServicio
 } from './admin.model';
 
 /** Endpoints del panel (/api/admin/...). El token lo agrega autorizacionInterceptor. */
@@ -152,6 +152,16 @@ export class AdminApi {
 
   guardarConfiguracionAgenda(slug: string, c: ConfiguracionAgenda): Observable<ConfiguracionAgenda> {
     return this.http.put<ConfiguracionAgenda>(`${this.base}/agenda/negocios/${slug}/configuracion`, c);
+  }
+
+  /** Servicios con sus días de aviso de retoque. */
+  retoques(slug: string): Observable<RetoqueServicio[]> {
+    return this.http.get<RetoqueServicio[]>(`${this.base}/agenda/negocios/${slug}/retoques`);
+  }
+
+  /** Fija (o quita, con null) cada cuántos días se invita a volver por ese servicio. */
+  cambiarRetoque(slug: string, productoId: number, dias: number | null): Observable<RetoqueServicio> {
+    return this.http.put<RetoqueServicio>(`${this.base}/agenda/negocios/${slug}/retoques/${productoId}`, { dias });
   }
 
   /** Días y horas sin servicio, de hoy en adelante. */

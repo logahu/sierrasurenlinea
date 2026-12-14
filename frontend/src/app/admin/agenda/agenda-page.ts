@@ -176,6 +176,25 @@ interface Columna {
   franjas: FranjaSinServicio[];
 }
 
+/** Lo que contestó el cliente a su recordatorio, para marcar la cita. */
+export interface RespuestaCliente {
+  icono: string;
+  corto: string;
+  texto: string;
+}
+
+export function respuestaCliente(c: Pick<CitaAgenda, 'respuestaCliente' | 'estado'>): RespuestaCliente | null {
+  if (c.estado === 'CANCELADO' || c.estado === 'ENTREGADO') return null;
+  switch (c.respuestaCliente) {
+    case 'CONFIRMADA':
+      return { icono: '👍', corto: 'Confirmó', texto: 'El cliente confirmó que viene (recordatorio de WhatsApp).' };
+    case 'CAMBIO':
+      return { icono: '🔁', corto: 'Cambió', texto: 'El cliente cambió el horario desde su recordatorio; quedó confirmada.' };
+    default:
+      return null;
+  }
+}
+
 /**
  * Agenda de citas. Vista Día: un tablero con una columna por persona (en el celular, una a la
  * vez). Vista Semana: la lista por día. El encargado ve las de todos; el empleado, solo las suyas.
@@ -289,6 +308,7 @@ interface Columna {
                   <span class="servicios">{{ c.servicios.join(' · ') }}</span>
                   <span class="horario">{{ hora(c.inicio) }} – {{ hora(c.fin) }}</span>
                   @if (c.estado === 'NUEVO') { <span class="marca">Nueva</span> }
+                  @if (respuesta(c); as r) { <span class="marca respuesta" [title]="r.texto">{{ r.icono }}</span> }
                   @if (c.estado === 'ENTREGADO') { <span class="marca hecha" aria-label="Realizada">✓</span> }
                   @if (c.prueba) { <span class="marca prueba">🧪</span> }
                 </button>
@@ -324,7 +344,7 @@ interface Columna {
                     <span>{{ c.servicios.join(' · ') }}</span>
                     @if (!a.soloMias && c.empleadoNombre) { <span class="con">con {{ c.empleadoNombre }}</span> }
                   </span>
-                  <span class="estado">@if (c.sinServicio) { <b class="reprogramar">⚠ Reprogramar</b> } {{ estado(c.estado) }}</span>
+                  <span class="estado">@if (c.sinServicio) { <b class="reprogramar">⚠ Reprogramar</b> }@if (respuesta(c); as r) { <b class="respuesta">{{ r.icono }} {{ r.corto }}</b> } {{ estado(c.estado) }}</span>
                 </button>
               </li>
             }
@@ -349,6 +369,7 @@ interface Columna {
             @if (!sesion.esEmpleado()) { Avísale al cliente y cámbiala de día u hora. } @else { El encargado le avisará al cliente. }</p>
         }
         <p class="estado-ficha" [class]="'estado-ficha e-' + c.estado">● {{ estado(c.estado) }} · Pedido {{ c.folio }}</p>
+        @if (respuesta(c); as r) { <p class="respuesta-ficha">{{ r.icono }} {{ r.texto }}</p> }
         <div class="botones">
           <a class="btn wa" [href]="c.sinServicio && !sesion.esEmpleado() ? avisoWhatsapp(c) : 'https://wa.me/52' + c.clienteTelefono" target="_blank" rel="noopener">{{ c.sinServicio && !sesion.esEmpleado() ? 'Avisar por WhatsApp' : 'WhatsApp' }}</a>
           <a class="btn secundario" [href]="'tel:' + c.clienteTelefono" [attr.aria-label]="'Llamar al ' + tel(c.clienteTelefono)">Llamar</a>
@@ -557,6 +578,10 @@ export class AgendaPage {
 
   protected cuantas(a: AgendaPanel, id: number): number {
     return a.citas.filter((c) => c.empleadoId === id).length;
+  }
+
+  protected respuesta(c: CitaAgenda): RespuestaCliente | null {
+    return respuestaCliente(c);
   }
 
   protected estado(e: EstadoPedido): string {

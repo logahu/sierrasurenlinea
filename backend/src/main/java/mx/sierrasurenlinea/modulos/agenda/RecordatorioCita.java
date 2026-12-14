@@ -23,6 +23,8 @@ public class RecordatorioCita extends PanacheEntityBase {
     public static final String CONFIRMADA = "CONFIRMADA";
     public static final String CAMBIO = "CAMBIO";
     public static final String CANCELADA = "CANCELADA";
+    public static final String APARTAR = "APARTAR";
+    public static final String NO = "NO";
 
     private static final SecureRandom AZAR = new SecureRandom();
 
@@ -45,6 +47,14 @@ public class RecordatorioCita extends PanacheEntityBase {
     public String respuesta;
 
     public Instant respondido;
+
+    /** Cuándo se mandó el aviso de retoque de esta cita (ya realizada); null = aún no. */
+    @Column(name = "retoque_enviado")
+    public Instant retoqueEnviado;
+
+    /** Lo que contestó al aviso de retoque: APARTAR o NO; null si nada. */
+    @Column(name = "retoque_respuesta", length = 12)
+    public String retoqueRespuesta;
 
     /** El de la cita; si no existe lo crea (con su token) sin enviar nada. */
     public static RecordatorioCita de(Long pedidoId) {

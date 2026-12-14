@@ -3,7 +3,10 @@ package mx.sierrasurenlinea.modulos.agenda;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.core.Response.Status;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
 import mx.sierrasurenlinea.modulos.agenda.AgendaDtos.AgendaDto;
+import mx.sierrasurenlinea.modulos.agenda.AgendaDtos.CambioRetoque;
+import mx.sierrasurenlinea.modulos.agenda.AgendaDtos.RetoqueDto;
 import mx.sierrasurenlinea.modulos.agenda.AgendaDtos.BloqueoDto;
 import mx.sierrasurenlinea.modulos.agenda.AgendaDtos.CambioHorario;
 import mx.sierrasurenlinea.modulos.agenda.AgendaDtos.CitaDto;
@@ -176,6 +179,43 @@ public class PanelAgenda {
                 antes + " → " + n.tieneModulo(Modulo.AGENDA) + " · " + cfg.minutosCita + " min · " + cfg.horarioCitas
                         + (cfg.recordatorios ? " · con recordatorios" : ""));
         return configuracion(n);
+    }
+
+    // ------------------------------------------------------------------ Aviso de retoque
+
+    /** Los servicios del negocio con sus días de retoque. */
+    public List<RetoqueDto> retoques(Negocio n) {
+        Map<Long, Integer> dias = RetoqueDeServicio.<RetoqueDeServicio>listAll().stream()
+                .collect(Collectors.toMap(r -> r.productoId, r -> r.dias));
+        return Producto.<Producto>list(
+                        "categoria.negocio = ?1 order by categoria.orden, nombre", n).stream()
+                .map(p -> new RetoqueDto(p.id, p.nombre, p.categoria.nombre, dias.get(p.id))).toList();
+    }
+
+    /** Fija (o quita, con null) cada cuántos días se invita a volver por ese servicio. */
+    public RetoqueDto cambiarRetoque(Negocio n, Long productoId, CambioRetoque c, Usuario quien) {
+        var p = Producto.<Producto>findByIdOptional(productoId)
+                .filter(x -> x.categoria.negocio.id.equals(n.id))
+                .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe ese servicio."));
+        RetoqueDeServicio r = RetoqueDeServicio.findById(p.id);
+        String antes = r == null ? "sin aviso" : r.dias + " días";
+        if (c.dias() == null) {
+            if (r != null) {
+                r.delete();
+            }
+        } else {
+            if (r == null) {
+                r = new RetoqueDeServicio();
+                r.productoId = p.id;
+                r.dias = c.dias();
+                r.persist();
+            } else {
+                r.dias = c.dias();
+            }
+        }
+        Bitacora.anotar(quien, n, Bitacora.NEGOCIO, n.id, "Cambió el aviso de retoque de " + p.nombre,
+                antes + " → " + (c.dias() == null ? "sin aviso" : c.dias() + " días"));
+        return new RetoqueDto(p.id, p.nombre, p.categoria.nombre, c.dias());
     }
 
     // ------------------------------------------------------------------ Consultas

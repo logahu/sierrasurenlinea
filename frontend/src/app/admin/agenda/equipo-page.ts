@@ -10,6 +10,7 @@ import { MINIMO_CONTRASENA as MINIMO } from '../../cuenta/cuenta.model';
 import { telefonoLegible } from '../usuarios/usuarios-filtros';
 import { VerContrasena } from '../../compartido/ver-contrasena';
 import { DiasSinServicio } from './dias-sin-servicio';
+import { RetoquesServicio } from './retoques-servicio';
 
 export const DIAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
@@ -37,7 +38,7 @@ export function horarioDesde(dias: DiaHorario[]): ConfiguracionAgenda['horario']
 /** «Mi equipo» del negocio: empleados que da de alta el encargado y, en negocios de citas, el horario de la agenda. */
 @Component({
   selector: 'app-equipo-page',
-  imports: [NegocioTabs, VerContrasena, DiasSinServicio],
+  imports: [NegocioTabs, VerContrasena, DiasSinServicio, RetoquesServicio],
   template: `
     <app-negocio-tabs [slug]="slug()" [negocio]="negocio()" seccion="equipo" />
 
@@ -115,8 +116,9 @@ export function horarioDesde(dias: DiaHorario[]): ConfiguracionAgenda['horario']
       <section class="ficha">
         <h2>Agenda de citas</h2>
         <p class="ayuda">
-          Con la agenda activa, el cliente elige con quién y ve solo los horarios libres; cada servicio ocupa
-          {{ minutos() }} minutos y varios servicios van seguidos con la misma persona.
+          Con la agenda activa, el cliente elige con quién y ve solo los horarios libres. La agenda va en bloques
+          de {{ minutos() }} minutos; en el catálogo, cada servicio dice cuántos bloques ocupa (hasta 6 horas) y
+          varios servicios van seguidos con la misma persona.
         </p>
         @if (config.value()) {
           @if (sesion.esDueno()) {
@@ -126,10 +128,15 @@ export function horarioDesde(dias: DiaHorario[]): ConfiguracionAgenda['horario']
               {{ activa() ? 'La agenda está activa.' : 'La agenda está apagada. Pide al administrador del sitio que la active.' }}
             </p>
           }
-          <label class="minutos">Cada servicio dura
+          <label class="minutos">Cada bloque dura
             <select (change)="minutos.set(+$any($event.target).value)">
-              @for (m of [30, 45, 60, 90, 120]; track m) { <option [value]="m" [selected]="m === minutos()">{{ m }} minutos</option> }
+              @for (m of [15, 20, 30, 45, 60, 90, 120]; track m) { <option [value]="m" [selected]="m === minutos()">{{ m }} minutos</option> }
             </select>
+          </label>
+          <label class="en-linea recordatorios">
+            <input type="checkbox" [checked]="recordatorios()" (change)="recordatorios.set($any($event.target).checked)" />
+            <span>Recordatorio por WhatsApp un día antes, con botones Confirmar, Cambiar horario y Cancelar
+              <small>Necesita el WhatsApp del negocio conectado y la plantilla aprobada por Meta, que cobra cada mensaje (unos $0.16).</small></span>
           </label>
           <div class="horario">
             @for (d of dias(); track d.dia) {
@@ -156,6 +163,8 @@ export function horarioDesde(dias: DiaHorario[]): ConfiguracionAgenda['horario']
       </section>
 
       <app-dias-sin-servicio [slug]="slug()" [negocioNombre]="negocio()?.nombre ?? ''" [personas]="personas()" />
+
+      <app-retoques-servicio [slug]="slug()" />
     }
   `,
   styles: `
@@ -183,6 +192,8 @@ export function horarioDesde(dias: DiaHorario[]): ConfiguracionAgenda['horario']
     .agregar form { display: grid; gap: .6rem; max-width: 28rem; margin-top: .5rem; }
     .minutos { display: flex; gap: .5rem; align-items: center; margin: .6rem 0; font-weight: 600; }
     .minutos select { width: auto; }
+    .recordatorios { align-items: flex-start; margin: .2rem 0 .6rem; }
+    .recordatorios small { display: block; color: var(--tinta-suave); font-size: .8rem; font-weight: 400; }
     .horario { display: grid; gap: .35rem; margin: .5rem 0 1rem; }
     .dia { display: grid; grid-template-columns: 8.5rem auto auto auto; gap: .5rem; align-items: center; }
     .dia input[type='time'] { width: auto; }
@@ -218,6 +229,7 @@ export class EquipoPage {
   });
   protected readonly activa = signal(false);
   protected readonly minutos = signal(60);
+  protected readonly recordatorios = signal(false);
   protected readonly dias = signal<DiaHorario[]>([]);
   private readonly cargarConfig = effect(() => {
     const c = this.config.hasValue() ? this.config.value() : undefined;
@@ -225,6 +237,7 @@ export class EquipoPage {
     untracked(() => {
       this.activa.set(c.activa);
       this.minutos.set(c.minutosCita);
+      this.recordatorios.set(c.recordatorios ?? false);
       this.dias.set(diasDesde(c));
     });
   });
@@ -281,7 +294,9 @@ export class EquipoPage {
   }
 
   protected guardarAgenda(): void {
-    const datos: ConfiguracionAgenda = { activa: this.activa(), minutosCita: this.minutos(), horario: horarioDesde(this.dias()) };
+    const datos: ConfiguracionAgenda = {
+      activa: this.activa(), minutosCita: this.minutos(), horario: horarioDesde(this.dias()), recordatorios: this.recordatorios(),
+    };
     this.ejecutar(-1, this.api.guardarConfiguracionAgenda(this.slug(), datos), (c) =>
       c.activa ? 'Horario guardado. Los clientes ya ven los horarios libres.' : 'Horario guardado (la agenda está apagada).',
     );

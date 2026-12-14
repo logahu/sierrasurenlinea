@@ -118,7 +118,10 @@
   background: color-mix(in srgb, var(--superficie) 75%, transparent); color: #9a5b00;
   &.hecha { color: var(--tinta-suave); }
   &.prueba { right: auto; left: auto; top: auto; bottom: .3rem; right: .35rem; background: none; }
+  &.respuesta { top: auto; bottom: .3rem; right: 1.7rem; background: none; font-size: .8rem; }
 }
+.estado b.respuesta { color: #2f7d4f; margin-right: .3rem; }
+.respuesta-ficha { margin: .3rem 0 0; font-weight: 600; color: #2f7d4f; }
 
 .ahora {
   position: absolute; left: 3.4rem; right: 0; height: 2px; background: #e03131; pointer-events: none; z-index: 2;
