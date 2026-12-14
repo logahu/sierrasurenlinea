@@ -63,6 +63,8 @@ export interface CitaAgenda {
   categoria?: string | null;
   /** Cae en un horario sin servicio: avisar al cliente y reprogramar. */
   sinServicio?: boolean;
+  /** Lo que contestó el cliente al recordatorio de WhatsApp o en /cita/:token. */
+  respuestaCliente?: 'CONFIRMADA' | 'CAMBIO' | 'CANCELADA' | null;
 }
 
 /** Días u horas sin servicio. Sin empleado = todo el negocio. */
@@ -115,6 +117,16 @@ export interface ConfiguracionAgenda {
   activa: boolean;
   minutosCita: number;
   horario: Record<string, [string, string] | null>;
+  /** Recordatorio por WhatsApp un día antes de cada cita. */
+  recordatorios?: boolean;
+}
+
+/** Un servicio y cada cuántos días se invita al cliente a volver (null = sin aviso). */
+export interface RetoqueServicio {
+  productoId: number;
+  servicio: string;
+  categoria: string;
+  dias: number | null;
 }
 
 /** Tablero de visitas y pedidos. */

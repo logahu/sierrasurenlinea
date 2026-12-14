@@ -2,6 +2,7 @@ import { CitaAgenda } from '../admin.model';
 import {
   citasPorDia, colorDeCategoria, diaDeLaSemana, hora, huecosLibres, iniciales, minutos, nombreDelDia, rangoDelDia,
   siguientePasoCita, sumarDias,
+  respuestaCliente,
 } from './agenda-page';
 import { diasDesde, horarioDesde } from './equipo-page';
 
@@ -58,5 +59,12 @@ describe('agenda del panel', () => {
     expect(siguientePasoCita('NUEVO')?.estado).toBe('ACEPTADO');
     expect(siguientePasoCita('EN_CAMINO')?.texto).toBe('Marcar realizada');
     expect(siguientePasoCita('ENTREGADO')).toBeNull();
+  });
+
+  it('marca la cita que el cliente confirmó o cambió desde su recordatorio', () => {
+    expect(respuestaCliente({ estado: 'NUEVO', respuestaCliente: 'CONFIRMADA' })?.corto).toBe('Confirmó');
+    expect(respuestaCliente({ estado: 'ACEPTADO', respuestaCliente: 'CAMBIO' })?.corto).toBe('Cambió');
+    expect(respuestaCliente({ estado: 'NUEVO', respuestaCliente: null })).toBeNull();
+    expect(respuestaCliente({ estado: 'ENTREGADO', respuestaCliente: 'CONFIRMADA' })).toBeNull();
   });
 });
