@@ -18,6 +18,8 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.modulos.agenda.AgendaDtos.AgendaDto;
+import mx.sierrasurenlinea.modulos.agenda.AgendaDtos.CambioRetoque;
+import mx.sierrasurenlinea.modulos.agenda.AgendaDtos.RetoqueDto;
 import mx.sierrasurenlinea.modulos.agenda.AgendaDtos.BloqueoDto;
 import mx.sierrasurenlinea.modulos.agenda.AgendaDtos.CambioHorario;
 import mx.sierrasurenlinea.modulos.agenda.AgendaDtos.CitaDto;
@@ -105,6 +107,22 @@ public class AdminAgendaResource {
     @Transactional
     public Configuracion guardar(@PathParam("slug") String slug, @Valid @NotNull EdicionConfiguracion c) {
         return agenda.guardarConfiguracion(sesion.negocioEditable(slug), c, sesion.usuario());
+    }
+
+    /** Los servicios con cada cuántos días se invita al cliente a volver (aviso de retoque por WhatsApp). */
+    @GET
+    @Path("/negocios/{slug}/retoques")
+    @Transactional
+    public List<RetoqueDto> retoques(@PathParam("slug") String slug) {
+        return agenda.retoques(sesion.negocioEditable(slug));
+    }
+
+    @PUT
+    @Path("/negocios/{slug}/retoques/{productoId}")
+    @Transactional
+    public RetoqueDto cambiarRetoque(@PathParam("slug") String slug, @PathParam("productoId") Long productoId,
+                                     @Valid @NotNull CambioRetoque c) {
+        return agenda.cambiarRetoque(sesion.negocioEditable(slug), productoId, c, sesion.usuario());
     }
 
     /** El administrador elige el negocio; el encargado y el empleado ven el suyo. */

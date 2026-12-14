@@ -334,3 +334,23 @@ Qué pasa con cada botón:
 La página `/cita/<token>` también sirve sola (sin WhatsApp): ver, confirmar, cambiar o cancelar.
 Variables: `sierrasur.agenda.plantilla-recordatorio` (nombre de la plantilla) y
 `sierrasur.whatsapp.idioma-plantillas` (por omisión `es_MX`).
+
+## Aviso de retoque por WhatsApp
+
+A los N días de una cita **realizada**, el servidor invita al cliente a volver (p. ej. retoque de
+pestañas a los 15 días) con la plantilla `aviso_retoque`, botones **Apartar mi cita**, **Ahora no** y
+**No recibir avisos**.
+Una vez por cita, de 10:00 a 19:00, y no si el cliente ya apartó otra cita en el negocio. Si el aviso
+tocaba hace más de 7 días ya no se manda (así no le llegan avisos viejos al prenderlo).
+
+1. **Plantilla en Meta**, categoría **Marketing** (invita a comprar; Meta la cobra a ~MX$0.73),
+   idioma `es_MX`, nombre `aviso_retoque`:
+   - Cuerpo: `Hola {{1}}, en {{2}} ya te toca tu {{3}}. ¿Te apartamos tu cita?`
+     (`{{1}}` primer nombre, `{{2}}` negocio, `{{3}}` servicio, p. ej. «Retoque de pestañas»).
+   - Tres botones de respuesta rápida, en este orden: `Apartar mi cita`, `Ahora no`, `No recibir avisos`.
+   Al ser una promoción, solo se manda a clientes con `acepta_promociones` (regla 6 del checklist
+   legal); «No recibir avisos» apaga ese permiso (es la baja que pide la regla).
+2. **Días por servicio:** `PUT /api/admin/agenda/negocios/{slug}/retoques/{productoId}` con
+   `{"dias": 15}` (7 a 365; `null` lo quita). `GET …/retoques` lista los servicios con sus días.
+   La pantalla del panel llega con el paso 8 del refactor.
+3. El negocio necesita su número de WhatsApp conectado. Variable: `sierrasur.agenda.plantilla-retoque`.
