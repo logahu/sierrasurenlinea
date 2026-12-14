@@ -1,7 +1,5 @@
 -- Control escolar (módulo "escolar"), base: configuración de la escuela, alumnos y tutores.
 -- Una escuela es un negocio con el módulo escolar prendido; todas las tablas llevan negocio_id.
--- Numerada en V60 para no chocar con las migraciones de otras ramas abiertas; se renumera al
--- integrar si hace falta (Flyway exige orden).
 
 -- Niveles que imparte la escuela, con su RVOE (lo pide el complemento IEDU de la factura) y su CCT.
 CREATE TABLE escolar_nivel (
