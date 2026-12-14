@@ -153,7 +153,7 @@ public class PanelAgenda {
 
     public Configuracion configuracion(Negocio n) {
         AgendaConfig cfg = AgendaConfig.de(n);
-        return new Configuracion(n.tieneModulo(Modulo.AGENDA), cfg.minutosCita, cfg.horario().comoMapa());
+        return new Configuracion(n.tieneModulo(Modulo.AGENDA), cfg.minutosCita, cfg.horario().comoMapa(), cfg.recordatorios);
     }
 
     public Configuracion guardarConfiguracion(Negocio n, EdicionConfiguracion c, Usuario quien) {
@@ -161,15 +161,20 @@ public class PanelAgenda {
         boolean activa = quien.esDueno() ? c.activa() : n.tieneModulo(Modulo.AGENDA);
         Map<Integer, HorarioCitas.Turno> dias = horario(c.horario(), activa);
         AgendaConfig cfg = AgendaConfig.de(n);
-        String antes = n.tieneModulo(Modulo.AGENDA) + " · " + cfg.minutosCita + " min · " + cfg.horarioCitas;
+        String antes = n.tieneModulo(Modulo.AGENDA) + " · " + cfg.minutosCita + " min · " + cfg.horarioCitas
+                + (cfg.recordatorios ? " · con recordatorios" : "");
         n.cambiarModulo(Modulo.AGENDA, activa);
         cfg.minutosCita = c.minutosCita();
         cfg.horarioCitas = HorarioCitas.json(dias);
+        if (c.recordatorios() != null) {
+            cfg.recordatorios = c.recordatorios();
+        }
         if (!cfg.isPersistent()) {
             cfg.persist();
         }
         Bitacora.anotar(quien, n, Bitacora.NEGOCIO, n.id, "Cambió la agenda de citas de " + n.nombre,
-                antes + " → " + n.tieneModulo(Modulo.AGENDA) + " · " + cfg.minutosCita + " min · " + cfg.horarioCitas);
+                antes + " → " + n.tieneModulo(Modulo.AGENDA) + " · " + cfg.minutosCita + " min · " + cfg.horarioCitas
+                        + (cfg.recordatorios ? " · con recordatorios" : ""));
         return configuracion(n);
     }
 
@@ -180,6 +185,10 @@ public class PanelAgenda {
                 : PedidoLinea.<PedidoLinea>find("select l from PedidoLinea l left join fetch l.producto pr"
                                 + " left join fetch pr.categoria where l.pedido in ?1 order by l.orden", pedidos).list().stream()
                         .collect(Collectors.groupingBy(l -> l.pedido.id));
+        Map<Long, String> respuestas = pedidos.isEmpty() ? Map.of()
+                : RecordatorioCita.<RecordatorioCita>list("pedidoId in ?1 and respuesta is not null",
+                                pedidos.stream().map(p -> p.id).toList()).stream()
+                        .collect(Collectors.toMap(r -> r.pedidoId, r -> r.respuesta));
         return pedidos.stream().map(p -> {
             List<PedidoLinea> ls = lineas.getOrDefault(p.id, List.of());
             String categoria = ls.stream().filter(l -> l.producto != null && l.producto.categoria != null)
@@ -188,7 +197,8 @@ public class PanelAgenda {
                     p.empleado == null ? null : p.empleado.id, p.empleado == null ? null : p.empleado.nombre,
                     p.clienteNombre, p.clienteTelefono, ls.stream().map(l -> l.nombre).toList(), p.notas, p.prueba,
                     categoria, p.empleado != null && bloqueos.stream()
-                            .anyMatch(b -> b.cubre(p.empleado.id, p.citaInicio, p.citaFin)));
+                            .anyMatch(b -> b.cubre(p.empleado.id, p.citaInicio, p.citaFin)),
+                    respuestas.get(p.id));
         }).toList();
     }
 

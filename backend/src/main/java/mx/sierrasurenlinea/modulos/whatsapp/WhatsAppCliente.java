@@ -85,6 +85,44 @@ public class WhatsAppCliente {
                 "to", para,
                 "type", "text",
                 "text", Map.of("preview_url", false, "body", texto));
+        return enviar(phoneNumberId, cuerpo);
+    }
+
+    /**
+     * Envía una plantilla aprobada por Meta (se puede fuera de la ventana de 24 h). Devuelve el wamid.
+     *
+     * @param parametros los {{1}}, {{2}}… del cuerpo, en orden
+     * @param botones    el payload de cada botón de respuesta rápida, en orden
+     */
+    public String enviarPlantilla(String phoneNumberId, String para, String plantilla, String idioma,
+                                  List<String> parametros, List<String> botones) {
+        if (simulado()) {
+            String wamid = "wamid.simulado-" + UUID.randomUUID();
+            String texto = "[" + plantilla + "] " + String.join(" | ", parametros)
+                    + (botones.isEmpty() ? "" : " · botones: " + String.join(", ", botones));
+            simulados.add(new Enviado(phoneNumberId, para, texto, wamid));
+            LOG.infof("[WhatsApp simulado] %s → %s: %s", phoneNumberId, para, texto);
+            return wamid;
+        }
+        List<Map<String, Object>> componentes = new java.util.ArrayList<>();
+        if (!parametros.isEmpty()) {
+            componentes.add(Map.of("type", "body", "parameters",
+                    parametros.stream().map(t -> Map.of("type", "text", "text", t)).toList()));
+        }
+        for (int i = 0; i < botones.size(); i++) {
+            componentes.add(Map.of("type", "button", "sub_type", "quick_reply", "index", String.valueOf(i),
+                    "parameters", List.of(Map.of("type", "payload", "payload", botones.get(i)))));
+        }
+        Map<String, Object> cuerpo = Map.of(
+                "messaging_product", "whatsapp",
+                "recipient_type", "individual",
+                "to", para,
+                "type", "template",
+                "template", Map.of("name", plantilla, "language", Map.of("code", idioma), "components", componentes));
+        return enviar(phoneNumberId, cuerpo);
+    }
+
+    private String enviar(String phoneNumberId, Map<String, Object> cuerpo) {
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(graphUrl + "/" + version + "/" + phoneNumberId + "/messages"))
                     .timeout(Duration.ofSeconds(20))

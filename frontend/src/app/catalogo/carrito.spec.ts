@@ -79,14 +79,15 @@ describe('carrito', () => {
     expect(conPunto).toContain('*Ubicación:* https://maps.google.com/?q=16.330000,-96.600000');
   });
 
-  it('la cita ocupa la suma de los bloques de sus servicios (máximo 8)', () => {
+  it('la cita ocupa la suma de los bloques de sus servicios (máximo 24)', () => {
     const c = TestBed.inject(CarritoService);
     c.agregar('dentista', { ...ramo, bloquesCita: 1 }, 1, 'CITA');
     c.agregar('dentista', { ...girasol, bloquesCita: 2 }, 1, 'CITA');
     expect(bloquesDeCita(c.lineas('dentista'))).toBe(3);
     // Carritos guardados antes del cambio no traen bloques: cuentan como 1.
     expect(bloquesDeCita([{}, {}])).toBe(2);
-    expect(bloquesDeCita([{ bloquesCita: 6 }, { bloquesCita: 5 }])).toBe(8);
+    expect(bloquesDeCita([{ bloquesCita: 6 }, { bloquesCita: 5 }])).toBe(11);
+    expect(bloquesDeCita([{ bloquesCita: 20 }, { bloquesCita: 10 }])).toBe(24);
     expect(bloquesDeCita([])).toBe(1);
   });
 });

@@ -38,7 +38,7 @@ public class AgendaResource {
     }
 
     /**
-     * @param servicios cuántos servicios lleva la cita (cada uno ocupa un bloque)
+     * @param servicios cuántos bloques ocupa la cita (la suma de los de cada servicio; hasta 6 h)
      * @param empleado  solo esa persona; vacío = cualquiera
      */
     @GET
@@ -57,10 +57,10 @@ public class AgendaResource {
         } catch (DateTimeParseException e) {
             throw Errores.de(Status.BAD_REQUEST, "Fecha no válida.");
         }
-        int bloques = Math.max(1, Math.min(servicios, 8));
+        AgendaConfig cfg = AgendaConfig.de(n);
+        int bloques = Math.max(1, Math.min(servicios, Agenda.maxBloques(cfg.minutosCita)));
         List<Profesional> profesionales = Usuario.profesionalesDe(n).stream()
                 .map(u -> new Profesional(u.id, u.nombre, u.especialidades, u.avatar)).toList();
-        AgendaConfig cfg = AgendaConfig.de(n);
         return new Disponibilidad(cfg.minutosCita, cfg.minutosCita * bloques, profesionales,
                 cfg.horario().comoMapa(), Agenda.disponibilidad(n, inicio, dias, bloques, empleado));
     }

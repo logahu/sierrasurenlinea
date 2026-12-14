@@ -44,6 +44,12 @@ export const routes: Routes = [
     title: 'Pago · Sierra Sur en Línea',
     loadComponent: () => import('./pago/pago-page').then((m) => m.PagoPage),
   },
+  // Enlace del recordatorio de una cita: confirmar, cambiar horario o cancelar; va antes de /:negocio.
+  {
+    path: 'cita/:token',
+    title: 'Mi cita · Sierra Sur en Línea',
+    loadComponent: () => import('./cita/cita-page').then((m) => m.CitaPage),
+  },
   // La página de cada giro ahora es el directorio filtrado: /giro/flores → /?giro=flores
   {
     path: 'giro/:slug',

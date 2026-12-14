@@ -59,6 +59,10 @@ public class WaMensaje extends PanacheEntityBase {
     @Column(length = 300)
     public String error;
 
+    /** Lo que trae el botón de una plantilla que tocó el cliente (p. ej. {@code CITA:CONFIRMAR:<token>}). */
+    @Column(length = 200)
+    public String payload;
+
     @Column(nullable = false)
     public Instant creado;
 

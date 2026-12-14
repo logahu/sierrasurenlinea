@@ -32,10 +32,13 @@ export interface DatosPedido {
 
 export const MAXIMO_POR_PRODUCTO = 99;
 
-/** Bloques de agenda que ocupa una cita con estos servicios (como lo calcula el servidor, máximo 8). */
+/** Lo más bloques que se piden; el servidor además recorta la cita a 6 horas. */
+export const MAXIMO_BLOQUES = 24;
+
+/** Bloques de agenda que ocupa una cita con estos servicios (como lo calcula el servidor). */
 export function bloquesDeCita(lineas: Pick<LineaCarrito, 'bloquesCita'>[]): number {
   const total = lineas.reduce((s, l) => s + Math.max(1, l.bloquesCita ?? 1), 0);
-  return Math.max(1, Math.min(total, 8));
+  return Math.max(1, Math.min(total, MAXIMO_BLOQUES));
 }
 
 /** Textos que cambian según cómo se pide en cada negocio. */

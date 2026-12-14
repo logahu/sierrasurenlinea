@@ -18,7 +18,7 @@ public class AgendaDePedidos implements ReservaDeCita {
     @Override
     public void apartar(Pedido p, LocalDate fecha, LocalTime hora, Long empleadoId, List<PedidoLinea> lineas) {
         // Cada servicio ocupa sus bloques de la agenda (1 por defecto).
-        Agenda.apartar(p, fecha, hora, empleadoId, Agenda.bloquesDe(lineas));
+        Agenda.apartar(p, fecha, hora, empleadoId, Agenda.bloquesDe(lineas, AgendaConfig.de(p.negocio).minutosCita));
         CitaBloque.flush();
     }
 

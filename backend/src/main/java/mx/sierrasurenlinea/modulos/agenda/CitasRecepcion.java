@@ -83,7 +83,7 @@ public class CitasRecepcion {
     public Disponibilidad disponibilidad(String slug, List<Long> servicios, String desde, int dias, Long empleadoId) {
         return QuarkusTransaction.requiringNew().call(() -> {
             Negocio n = conAgenda(slug);
-            int bloques = Agenda.bloquesDe(lineas(n, servicios));
+            int bloques = Agenda.bloquesDe(lineas(n, servicios), AgendaConfig.de(n).minutosCita);
             LocalDate inicio = desde == null || desde.isBlank() ? Agenda.ahora().toLocalDate() : fecha(desde);
             return new Disponibilidad(AgendaConfig.de(n).minutosCita * bloques,
                     Agenda.disponibilidad(n, inicio, Math.max(1, Math.min(dias, 14)), bloques, empleadoId));
@@ -154,7 +154,7 @@ public class CitasRecepcion {
             l.pedido = p;
             l.persist();
         }
-        Agenda.apartar(p, dia, hora, s.empleadoId(), Agenda.bloquesDe(lineas));
+        Agenda.apartar(p, dia, hora, s.empleadoId(), Agenda.bloquesDe(lineas, AgendaConfig.de(n).minutosCita));
         CitaBloque.flush();
         Bitacora.anotar(c, n, Bitacora.PEDIDO, p.id, "Apartó la cita " + p.folio + " por WhatsApp", p.cuando);
         return cita(p);
