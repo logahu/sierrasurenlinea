@@ -210,6 +210,11 @@ public class Negocio extends PanacheEntityBase {
     /** Prende o apaga un módulo del negocio. */
     public void cambiarModulo(String modulo, boolean activo) {
         modulos.put(modulo, activo);
+        // Con agenda y sin un modo de pedido propio, vende por cita: su catálogo dice «Apartar cita» y
+        // cada servicio lleva duración (como Estudio Melgarejo). Un modo ya elegido no se cambia.
+        if (activo && Modulo.AGENDA.equals(modulo) && modoPedido == null) {
+            modoPedido = ModoPedido.CITA;
+        }
     }
 
     public static Optional<Negocio> porSlug(String slug) {

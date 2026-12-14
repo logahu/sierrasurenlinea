@@ -90,6 +90,7 @@ class AltaDeNegociosTest {
                 .body("giro", equalTo("servicios"))
                 .body("modulos", contains(Modulo.AGENDA, Modulo.WHATSAPP))
                 .body("agendaActiva", equalTo(true))
+                .body("modoPedido", equalTo("CITA")) // con agenda vende por cita (catálogo con duraciones)
                 .body("encargado", equalTo("Dra. Sonrisa"));
         // En pruebas: el público no lo ve.
         given().when().get("/api/negocios").then().statusCode(200).body("slug", not(hasItem(slug)));
@@ -126,7 +127,8 @@ class AltaDeNegociosTest {
         // Paso 8: las pantallas de taxis salen del módulo, no del giro Transporte.
         String dueno = Sesiones.dueno();
         String sinTaxis = crear(dueno, alta("Mudanzas Libertad", "transporte"));
-        como(dueno).when().get(NEGOCIOS + "/" + sinTaxis).then().body("modulos", empty());
+        como(dueno).when().get(NEGOCIOS + "/" + sinTaxis).then().body("modulos", empty())
+                .body("modoPedido", equalTo("COMPRA")); // sin agenda: el que toca por su tipo
         String sitio = crear(dueno, alta("Sitio Libertad", "transporte", "modulos", List.of("taxis")));
         como(dueno).when().get(NEGOCIOS + "/" + sitio).then().body("modulos", contains(Modulo.TAXIS));
     }
