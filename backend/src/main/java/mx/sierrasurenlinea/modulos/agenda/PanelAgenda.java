@@ -49,7 +49,7 @@ public class PanelAgenda {
     public AgendaDto citas(Negocio n, Usuario u, String desde, int dias) {
         LocalDate inicio = fecha(desde, Agenda.ahora().toLocalDate());
         LocalDateTime de = inicio.atStartOfDay();
-        LocalDateTime a = inicio.plusDays(Math.max(1, Math.min(dias, 31))).atStartOfDay();
+        LocalDateTime a = inicio.plusDays(Math.max(1, Math.min(dias, 42))).atStartOfDay();
         boolean soloMias = Rol.EMPLEADO.equals(u.rol);
         String q = "select p from Pedido p left join fetch p.empleado where p.negocio = ?1 and p.citaInicio >= ?2"
                 + " and p.citaInicio < ?3 and p.estado <> 'CANCELADO'" + (soloMias ? " and p.empleado = ?4" : "")
