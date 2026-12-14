@@ -8,6 +8,18 @@ import { PedidosService } from '../pedidos';
 import { SesionService } from '../sesion';
 import { Avatar } from '../../compartido/avatar';
 import { telefonoLegible } from '../usuarios/usuarios-filtros';
+import { Carril, VISTAS, Vista, carriles, mismoMes, moverVista, rangoDeVista, tituloDeMes, tituloDeRango } from './vistas-agenda';
+
+const CLAVE_VISTA = 'ssl:agenda-vista';
+
+function vistaGuardada(): Vista {
+  try {
+    const v = localStorage.getItem(CLAVE_VISTA);
+    return v === 'tres' || v === 'semana' || v === 'mes' ? v : 'dia';
+  } catch {
+    return 'dia';
+  }
+}
 
 /** 2026-11-18 de una fecha local. */
 export function fechaLocal(d: Date): string {
@@ -225,13 +237,14 @@ export function respuestaCliente(c: Pick<CitaAgenda, 'respuestaCliente' | 'estad
     <div class="controles">
       <div class="navegacion">
         <button type="button" class="btn secundario" (click)="mover(-1)" aria-label="Antes">‹</button>
-        <button type="button" class="btn secundario" (click)="desde.set(hoy())" [disabled]="desde() === hoy()">Hoy</button>
+        <button type="button" class="btn secundario" (click)="desde.set(hoy())" [disabled]="enHoy()">Hoy</button>
         <button type="button" class="btn secundario" (click)="mover(1)" aria-label="Después">›</button>
-        <strong class="fecha">{{ dias() === 1 ? fechaCompleta(desde()) : 'Semana del ' + fechaCompleta(desde()) }}</strong>
+        <strong class="fecha">{{ titulo() }}</strong>
       </div>
       <div class="vista" role="group" aria-label="Vista">
-        <button type="button" [class.elegida]="dias() === 1" (click)="dias.set(1)">Día</button>
-        <button type="button" [class.elegida]="dias() === 7" (click)="dias.set(7)">Semana</button>
+        @for (v of vistas; track v.id) {
+          <button type="button" [class.elegida]="vista() === v.id" [attr.aria-pressed]="vista() === v.id" (click)="elegirVista(v.id)">{{ v.nombre }}</button>
+        }
       </div>
     </div>
 
@@ -249,7 +262,7 @@ export function respuestaCliente(c: Pick<CitaAgenda, 'respuestaCliente' | 'estad
         <p class="aviso-reprogramar">⚠ {{ porReprogramar() === 1 ? 'Una cita quedó' : porReprogramar() + ' citas quedaron' }} en horario sin servicio.
           Ábrela para avisar al cliente y cambiarle el horario.</p>
       }
-      @if (dias() === 1) {
+      @if (vista() === 'dia') {
         @if (leyenda().length) {
           <ul class="leyenda" aria-label="Colores">
             @for (l of leyenda(); track l.nombre) { <li><i [class]="'c' + l.color"></i>{{ l.nombre }}</li> }
@@ -331,6 +344,71 @@ export function respuestaCliente(c: Pick<CitaAgenda, 'respuestaCliente' | 'estad
             }
           </div>
         }
+        @if (vista() === 'tres') {
+          <div class="tablero tres" style="--columnas: 3">
+            <div class="fila cabezas">
+              <div class="esquina"></div>
+              @for (d of tresDias(); track d.fecha) {
+                <button type="button" class="cabeza dia-cabeza" [class.hoy]="d.fecha === hoy()" (click)="irAlDia(d.fecha)" [attr.aria-label]="'Ver el ' + fechaCompleta(d.fecha)">
+                  <strong>{{ nombreCorto(d.fecha) }}</strong>
+                  <small>{{ d.citas.length ? d.citas.length + (d.citas.length === 1 ? ' cita' : ' citas') : d.abierto ? 'sin citas' : 'cerrado' }}</small>
+                </button>
+              }
+            </div>
+            <div class="fila cuerpo">
+              <div class="horas" [style.height.px]="altoTablero()">
+                @for (h of horasDelDia(); track h) { <span [style.top.px]="(h - rango().abre) / 60 * HORA_PX">{{ hhmm(h) }}</span> }
+              </div>
+              @for (d of tresDias(); track d.fecha) {
+                <div class="columna" [class.cerrada]="!d.abierto" [style.height.px]="altoTablero()">
+                  @for (f of d.franjas; track f.desde) {
+                    <span class="franja-bloqueo" [style.top.px]="y(f.desde)" [style.height.px]="(f.hasta - f.desde) / 60 * HORA_PX - 4">
+                      Sin servicio{{ f.motivo ? ' · ' + f.motivo : '' }}
+                    </span>
+                  }
+                  @for (c of d.citas; track c.pedidoId) {
+                    <button type="button" [class]="'cita compacta c' + color(c) + ' e-' + c.estado" [class.abierta]="abierta()?.pedidoId === c.pedidoId"
+                            [class.corta]="minutos(c.fin) - minutos(c.inicio) < 30"
+                            [class.sin-servicio]="c.sinServicio" [style.top.px]="y(minutos(c.inicio))" [style.height.px]="alto(c)"
+                            [style.left]="izquierda(d.carriles, c)" [style.width]="ancho(d.carriles, c)" (click)="abrir(c)"
+                            [attr.aria-label]="hora(c.inicio) + ' ' + c.clienteNombre + (c.empleadoNombre ? ' con ' + c.empleadoNombre : '')">
+                      <strong>{{ c.clienteNombre }}</strong>
+                      <span class="horario">{{ hora(c.inicio) }}@if (!a.soloMias && a.profesionales.length > 1 && c.empleadoNombre) { · {{ iniciales(c.empleadoNombre) }} }</span>
+                      @if (respuesta(c); as r) { <span class="marca respuesta" [title]="r.texto">{{ r.icono }}</span> }
+                    </button>
+                  }
+                  @if (d.fecha === hoy() && lineaAhora() !== null) { <div class="ahora en-columna" [style.top.px]="lineaAhora()" aria-hidden="true"></div> }
+                </div>
+              }
+            </div>
+          </div>
+        } @else if (vista() === 'mes') {
+          <div class="mes" role="grid" [attr.aria-label]="titulo()">
+            <div class="mes-semana cabezas-mes" role="row">
+              @for (n of ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']; track n) { <span role="columnheader">{{ n }}</span> }
+            </div>
+            @for (s of semanasDelMes(); track s[0].fecha) {
+              <div class="mes-semana" role="row">
+                @for (d of s; track d.fecha) {
+                  <button type="button" role="gridcell" class="mes-dia" [class.fuera]="!d.enMes" [class.hoy]="d.fecha === hoy()"
+                          [class.cerrado]="!d.abierto || d.sinServicio" (click)="irAlDia(d.fecha)"
+                          [attr.aria-label]="fechaCompleta(d.fecha) + ': ' + (d.citas.length ? d.citas.length + ' citas' : 'sin citas')">
+                    <span class="numero">{{ +d.fecha.slice(8) }}</span>
+                    @if (d.citas.length) { <b class="cuantas">{{ d.citas.length }}</b> }
+                    <span class="chips-mes">
+                      @for (c of d.citas.slice(0, 3); track c.pedidoId) {
+                        <span [class]="'chip-cita c' + color(c) + ' e-' + c.estado">{{ hora(c.inicio) }} {{ primerNombre(c.clienteNombre) }}</span>
+                      }
+                      @if (d.citas.length > 3) { <span class="mas">+{{ d.citas.length - 3 }} más</span> }
+                    </span>
+                    @if (d.sinServicio && d.abierto) { <span class="motivo">⛔ {{ d.sinServicio }}</span> }
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          <p class="ayuda">Toca un día para verlo completo.</p>
+        } @else {
         @for (g of grupos(); track g.fecha) {
           <h2 class="dia">{{ nombreDia(g.fecha) }} <small>· {{ g.citas.length ? g.citas.length + (g.citas.length === 1 ? ' cita' : ' citas') : 'sin citas' }}</small></h2>
           @for (b of bloqueosDelDia(g.fecha); track b.id) { <p class="bloqueo-dia">⛔ {{ textoBloqueo(b, g.fecha) }}</p> }
@@ -349,6 +427,7 @@ export function respuestaCliente(c: Pick<CitaAgenda, 'respuestaCliente' | 'estad
               </li>
             }
           </ul>
+        }
         }
       }
     } @else {
@@ -428,7 +507,24 @@ export class AgendaPage {
   /** Minutos desde la medianoche, para la línea de «ahora». */
   private readonly ahora = signal(minutosAhora());
   protected readonly desde = signal(this.hoy());
-  protected readonly dias = signal(1);
+  protected readonly vistas = VISTAS;
+  protected readonly vista = signal<Vista>(vistaGuardada());
+  /** Qué días se piden según la vista: 1, 3, 7 o las semanas del mes. */
+  protected readonly rangoVista = computed(() => rangoDeVista(this.vista(), this.desde()));
+  protected readonly titulo = computed(() => {
+    const d = this.desde();
+    switch (this.vista()) {
+      case 'tres':
+        return tituloDeRango(d, 3);
+      case 'semana':
+        return 'Semana del ' + fechaCompleta(d);
+      case 'mes':
+        return tituloDeMes(d);
+      default:
+        return fechaCompleta(d);
+    }
+  });
+  protected readonly enHoy = computed(() => (this.vista() === 'mes' ? mismoMes(this.desde(), this.hoy()) : this.desde() === this.hoy()));
   protected readonly persona = signal<number | null>(null);
   protected readonly abierta = signal<CitaAgenda | null>(null);
   protected readonly guardando = signal(false);
@@ -451,24 +547,65 @@ export class AgendaPage {
     params: () =>
       this.sesion.esDueno() && !this.negocio()
         ? undefined
-        : { desde: this.desde(), dias: this.dias(), negocio: this.sesion.esDueno() ? this.negocio() : undefined },
+        : { ...this.rangoVista(), negocio: this.sesion.esDueno() ? this.negocio() : undefined },
     stream: ({ params }) => this.api.agenda(params.desde, params.dias, params.negocio),
   });
   protected readonly datos = computed<AgendaPanel | undefined>(() => (this.agenda.hasValue() ? this.agenda.value() : undefined));
   protected readonly error = computed(() => (this.agenda.error() ? mensajeDeError(this.agenda.error()) : null));
 
-  // ---- Vista Semana (lista)
-  protected readonly grupos = computed(() => {
+  /** Las citas de la persona elegida en los chips (o de todos). */
+  private readonly citasVisibles = computed(() => {
     const a = this.datos();
     if (!a) return [];
     const p = this.persona();
-    const citas = p === null ? a.citas : a.citas.filter((c) => c.empleadoId === p);
-    return citasPorDia(citas, this.desde(), this.dias());
+    return p === null ? a.citas : a.citas.filter((c) => c.empleadoId === p);
+  });
+
+  // ---- Vista Semana (lista)
+  protected readonly grupos = computed(() => citasPorDia(this.citasVisibles(), this.rangoVista().desde, this.rangoVista().dias));
+
+  // ---- Vista 3 días (tablero con una columna por día)
+  protected readonly tresDias = computed(() => {
+    const horario = this.datos()?.horario;
+    const bloqueos = this.datos()?.bloqueos;
+    return citasPorDia(this.citasVisibles(), this.desde(), 3).map((g) => {
+      const { abre, cierra, abierto } = rangoDelDia(g.fecha, horario, g.citas);
+      const franjas = franjasSinServicio(bloqueos, g.fecha, null)
+        .map((f) => ({ ...f, desde: Math.max(f.desde, abre), hasta: Math.min(f.hasta, cierra) }))
+        .filter((f) => f.hasta > f.desde);
+      return { fecha: g.fecha, citas: g.citas, abierto, franjas, carriles: carriles(g.citas) };
+    });
+  });
+
+  // ---- Vista Mes (calendario)
+  protected readonly semanasDelMes = computed(() => {
+    const horario = this.datos()?.horario;
+    const bloqueos = this.datos()?.bloqueos;
+    const enOrden = [...this.citasVisibles()].sort((x, y) => x.inicio.localeCompare(y.inicio));
+    const dias = citasPorDia(enOrden, this.rangoVista().desde, this.rangoVista().dias).map((g) => {
+      const { abre, cierra, abierto } = rangoDelDia(g.fecha, horario, []);
+      const cierre = franjasSinServicio(bloqueos, g.fecha, null).find((x) => x.desde <= abre && x.hasta >= cierra);
+      return {
+        fecha: g.fecha, citas: g.citas, abierto, enMes: mismoMes(g.fecha, this.desde()),
+        sinServicio: cierre ? (cierre.motivo ?? 'Sin servicio') : null,
+      };
+    });
+    const semanas: (typeof dias)[] = [];
+    for (let i = 0; i < dias.length; i += 7) semanas.push(dias.slice(i, i + 7));
+    return semanas;
   });
 
   // ---- Vista Día (tablero)
   protected readonly paso = computed(() => this.datos()?.minutosCita ?? 60);
-  protected readonly rango = computed(() => rangoDelDia(this.desde(), this.datos()?.horario, this.datos()?.citas ?? []));
+  protected readonly rango = computed(() => {
+    if (this.vista() !== 'tres') return rangoDelDia(this.desde(), this.datos()?.horario, this.datos()?.citas ?? []);
+    const dias = this.tresDias().map((d) => rangoDelDia(d.fecha, this.datos()?.horario, d.citas));
+    return {
+      abre: Math.min(...dias.map((d) => d.abre)),
+      cierra: Math.max(...dias.map((d) => d.cierra)),
+      abierto: dias.some((d) => d.abierto),
+    };
+  });
   protected readonly altoTablero = computed(() => ((this.rango().cierra - this.rango().abre) / 60) * HORA_PX);
   protected readonly horasDelDia = computed(() => {
     const r: number[] = [];
@@ -540,7 +677,8 @@ export class AgendaPage {
   });
 
   protected readonly lineaAhora = computed(() => {
-    if (this.desde() !== this.hoy()) return null;
+    const visible = this.vista() === 'tres' ? this.tresDias().some((d) => d.fecha === this.hoy()) : this.desde() === this.hoy();
+    if (!visible) return null;
     const t = this.ahora();
     const { abre, cierra } = this.rango();
     return t < abre || t > cierra ? null : this.y(t);
@@ -564,6 +702,43 @@ export class AgendaPage {
     return Math.max(28, ((minutos(c.fin) - minutos(c.inicio)) / 60) * HORA_PX - 4);
   }
 
+  protected elegirVista(v: Vista): void {
+    this.vista.set(v);
+    try {
+      localStorage.setItem(CLAVE_VISTA, v);
+    } catch {
+      // Sin almacenamiento (modo privado): la vista se elige cada vez.
+    }
+  }
+
+  /** Del mes o de los 3 días, al tablero de ese día. */
+  protected irAlDia(fecha: string): void {
+    this.desde.set(fecha);
+    this.elegirVista('dia');
+  }
+
+  /** «Mar 15» (o «Hoy»). */
+  protected nombreCorto(fecha: string): string {
+    if (fecha === this.hoy()) return 'Hoy';
+    const [a, m, d] = fecha.split('-').map(Number);
+    const t = new Date(a, m - 1, d).toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '');
+    return `${t.charAt(0).toUpperCase()}${t.slice(1)} ${d}`;
+  }
+
+  protected primerNombre(n: string): string {
+    return (n ?? '').trim().split(/\s+/)[0] ?? '';
+  }
+
+  protected izquierda(m: Map<number, Carril>, c: CitaAgenda): string {
+    const k = m.get(c.pedidoId) ?? { carril: 0, de: 1 };
+    return `calc(${(k.carril / k.de) * 100}% + .2rem)`;
+  }
+
+  protected ancho(m: Map<number, Carril>, c: CitaAgenda): string {
+    const k = m.get(c.pedidoId) ?? { carril: 0, de: 1 };
+    return `calc(${100 / k.de}% - .4rem)`;
+  }
+
   protected hhmm(min: number): string {
     return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
   }
@@ -573,7 +748,7 @@ export class AgendaPage {
   }
 
   protected mover(paso: number): void {
-    this.desde.set(sumarDias(this.desde(), paso * this.dias()));
+    this.desde.set(moverVista(this.vista(), this.desde(), paso));
   }
 
   protected cuantas(a: AgendaPanel, id: number): number {
