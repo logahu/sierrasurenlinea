@@ -112,6 +112,29 @@ class CatalogoAdminTest {
     }
 
     @Test
+    void unServicioDuraHastaVeinticuatroBloques() {
+        String dueno = Sesiones.dueno();
+        Integer categoria = como(dueno).when().get("/api/admin/negocios/turamohoy/categorias")
+                .then().statusCode(200).extract().path("[0].id");
+        Integer productoId = null;
+        try {
+            // Bloques de 15 min: un Set Volumen de 2 h 30 min son 10 bloques; el tope son 6 h = 24.
+            Map<String, Object> largo = producto("Servicio de seis horas", 950, categoria);
+            largo.put("bloquesCita", 24);
+            productoId = como(dueno).body(largo)
+                    .when().post("/api/admin/negocios/turamohoy/productos")
+                    .then().statusCode(201).body("bloquesCita", equalTo(24))
+                    .extract().path("id");
+            largo.put("bloquesCita", 25);
+            como(dueno).body(largo)
+                    .when().post("/api/admin/negocios/turamohoy/productos")
+                    .then().statusCode(400);
+        } finally {
+            borrar(productoId, null);
+        }
+    }
+
+    @Test
     void validaPrecioYCategoria() {
         String dueno = Sesiones.dueno();
         Integer categoriaDeOtro = como(dueno).when().get("/api/admin/negocios/belleza/categorias")
