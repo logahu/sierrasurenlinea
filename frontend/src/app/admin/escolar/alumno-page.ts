@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -6,7 +7,9 @@ import { AdminApi } from '../admin.api';
 import { mensajeDeError } from '../autorizacion';
 import { NegocioTabs } from '../negocios/negocio-tabs';
 import { EscolarApi } from './escolar.api';
+import { enlaceWhatsApp } from './cobranza-page';
 import { ESTILOS_ESCOLAR } from './escolar.estilos';
+import { InvitacionPortal, textoPortal } from './portal.model';
 import {
   AlumnoDetalle, Cargo, EstadoDeCuenta, FORMAS_PAGO, FormaPago, PARENTESCOS, Parentesco, PagoEscolar, hoyEnMexico, pesos, saldoDe, telefonoLegible,
 } from './escolar.model';
@@ -17,7 +20,7 @@ import {
  */
 @Component({
   selector: 'app-alumno-page',
-  imports: [NegocioTabs, RouterLink],
+  imports: [NegocioTabs, RouterLink, DatePipe],
   template: `
     @if (!personal()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-alumnos" /> }
     <p class="migas"><a [routerLink]="personal() ? ['/admin/escuela', slug(), 'caja'] : ['/admin/negocios', slug(), 'escolar', 'alumnos']">{{ personal() ? 'Caja' : 'Alumnos' }}</a> / {{ a()?.nombre ?? '…' }}</p>
@@ -181,8 +184,27 @@ import {
           @for (t of al.tutores; track t.id) {
             <li>
               <div><strong>{{ t.nombre }}</strong> · {{ parentesco(t.parentesco) }} @if (t.paga) { <span class="chip-escolar bien">Paga</span> }
+                @if (portal(t.portal); as p) { <span class="chip-escolar" [class.bien]="t.portal === 'LIGADO'">{{ p }}</span> }
                 <small>{{ telefono(t.telefono) }}@if (t.correo) { · {{ t.correo }} }</small></div>
-              <button type="button" class="btn" [disabled]="ocupado()" (click)="quitarTutor(t.id, t.nombre)">Quitar</button>
+              <span class="botones-tutor">
+                <button type="button" class="btn" [disabled]="ocupado()" (click)="invitar(t.id)">
+                  {{ t.portal === 'INVITADO' ? 'Nuevo código' : t.portal === 'LIGADO' ? 'Reenviar invitación' : 'Invitar al portal' }}</button>
+                @if (t.portal) {
+                  <button type="button" class="btn" [disabled]="ocupado()" (click)="quitarAcceso(t.id, t.nombre)">Quitar acceso</button>
+                }
+                <button type="button" class="btn" [disabled]="ocupado()" (click)="quitarTutor(t.id, t.nombre)">Quitar</button>
+              </span>
+              @if (invitacion(); as inv) {
+                @if (inv.tutorId === t.id) {
+                  <div class="invitacion" role="status">
+                    <p>Código para <strong>{{ inv.tutor }}</strong>: <strong class="codigo">{{ inv.codigo }}</strong>
+                      <small>Vence el {{ inv.vence | date: "d 'de' MMMM" }}. Solo se muestra ahora; si se pierde, genera otro.</small></p>
+                    <p class="ayuda">El tutor crea su cuenta en el sitio con el teléfono {{ telefono(inv.telefono) }} y escribe el código
+                      en «Mi cuenta → Mi escuela». Con eso ve calificaciones, asistencia, pagos y circulares de sus hijos en esta escuela.</p>
+                    @if (whatsapp(inv); as url) { <a class="btn primario" [href]="url" target="_blank" rel="noopener">Mandar por WhatsApp</a> }
+                  </div>
+                }
+              }
             </li>
           } @empty {
             <li class="ayuda">Sin tutores. El primero que agregues será el que paga.</li>
@@ -225,6 +247,12 @@ import {
     }
   `,
   styles: [ESTILOS_ESCOLAR, `
+    .botones-tutor { display: inline-flex; flex-wrap: wrap; gap: .4rem; }
+    .invitacion { flex: 1 1 100%; padding: .7rem .9rem; border-radius: var(--panel-radio); border: 1px dashed var(--follaje);
+                  background: color-mix(in srgb, var(--follaje) 8%, var(--superficie)); }
+    .invitacion p { margin: 0 0 .5rem; }
+    .invitacion a.btn.primario { color: #fff; }
+    .invitacion .codigo { font-size: 1.3rem; letter-spacing: .12em; font-family: ui-monospace, monospace; }
     .migas { margin: 0 0 .5rem; }
     .rojo { color: #b02a37; }
     .pago { margin-top: .9rem; padding-top: .8rem; border-top: 1px dashed var(--linea); }
@@ -416,6 +444,28 @@ export class AlumnoPage {
       this.tTelefono.set('');
       this.tCorreo.set('');
       this.tPaga.set(false);
+    });
+  }
+
+  protected readonly portal = textoPortal;
+  protected readonly invitacion = signal<InvitacionPortal | null>(null);
+
+  protected invitar(tutor: number): void {
+    this.hacer(this.api.invitarAlPortal(this.slug(), tutor), (inv) => {
+      this.invitacion.set(inv);
+      this.detalle.reload();
+    });
+  }
+
+  protected whatsapp(inv: InvitacionPortal): string | null {
+    return enlaceWhatsApp(inv.telefono, inv.mensaje);
+  }
+
+  protected quitarAcceso(tutor: number, nombre: string): void {
+    if (!confirm(`¿Quitar a ${nombre} el acceso al portal de padres? Dejará de ver a sus hijos de esta escuela.`)) return;
+    this.hacer(this.api.quitarAccesoAlPortal(this.slug(), tutor), () => {
+      this.invitacion.set(null);
+      this.detalle.reload();
     });
   }
 

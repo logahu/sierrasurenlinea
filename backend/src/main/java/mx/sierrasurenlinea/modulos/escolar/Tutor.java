@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.clientes.Cliente;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -40,6 +41,21 @@ public class Tutor extends PanacheEntityBase {
 
     @Column(nullable = false)
     public Instant creado = Instant.now();
+
+    /** Su cuenta del sitio, una vez que se ligó con el código de invitación; con ella entra al portal de padres. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cliente_id")
+    public Cliente cliente;
+
+    /** Huella (SHA-256) del código de invitación vigente; null si no hay. */
+    @Column(name = "codigo_hash", length = 64)
+    public String codigoHash;
+
+    @Column(name = "codigo_vence")
+    public Instant codigoVence;
+
+    /** Cuándo se ligó a su cuenta. */
+    public Instant vinculado;
 
     public static Optional<Tutor> porTelefono(Negocio n, String telefono) {
         return find("negocio = ?1 and telefono = ?2", n, telefono).firstResultOptional();

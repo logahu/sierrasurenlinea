@@ -6,9 +6,10 @@ const textos = (rol: 'MAESTRO' | 'CAJA') =>
   menuDe({ rol, negocioSlug: 'colegio', veAgenda: false, veTianguis: false }).map((g) => [g.titulo, g.opciones.map((o) => `${o.texto} ${o.ruta}`)]);
 
 describe('personal de la escuela', () => {
-  it('el maestro solo ve asistencia y calificaciones de su escuela', () => {
+  it('el maestro solo ve asistencia, calificaciones y circulares de su escuela', () => {
     expect(textos('MAESTRO')).toEqual([['Día a día', [
       'Asistencia /admin/escuela/colegio/asistencia', 'Calificaciones /admin/escuela/colegio/calificaciones',
+      'Circulares /admin/escuela/colegio/circulares',
     ]]]);
   });
 
@@ -20,6 +21,7 @@ describe('personal de la escuela', () => {
     const rutas = seccionesDe({ tipo: 'VENTA', modoPedido: 'COMPRA', modulos: ['escolar'] } as never)
       .flatMap((g) => g.enlaces.map((e) => e.ruta.join('/')));
     expect(rutas).toContain('escolar/personal');
+    expect(rutas).toContain('escolar/circulares');
   });
 
   it('describe cada asignación', () => {

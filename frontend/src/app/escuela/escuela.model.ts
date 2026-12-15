@@ -1,0 +1,33 @@
+import type { Boleta } from '../admin/escolar/academico.model';
+import type { EstadoDeCuenta } from '../admin/escolar/escolar.model';
+
+/** Portal de padres: lo que ve el tutor en «Mi cuenta → Mi escuela». */
+
+export interface Hijo {
+  alumnoId: number; nombre: string; escuela: string; escuelaSlug: string; grupo: string | null;
+  parentesco: string; avisosSinLeer: number;
+}
+export interface AvisoEscolar {
+  id: number; escuela: string; titulo: string; cuerpo: string; destino: string; publicada: string;
+  leida: string | null; alumnos: string[];
+}
+export interface MiEscuela { hijos: Hijo[]; avisos: AvisoEscolar[] }
+export interface PortalHijo { hijo: Hijo; boleta: Boleta | null; cuenta: EstadoDeCuenta | null; avisos: AvisoEscolar[] }
+
+/** «ABCD-2345» aunque lo escriban con espacios o en minúsculas; deja pasar lo que no se parece a un código. */
+export function codigoLegible(texto: string): string {
+  const limpio = texto.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return limpio.length === 8 ? `${limpio.slice(0, 4)}-${limpio.slice(4)}` : texto.trim();
+}
+
+/** «2 avisos sin leer», «1 aviso sin leer» o null. */
+export function sinLeer(n: number): string | null {
+  return n <= 0 ? null : n === 1 ? '1 aviso sin leer' : `${n} avisos sin leer`;
+}
+
+/** Porcentaje de asistencia de los días con lista (las justificadas no cuentan en contra); null sin días. */
+export function porcentajeAsistencia(a: Boleta['asistencia']): number | null {
+  const dias = a.asistencias + a.faltas + a.retardos + a.justificadas;
+  if (dias === 0) return null;
+  return Math.round(((a.asistencias + a.retardos + a.justificadas) * 100) / dias);
+}

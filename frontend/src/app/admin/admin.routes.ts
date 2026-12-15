@@ -57,6 +57,13 @@ export const ADMIN_ROUTES: Routes = [
             loadComponent: () => import('./escolar/calificaciones-page').then((m) => m.CalificacionesPage),
           },
           {
+            path: 'escuela/:slug/circulares',
+            title: 'Circulares · Panel',
+            canActivate: [conPersonalEscolar('MAESTRO')],
+            data: { personal: true },
+            loadComponent: () => import('./escolar/circulares-page').then((m) => m.CircularesPage),
+          },
+          {
             path: 'escuela/:slug/caja',
             title: 'Caja · Panel',
             canActivate: [conPersonalEscolar('CAJA')],
@@ -183,6 +190,11 @@ export const ADMIN_ROUTES: Routes = [
                 path: 'negocios/:slug/escolar/asistencia',
                 title: 'Asistencia · Panel',
                 loadComponent: () => import('./escolar/asistencia-page').then((m) => m.AsistenciaPage),
+              },
+              {
+                path: 'negocios/:slug/escolar/circulares',
+                title: 'Circulares · Panel',
+                loadComponent: () => import('./escolar/circulares-page').then((m) => m.CircularesPage),
               },
               {
                 path: 'negocios/:slug/escolar/personal',

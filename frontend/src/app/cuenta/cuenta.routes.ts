@@ -6,6 +6,15 @@ import { ClienteSesionService } from './cliente-sesion';
 const conCuenta: CanActivateFn = () =>
   inject(ClienteSesionService).activa() ? true : inject(Router).createUrlTree(['/cuenta/entrar']);
 
+/**
+ * Mi escuela: sin sesión, a crear cuenta y de regreso aquí (con el código del enlace). La mayoría de
+ * los padres llega por la invitación de la escuela y todavía no tiene cuenta.
+ */
+const conCuentaParaEscuela: CanActivateFn = (_ruta, estado) =>
+  inject(ClienteSesionService).activa()
+    ? true
+    : inject(Router).createUrlTree(['/cuenta/registro'], { queryParams: { volver: estado.url } });
+
 export const CUENTA_ROUTES: Routes = [
   {
     path: '',
@@ -30,6 +39,18 @@ export const CUENTA_ROUTES: Routes = [
     title: 'Tarjeta de lealtad · Sierra Sur en Línea',
     canActivate: [conCuenta],
     loadComponent: () => import('./lealtad-page').then((m) => m.LealtadClientePage),
+  },
+  {
+    path: 'escuela',
+    title: 'Mi escuela · Sierra Sur en Línea',
+    canActivate: [conCuentaParaEscuela],
+    loadComponent: () => import('./escuela-page').then((m) => m.EscuelaClientePage),
+  },
+  {
+    path: 'escuela/:alumno',
+    title: 'Mi escuela · Sierra Sur en Línea',
+    canActivate: [conCuenta],
+    loadComponent: () => import('./hijo-page').then((m) => m.HijoPage),
   },
   {
     path: 'entrar',
