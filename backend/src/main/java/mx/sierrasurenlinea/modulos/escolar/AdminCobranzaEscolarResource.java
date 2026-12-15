@@ -51,6 +51,9 @@ public class AdminCobranzaEscolarResource {
     @Inject
     Cobranza cobranza;
 
+    @Inject
+    AccesoEscolar acceso;
+
     private Negocio escuela(String slug) {
         return ConfiguracionEscolar.exigirModulo(sesion.negocioEditable(slug));
     }
@@ -73,9 +76,10 @@ public class AdminCobranzaEscolarResource {
 
     @GET
     @Path("/conceptos")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.CAJA})
     @Transactional
     public List<ConceptoDto> conceptos(@PathParam("slug") String slug) {
-        return cobranza.conceptos(escuela(slug));
+        return cobranza.conceptos(acceso.comoPersonal(slug, Rol.CAJA));
     }
 
     @POST
@@ -112,16 +116,18 @@ public class AdminCobranzaEscolarResource {
 
     @GET
     @Path("/alumnos/{id}")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.CAJA})
     @Transactional
     public EstadoDeCuenta estadoDeCuenta(@PathParam("slug") String slug, @PathParam("id") Long id) {
-        return cobranza.estadoDeCuenta(escuela(slug), id);
+        return cobranza.estadoDeCuenta(acceso.comoPersonal(slug, Rol.CAJA), id);
     }
 
     @POST
     @Path("/alumnos/{id}/cargos")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.CAJA})
     @Transactional
     public EstadoDeCuenta cargar(@PathParam("slug") String slug, @PathParam("id") Long id, @Valid @NotNull NuevoCargo e) {
-        return cobranza.cargar(escuela(slug), id, e, sesion.usuario());
+        return cobranza.cargar(acceso.comoPersonal(slug, Rol.CAJA), id, e, acceso.usuario());
     }
 
     @POST
@@ -136,9 +142,10 @@ public class AdminCobranzaEscolarResource {
 
     @POST
     @Path("/alumnos/{id}/pagos")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.CAJA})
     @Transactional
     public Response pagar(@PathParam("slug") String slug, @PathParam("id") Long id, @Valid @NotNull NuevoPago e) {
-        PagoDto p = cobranza.registrarPago(escuela(slug), id, e, sesion.usuario());
+        PagoDto p = cobranza.registrarPago(acceso.comoPersonal(slug, Rol.CAJA), id, e, acceso.usuario());
         return Response.status(Status.CREATED).entity(p).build();
     }
 
@@ -152,8 +159,9 @@ public class AdminCobranzaEscolarResource {
 
     @GET
     @Path("/adeudos")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.CAJA})
     @Transactional
     public List<Adeudo> adeudos(@PathParam("slug") String slug) {
-        return cobranza.adeudos(escuela(slug));
+        return cobranza.adeudos(acceso.comoPersonal(slug, Rol.CAJA));
     }
 }

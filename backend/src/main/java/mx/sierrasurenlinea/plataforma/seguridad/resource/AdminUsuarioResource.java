@@ -93,8 +93,10 @@ public class AdminUsuarioResource {
         String correo = AltaDeUsuarios.correoLibre(req.correo(), null);
         Contrasenas.validarNueva(req.contrasena());
         String rol = req.rol() == null || req.rol().isBlank() ? Rol.ENCARGADO : req.rol();
-        if (!java.util.Set.of(Rol.DUENO, Rol.ENCARGADO, Rol.REPARTIDOR, Rol.EMPLEADO, Rol.BASE, Rol.CHOFER).contains(rol)) {
-            throw Errores.de(Status.BAD_REQUEST, "El rol debe ser administrador, encargado, repartidor, empleado, base o chofer.");
+        if (!java.util.Set.of(Rol.DUENO, Rol.ENCARGADO, Rol.REPARTIDOR, Rol.EMPLEADO, Rol.BASE, Rol.CHOFER, Rol.MAESTRO, Rol.CAJA)
+                .contains(rol)) {
+            throw Errores.de(Status.BAD_REQUEST,
+                    "El rol debe ser administrador, encargado, repartidor, empleado, base, chofer, maestro o caja.");
         }
         Negocio negocio = null;
         if (Rol.DUENO.equals(rol)) {
@@ -111,6 +113,9 @@ public class AdminUsuarioResource {
             }
             if ((Rol.BASE.equals(rol) || Rol.CHOFER.equals(rol)) && !negocio.tieneModulo(Modulo.TAXIS)) {
                 throw Errores.de(Status.BAD_REQUEST, "Base y chofer son solo para los sitios de taxis.");
+            }
+            if ((Rol.MAESTRO.equals(rol) || Rol.CAJA.equals(rol)) && !negocio.tieneModulo(Modulo.ESCOLAR)) {
+                throw Errores.de(Status.BAD_REQUEST, "Maestro y caja son solo para las escuelas.");
             }
         }
 
@@ -202,6 +207,8 @@ public class AdminUsuarioResource {
             case Rol.EMPLEADO -> "empleado de " + (u.negocio == null ? "?" : u.negocio.nombre);
             case Rol.BASE -> "base de " + (u.negocio == null ? "?" : u.negocio.nombre);
             case Rol.CHOFER -> "chofer de " + (u.negocio == null ? "?" : u.negocio.nombre);
+            case Rol.MAESTRO -> "maestro de " + (u.negocio == null ? "?" : u.negocio.nombre);
+            case Rol.CAJA -> "caja de " + (u.negocio == null ? "?" : u.negocio.nombre);
             default -> "encargado de " + (u.negocio == null ? "?" : u.negocio.nombre);
         };
     }

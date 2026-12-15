@@ -59,6 +59,9 @@ public class AdminEscolarResource {
     @Inject
     ImportacionDeAlumnos importacion;
 
+    @Inject
+    AccesoEscolar acceso;
+
     private Negocio escuela(String slug) {
         return ConfiguracionEscolar.exigirModulo(sesion.negocioEditable(slug));
     }
@@ -132,10 +135,11 @@ public class AdminEscolarResource {
 
     @GET
     @Path("/alumnos")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.CAJA})
     @Transactional
     public List<AlumnoResumen> buscar(@PathParam("slug") String slug, @QueryParam("q") String q,
                                       @QueryParam("grupo") Long grupo) {
-        return alumnos.buscar(escuela(slug), q, grupo);
+        return alumnos.buscar(acceso.comoPersonal(slug, Rol.CAJA), q, grupo);
     }
 
     @POST
@@ -161,9 +165,10 @@ public class AdminEscolarResource {
 
     @GET
     @Path("/alumnos/{id}")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.CAJA})
     @Transactional
     public AlumnoDetalle alumno(@PathParam("slug") String slug, @PathParam("id") Long id) {
-        return alumnos.detalle(escuela(slug), id);
+        return alumnos.detalle(acceso.comoPersonal(slug, Rol.CAJA), id);
     }
 
     @PUT
