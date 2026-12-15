@@ -6,6 +6,10 @@ import { FotoAdmin } from '../admin.model';
 import { AdminApi } from '../admin.api';
 import { mensajeDeError } from '../autorizacion';
 import { NegocioTabs } from '../negocios/negocio-tabs';
+import { GaleriaCampo } from '../galeria-campo';
+
+/** Igual que Negocio.MAX_GALERIA en el servidor. */
+export const MAX_GALERIA_NEGOCIO = 12;
 
 /** "1.2 MB", "350 KB". */
 export function tamano(bytes: number): string {
@@ -19,9 +23,30 @@ export function tamano(bytes: number): string {
  */
 @Component({
   selector: 'app-fotos-page',
-  imports: [NegocioTabs, DatePipe],
+  imports: [NegocioTabs, DatePipe, GaleriaCampo],
   template: `
     <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="fotos" />
+
+    <section class="carrusel-panel" aria-labelledby="carrusel-panel-titulo">
+      <h2 id="carrusel-panel-titulo">Carrusel de tu página</h2>
+      <p class="ayuda">
+        Las fotos que pongas aquí salen en tu página como galería deslizable, en este orden. Usa fotos de tus trabajos:
+        las puedes bajar de tu Instagram y subirlas aquí.
+      </p>
+      @if (negocio.value()) {
+        <app-galeria-campo [slug]="slug()" [fotos]="galeria()" (fotosChange)="cambiarGaleria($event)"
+                           [maximo]="maxGaleria" [ayuda]="'Hasta ' + maxGaleria + ' fotos. Se recortan cuadradas y se comprimen.'" />
+        <div class="acciones-carrusel">
+          <button type="button" class="btn" (click)="guardarGaleria()" [disabled]="!galeriaCambio() || guardandoGaleria()">
+            {{ guardandoGaleria() ? 'Guardando…' : 'Guardar carrusel' }}
+          </button>
+          @if (avisoGaleria(); as a) { <span class="exito" role="status">{{ a }}</span> }
+          @if (errorGaleria(); as e) { <span class="error" role="alert">{{ e }}</span> }
+        </div>
+      }
+    </section>
+
+    <h2 class="titulo-fotos">Todas tus fotos</h2>
 
     @if (fotos.value(); as f) {
       <p class="ayuda resumen-fotos">
@@ -72,6 +97,9 @@ export function tamano(bytes: number): string {
     </ul>
   `,
   styles: `
+    .carrusel-panel { margin: 0 0 1.75rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--linea); }
+    .carrusel-panel h2, .titulo-fotos { font-size: 1.1rem; margin: 0 0 .4rem; }
+    .acciones-carrusel { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-top: .8rem; }
     .resumen-fotos { margin-top: 0; }
     .rejilla-fotos { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
     .rejilla-fotos > li { border: 1px solid var(--linea); border-radius: .75rem; overflow: hidden; background: var(--superficie); display: flex; flex-direction: column; }
@@ -103,6 +131,39 @@ export class FotosPage {
   protected readonly ocupado = signal(false);
   protected readonly aviso = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
+
+  protected readonly maxGaleria = MAX_GALERIA_NEGOCIO;
+  /** Lo que se está editando; null = lo guardado en el negocio. */
+  private readonly editada = signal<string[] | null>(null);
+  protected readonly galeria = computed(() => this.editada() ?? this.negocio.value()?.galeria ?? []);
+  protected readonly galeriaCambio = computed(
+    () => this.editada() !== null && this.editada()!.join('|') !== (this.negocio.value()?.galeria ?? []).join('|'),
+  );
+  protected readonly guardandoGaleria = signal(false);
+  protected readonly avisoGaleria = signal<string | null>(null);
+  protected readonly errorGaleria = signal<string | null>(null);
+
+  protected cambiarGaleria(fotos: string[]): void {
+    this.editada.set(fotos);
+    this.avisoGaleria.set(null);
+  }
+
+  protected guardarGaleria(): void {
+    this.guardandoGaleria.set(true);
+    this.errorGaleria.set(null);
+    this.api
+      .guardarGaleria(this.slug(), this.galeria())
+      .pipe(finalize(() => this.guardandoGaleria.set(false)))
+      .subscribe({
+        next: (n) => {
+          this.negocio.set(n);
+          this.editada.set(null);
+          this.avisoGaleria.set('Guardado. Tu página ya muestra el carrusel.');
+          this.fotos.reload();
+        },
+        error: (e) => this.errorGaleria.set(mensajeDeError(e)),
+      });
+  }
 
   protected borrar(f: FotoAdmin): void {
     this.ocupado.set(true);

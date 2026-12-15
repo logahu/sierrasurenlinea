@@ -34,6 +34,8 @@ public record NegocioAdminDto(
         String instagram,
         String facebook,
         java.util.List<String> videosInstagram,
+        /** Fotos del carrusel de su página. */
+        java.util.List<String> galeria,
         boolean soloMayoresEdad,
         /** true solo si es público (se conserva para compatibilidad). */
         boolean visible,
@@ -62,7 +64,8 @@ public record NegocioAdminDto(
                 n.googleMapsUrl, n.googleResenasUrl,
                 n.videoPresentacion, n.videoInicio, n.videoFin,
                 mx.sierrasurenlinea.plataforma.catalogo.model.VideosYoutube.separar(n.videosProceso),
-                n.instagram, n.facebook, mx.sierrasurenlinea.plataforma.catalogo.model.RedesSociales.separar(n.videosInstagram), n.soloMayoresEdad, n.publico(), n.estado, n.visibleApp, n.topeAdelanto, n.orden, productosActivos, encargado,
+                n.instagram, n.facebook, mx.sierrasurenlinea.plataforma.catalogo.model.RedesSociales.separar(n.videosInstagram),
+                mx.sierrasurenlinea.plataforma.catalogo.model.RedesSociales.separar(n.galeria), n.soloMayoresEdad, n.publico(), n.estado, n.visibleApp, n.topeAdelanto, n.orden, productosActivos, encargado,
                 n.modoPedido(), n.tieneModulo(Modulo.AGENDA), n.giro == null ? null : n.giro.slug,
                 minutosCita, n.modulosActivos());
     }

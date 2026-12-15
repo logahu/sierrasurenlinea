@@ -136,6 +136,12 @@ public class Negocio extends PanacheEntityBase {
     @Column(name = "videos_instagram", length = 300)
     public String videosInstagram;
 
+    /** Carrusel de fotos de su página: URLs separadas por «|», hasta {@link #MAX_GALERIA}. */
+    @Column(length = 2000)
+    public String galeria;
+
+    public static final int MAX_GALERIA = 12;
+
     /** Si es true, el sitio muestra el aviso de venta solo a mayores de 18 años. */
     @Column(name = "solo_mayores_edad", nullable = false)
     public boolean soloMayoresEdad;

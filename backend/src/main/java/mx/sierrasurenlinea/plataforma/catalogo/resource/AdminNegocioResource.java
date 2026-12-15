@@ -267,6 +267,30 @@ public class AdminNegocioResource {
         return aDto(n);
     }
 
+    /** Fotos del carrusel de su página, en orden; lista vacía lo quita. */
+    public record Galeria(
+            @NotNull @Size(max = Negocio.MAX_GALERIA, message = "El carrusel puede tener hasta 12 fotos.") List<String> fotos) {
+    }
+
+    @PUT
+    @Path("/{slug}/galeria")
+    @Transactional
+    public NegocioAdminDto guardarGaleria(@PathParam("slug") String slug, @Valid @NotNull Galeria g) {
+        Negocio n = sesion.negocioEditable(slug);
+        String antes = n.galeria;
+        List<String> fotos = g.fotos().stream()
+                .map(foto -> imagenes.validar(n, foto))
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        n.galeria = fotos.isEmpty() ? null : String.join("|", fotos);
+        Cambios c = new Cambios().largo("Carrusel de fotos", antes, n.galeria);
+        if (c.hay()) {
+            Bitacora.anotar(sesion.usuario(), n, Bitacora.NEGOCIO, n.id, "Cambió el carrusel de fotos de " + n.nombre, c.toString());
+        }
+        return aDto(n);
+    }
+
     public record Visibilidad(boolean visible) {
     }
 

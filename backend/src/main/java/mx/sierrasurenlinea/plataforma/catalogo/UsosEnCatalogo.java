@@ -22,6 +22,9 @@ public class UsosEnCatalogo implements UsosDeFoto {
         if (Negocio.count("portadaUrl", url) > 0) {
             usos.add("Portada del negocio");
         }
+        if (Negocio.count("galeria like ?1", "%" + url + "%") > 0) {
+            usos.add("Carrusel del negocio");
+        }
         Restaurante.<Restaurante>list("imagenUrl", url).forEach(r -> usos.add("Lugar de comida: " + r.nombre));
         Platillo.<Platillo>list("imagenUrl", url).forEach(p -> usos.add("Platillo: " + p.nombre));
         return usos;

@@ -255,6 +255,8 @@ export interface NegocioAdmin {
   instagram?: string | null;
   facebook?: string | null;
   videosInstagram?: string[];
+  /** Fotos del carrusel de su página. */
+  galeria?: string[];
   lat?: number | null;
   lng?: number | null;
   soloMayoresEdad: boolean;
