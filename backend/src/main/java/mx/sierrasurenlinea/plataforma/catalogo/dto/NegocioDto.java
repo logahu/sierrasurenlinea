@@ -39,6 +39,10 @@ public record NegocioDto(
         Integer videoInicio,
         Integer videoFin,
         List<String> videosProceso,
+        /** Redes: usuario de Instagram, página de Facebook y códigos de videos de Instagram. */
+        String instagram,
+        String facebook,
+        List<String> videosInstagram,
         boolean soloMayoresEdad,
         /** Si se muestra dentro de la app de Google Play. */
         boolean visibleApp,
@@ -80,6 +84,7 @@ public record NegocioDto(
                 n.googleMapsUrl, n.googleResenasUrl,
                 n.videoPresentacion, n.videoInicio, n.videoFin,
                 mx.sierrasurenlinea.plataforma.catalogo.model.VideosYoutube.separar(n.videosProceso),
+                n.instagram, n.facebook, mx.sierrasurenlinea.plataforma.catalogo.model.RedesSociales.separar(n.videosInstagram),
                 n.soloMayoresEdad, n.visibleApp, n.estado, n.topeAdelanto, n.modoPedido(), GiroDto.Resumen.de(n.giro),
                 n.creadoEn, patrocinado, categorias, tiposEncargo, n.modulosActivos());
     }

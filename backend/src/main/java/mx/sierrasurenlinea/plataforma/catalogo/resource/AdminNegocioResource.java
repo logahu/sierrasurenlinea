@@ -91,6 +91,10 @@ public class AdminNegocioResource {
             Integer videoInicio,
             Integer videoFin,
             java.util.List<String> videosProceso,
+            /** Instagram (usuario o enlace), página de Facebook y videos de Instagram: null = no cambian; vacío quita. */
+            String instagram,
+            String facebook,
+            java.util.List<String> videosInstagram,
             @Pattern(regexp = "#[0-9a-fA-F]{6}", message = "El color va en formato #rrggbb.") String colorPrimario,
             /** Compatibilidad: true = PUBLICO, false = OCULTO. Mejor usar {@code estado}. */
             Boolean visible,
@@ -210,6 +214,16 @@ public class AdminNegocioResource {
         if (e.videosProceso() != null) {
             n.videosProceso = VideosYoutube.lista(e.videosProceso());
         }
+        String instagramAntes = n.instagram, facebookAntes = n.facebook, videosIgAntes = n.videosInstagram;
+        if (e.instagram() != null) {
+            n.instagram = mx.sierrasurenlinea.plataforma.catalogo.model.RedesSociales.instagram(e.instagram());
+        }
+        if (e.facebook() != null) {
+            n.facebook = mx.sierrasurenlinea.plataforma.catalogo.model.RedesSociales.facebook(e.facebook());
+        }
+        if (e.videosInstagram() != null) {
+            n.videosInstagram = mx.sierrasurenlinea.plataforma.catalogo.model.RedesSociales.videos(e.videosInstagram());
+        }
         String portada = imagenes.validar(n, e.portadaUrl());
         if (portada != null) {
             n.portadaUrl = portada;
@@ -244,7 +258,9 @@ public class AdminNegocioResource {
                 .campo("Google Maps", mapsAntes, n.googleMapsUrl).campo("Reseñas de Google", resenasAntes, n.googleResenasUrl)
                 .campo("Video de presentación", videoAntes, n.videoPresentacion)
                 .campo("Fragmento del video", fragmentoAntes, fragmento(n.videoInicio, n.videoFin))
-                .campo("Videos de «Así trabajamos»", procesoAntes, n.videosProceso);
+                .campo("Videos de «Así trabajamos»", procesoAntes, n.videosProceso)
+                .campo("Instagram", instagramAntes, n.instagram).campo("Facebook", facebookAntes, n.facebook)
+                .campo("Videos de Instagram", videosIgAntes, n.videosInstagram);
         if (c.hay()) {
             Bitacora.anotar(sesion.usuario(), n, Bitacora.NEGOCIO, n.id, "Editó los datos de " + n.nombre, c.toString());
         }

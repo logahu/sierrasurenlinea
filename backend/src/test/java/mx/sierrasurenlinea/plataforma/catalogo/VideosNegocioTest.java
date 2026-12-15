@@ -80,4 +80,45 @@ class VideosNegocioTest {
             como(dueno).body(r).when().put("/api/admin/negocios/" + SLUG).then().statusCode(200);
         }
     }
+
+    @Test
+    void instagramYFacebookSeGuardanLimpiosYSeMuestranEnElSitio() {
+        String dueno = Sesiones.dueno();
+        Map<String, Object> antes = actual(dueno);
+        try {
+            Map<String, Object> m = actual(dueno);
+            m.put("instagram", "https://www.instagram.com/florgonzalezlash/");
+            m.put("facebook", "https://www.facebook.com/florgonzalezlash?mibextid=LQQJ4d");
+            m.put("videosInstagram", List.of("https://www.instagram.com/reel/DaQ3rZRPi76/?igsh=x"));
+            como(dueno).body(m).when().put("/api/admin/negocios/" + SLUG).then().statusCode(200)
+                    .body("instagram", equalTo("florgonzalezlash"))
+                    .body("facebook", equalTo("https://www.facebook.com/florgonzalezlash"))
+                    .body("videosInstagram", contains("DaQ3rZRPi76"));
+            given().when().get("/api/negocios/" + SLUG).then().statusCode(200)
+                    .body("instagram", equalTo("florgonzalezlash"))
+                    .body("videosInstagram", contains("DaQ3rZRPi76"));
+
+            // Sin los campos (un panel viejo), no cambian; vacíos los quitan.
+            Map<String, Object> sin = actual(dueno);
+            sin.remove("instagram");
+            sin.remove("facebook");
+            sin.remove("videosInstagram");
+            como(dueno).body(sin).when().put("/api/admin/negocios/" + SLUG).then().statusCode(200)
+                    .body("instagram", equalTo("florgonzalezlash"));
+            m.put("instagram", "");
+            m.put("facebook", "");
+            m.put("videosInstagram", List.of());
+            como(dueno).body(m).when().put("/api/admin/negocios/" + SLUG).then().statusCode(200)
+                    .body("instagram", nullValue()).body("facebook", nullValue()).body("videosInstagram", empty());
+
+            m.put("facebook", "https://otro-sitio.com/florgonzalezlash");
+            como(dueno).body(m).when().put("/api/admin/negocios/" + SLUG).then().statusCode(400);
+        } finally {
+            Map<String, Object> r = new HashMap<>(antes);
+            r.put("instagram", "");
+            r.put("facebook", "");
+            r.put("videosInstagram", List.of());
+            como(dueno).body(r).when().put("/api/admin/negocios/" + SLUG).then().statusCode(200);
+        }
+    }
 }
