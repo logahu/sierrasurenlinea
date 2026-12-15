@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -37,6 +39,22 @@ class MigracionesTest {
                 }
             }).map(p -> p.getFileName().toString()).sorted().toList();
             assertEquals(List.of(), conAltas, "Da de alta el negocio desde el panel (Mis negocios → Nuevo negocio)");
+        }
+    }
+
+    /**
+     * Dos ramas que crean la misma versión pasan sus pruebas por separado, pero al unirse Flyway
+     * no arranca y Render se queda con el despliegue anterior (pasó con las dos V58).
+     */
+    @Test
+    void cadaVersionDeMigracionEsUnica() throws IOException {
+        try (Stream<Path> archivos = Files.list(Path.of("src/main/resources/db/migration"))) {
+            Map<String, List<String>> porVersion = archivos.map(p -> p.getFileName().toString())
+                    .filter(n -> VERSION.matcher(n).matches())
+                    .collect(Collectors.groupingBy(n -> n.substring(0, n.indexOf("__"))));
+            List<String> repetidas = porVersion.entrySet().stream().filter(e -> e.getValue().size() > 1)
+                    .map(e -> e.getKey() + " " + e.getValue().stream().sorted().toList()).sorted().toList();
+            assertEquals(List.of(), repetidas, "Renumera la migración más nueva a la siguiente versión libre");
         }
     }
 }
