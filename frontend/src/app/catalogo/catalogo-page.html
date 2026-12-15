@@ -66,6 +66,9 @@
   @if (n?.videosProceso?.length && !categoria()) {
     <app-videos-proceso [ids]="n!.videosProceso" />
   }
+  @if (n?.videosInstagram?.length && !categoria()) {
+    <app-videos-instagram [codigos]="n!.videosInstagram" [usuario]="n!.instagram" [nombre]="n!.nombre" [portada]="n!.portadaUrl" />
+  }
   @if (n && n.categorias.length > 1) {
     <nav class="chips" aria-label="Categorías">
       <a class="chip" [routerLink]="['/', n.slug]" [class.active]="!categoria()">Todo</a>

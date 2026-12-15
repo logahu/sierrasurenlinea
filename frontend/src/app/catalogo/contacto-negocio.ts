@@ -2,6 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { Negocio } from './catalogo.model';
 import { enlaceTelefono, enlaceWhatsapp, mensajeNegocio } from './contacto';
 import { MapaUbicacion } from '../mapa/mapa-ubicacion';
+import { esFacebook, esUsuarioInstagram, perfilInstagram } from './redes';
 import { LEYENDA_EN_LINEA, direccionCorta, enlaceLlegarNegocio, puntoNegocio } from './ubicacion-negocio';
 
 /**
@@ -47,6 +48,22 @@ import { LEYENDA_EN_LINEA, direccionCorta, enlaceLlegarNegocio, puntoNegocio } f
         <a class="btn secundario" [href]="tel">📞 Llamar</a>
       }
     </div>
+    @if (instagram() || facebook()) {
+      <div class="redes">
+        @if (instagram(); as ig) {
+          <a class="btn secundario" [href]="ig" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 7.3a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4Zm0 7.7a3 3 0 1 1 0-6 3 3 0 0 1 0 6Zm6-7.9a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0ZM21 8.2c-.1-1.6-.4-3-1.6-4.1S16.8 2.6 15.2 2.5c-1.6-.1-4.7-.1-6.4 0-1.6.1-3 .4-4.1 1.6S3.1 6.6 3 8.2c-.1 1.6-.1 6.4 0 8 .1 1.6.4 3 1.6 4.1s2.5 1.5 4.1 1.6c1.6.1 4.7.1 6.4 0 1.6-.1 3-.4 4.1-1.6s1.5-2.5 1.6-4.1c.1-1.6.1-6.4.2-8Zm-2.1 9.8a3.2 3.2 0 0 1-1.8 1.8c-1.3.5-4.2.4-5.1.4s-3.9.1-5.1-.4a3.2 3.2 0 0 1-1.8-1.8c-.5-1.3-.4-4.2-.4-5.5s-.1-4.3.4-5.5a3.2 3.2 0 0 1 1.8-1.8c1.3-.5 4.2-.4 5.1-.4s3.9-.1 5.1.4a3.2 3.2 0 0 1 1.8 1.8c.5 1.3.4 4.2.4 5.5s.1 4.3-.4 5.5Z"/></svg>
+            Síguenos en Instagram
+          </a>
+        }
+        @if (facebook(); as fb) {
+          <a class="btn secundario" [href]="fb" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4a20 20 0 0 0-2.2-.1c-2.2 0-3.7 1.3-3.7 3.8v2.4H8.1v3h2.5V21h2.9Z"/></svg>
+            Facebook
+          </a>
+        }
+      </div>
+    }
     @if (n.googleMapsUrl || n.googleResenasUrl) {
       <div class="google">
         @if (n.googleMapsUrl) {
@@ -98,6 +115,8 @@ import { LEYENDA_EN_LINEA, direccionCorta, enlaceLlegarNegocio, puntoNegocio } f
       border-top: 1px dashed var(--t-linea, var(--linea)); }
     .google small { flex-basis: 100%; color: var(--t-tinta-suave, var(--tinta-suave)); font-size: .85rem; }
     .btn.resena span { color: #b7791f; }
+    .redes { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .9rem; padding-top: .9rem;
+      border-top: 1px dashed var(--t-linea, var(--linea)); }
     dl { display: grid; grid-template-columns: auto 1fr; gap: .35rem 1rem; margin: 0; font-size: .95rem; }
     dt { color: var(--t-tinta-suave, var(--tinta-suave)); }
     dd { margin: 0; }
@@ -111,6 +130,15 @@ export class ContactoNegocio {
   protected readonly punto = computed(() => puntoNegocio(this.negocio()));
   protected readonly direccion = computed(() => direccionCorta(this.negocio()));
   protected readonly llegar = computed(() => enlaceLlegarNegocio(this.negocio()));
+
+  protected readonly instagram = computed(() => {
+    const u = this.negocio().instagram;
+    return esUsuarioInstagram(u) ? perfilInstagram(u) : null;
+  });
+  protected readonly facebook = computed(() => {
+    const f = this.negocio().facebook;
+    return esFacebook(f) ? f : null;
+  });
 
   readonly telefono = computed(() => {
     const tel = this.negocio().telefono;

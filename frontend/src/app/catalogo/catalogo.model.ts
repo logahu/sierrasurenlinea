@@ -84,6 +84,10 @@ export interface Negocio {
   videoInicio?: number | null;
   videoFin?: number | null;
   videosProceso?: string[];
+  /** Redes: usuario de Instagram (sin @), página de Facebook y códigos de videos de Instagram. */
+  instagram?: string | null;
+  facebook?: string | null;
+  videosInstagram?: string[];
   /** Solo servicios: cuánto adelanta el repartidor, en MXN. */
   topeAdelanto?: number | null;
   /** Su giro en la portada. */

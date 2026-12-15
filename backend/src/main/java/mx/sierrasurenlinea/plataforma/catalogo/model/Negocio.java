@@ -126,6 +126,16 @@ public class Negocio extends PanacheEntityBase {
     @Column(name = "videos_proceso", length = 100)
     public String videosProceso;
 
+    /** Su cuenta de Instagram (solo el usuario, sin @), su página de Facebook y videos de Instagram (códigos «|»). */
+    @Column(length = 30)
+    public String instagram;
+
+    @Column(length = 200)
+    public String facebook;
+
+    @Column(name = "videos_instagram", length = 300)
+    public String videosInstagram;
+
     /** Si es true, el sitio muestra el aviso de venta solo a mayores de 18 años. */
     @Column(name = "solo_mayores_edad", nullable = false)
     public boolean soloMayoresEdad;

@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { Negocio } from './catalogo.model';
+import { perfilInstagram } from './redes';
 
 const LOCALIDAD = 'Miahuatlán de Porfirio Díaz';
 
@@ -45,10 +46,12 @@ export function datosEstructurados(n: Negocio, origen: string): Record<string, u
   if (n.atencionEnLocal && n.lat != null && n.lng != null) {
     d['geo'] = { '@type': 'GeoCoordinates', latitude: Number(n.lat), longitude: Number(n.lng) };
   }
-  if (n.googleMapsUrl) {
-    d['hasMap'] = n.googleMapsUrl;
-    d['sameAs'] = [n.googleMapsUrl];
-  }
+  // sameAs: sus perfiles en otros sitios, para que Google relacione la página con ellos.
+  const perfiles = [n.googleMapsUrl, n.instagram ? perfilInstagram(n.instagram) : null, n.facebook].filter(
+    (x): x is string => !!x,
+  );
+  if (n.googleMapsUrl) d['hasMap'] = n.googleMapsUrl;
+  if (perfiles.length) d['sameAs'] = perfiles;
   // El horario es texto libre («Lun a sáb, 10:00 a 19:00»): no se inventa openingHours.
   return d;
 }

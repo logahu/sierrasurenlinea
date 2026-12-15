@@ -176,6 +176,23 @@ export function whatsappValido(texto: string): boolean {
             <small>Un enlace por renglón, hasta 6. Funcionan mejor los Shorts (videos verticales).</small>
           </label>
         </fieldset>
+        <fieldset>
+          <legend>Instagram y Facebook</legend>
+          <label>
+            <span>Instagram <span class="opcional">(opcional)</span></span>
+            <input formControlName="instagram" maxlength="300" autocapitalize="off" spellcheck="false" placeholder="@florgonzalezlash" />
+            <small>El usuario o el enlace de su perfil. Muestra el botón «Síguenos en Instagram».</small>
+          </label>
+          <label>
+            <span>Página de Facebook <span class="opcional">(opcional)</span></span>
+            <input formControlName="facebook" type="url" inputmode="url" maxlength="300" placeholder="https://www.facebook.com/…" />
+          </label>
+          <label>
+            <span>Videos de Instagram <span class="opcional">(opcional)</span></span>
+            <textarea formControlName="videosInstagram" rows="3" placeholder="https://www.instagram.com/reel/…"></textarea>
+            <small>En el reel toca «⋯» → «Copiar enlace». Uno por renglón, hasta 6. En la página se ven como tarjetas y el video de Instagram se carga solo cuando alguien toca una.</small>
+          </label>
+        </fieldset>
           }
           @default {
         <fieldset>
@@ -311,6 +328,9 @@ export class EditarNegocio {
     videoInicio: [''],
     videoFin: [''],
     videosProceso: [''],
+    instagram: [''],
+    facebook: [''],
+    videosInstagram: [''],
     colorPrimario: ['#000000'],
     giro: [''],
     topeAdelanto: [null as number | null],
@@ -380,6 +400,9 @@ export class EditarNegocio {
       videoInicio: n.videoFin != null ? minutos(n.videoInicio ?? 0) : '',
       videoFin: n.videoFin != null ? minutos(n.videoFin) : '',
       videosProceso: (n.videosProceso ?? []).map((id) => `https://youtube.com/shorts/${id}`).join('\n'),
+      instagram: n.instagram ? '@' + n.instagram : '',
+      facebook: n.facebook ?? '',
+      videosInstagram: (n.videosInstagram ?? []).map((c) => `https://www.instagram.com/p/${c}/`).join('\n'),
       colorPrimario: n.colorPrimario,
       giro: n.giro ?? '',
       topeAdelanto: n.topeAdelanto,
@@ -415,6 +438,9 @@ export class EditarNegocio {
       videoInicio: fin === null ? null : (inicio ?? 0),
       videoFin: fin,
       videosProceso: v.videosProceso.split('\n').map((x) => x.trim()).filter(Boolean),
+      instagram: v.instagram.trim(),
+      facebook: v.facebook.trim(),
+      videosInstagram: v.videosInstagram.split('\n').map((x) => x.trim()).filter(Boolean),
       lat: p?.lat ?? null,
       lng: p?.lng ?? null,
       portadaUrl: this.portada() ?? n.portadaUrl,

@@ -250,6 +250,10 @@ export interface NegocioAdmin {
   videoInicio?: number | null;
   videoFin?: number | null;
   videosProceso?: string[];
+  /** Redes: usuario de Instagram (sin @), página de Facebook y códigos de videos de Instagram. */
+  instagram?: string | null;
+  facebook?: string | null;
+  videosInstagram?: string[];
   lat?: number | null;
   lng?: number | null;
   soloMayoresEdad: boolean;
@@ -295,7 +299,7 @@ export interface AltaNegocio {
 /** Lo que se manda al guardar un negocio. */
 export type NegocioEdicion = Pick<
   NegocioAdmin,
-  'nombre' | 'eslogan' | 'descripcion' | 'whatsapp' | 'telefono' | 'direccion' | 'horario' | 'atencionEnLocal' | 'colonia' | 'referencias' | 'googleMapsUrl' | 'googleResenasUrl' | 'videoPresentacion' | 'videoInicio' | 'videoFin' | 'videosProceso' | 'lat' | 'lng' | 'colorPrimario' | 'topeAdelanto' | 'portadaUrl' | 'giro'
+  'nombre' | 'eslogan' | 'descripcion' | 'whatsapp' | 'telefono' | 'direccion' | 'horario' | 'atencionEnLocal' | 'colonia' | 'referencias' | 'googleMapsUrl' | 'googleResenasUrl' | 'videoPresentacion' | 'videoInicio' | 'videoFin' | 'videosProceso' | 'instagram' | 'facebook' | 'videosInstagram' | 'lat' | 'lng' | 'colorPrimario' | 'topeAdelanto' | 'portadaUrl' | 'giro'
 >;
 
 export interface CategoriaAdmin {
