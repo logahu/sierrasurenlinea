@@ -38,14 +38,27 @@ export function menuDe(q: QuienEntra): GrupoMenu[] {
   const encargado = q.rol === 'ENCARGADO';
   const empleado = q.rol === 'EMPLEADO';
   const taxis = q.rol === 'BASE' || q.rol === 'CHOFER';
+  const escuela = q.rol === 'MAESTRO' || q.rol === 'CAJA';
   const grupos: GrupoMenu[] = [
     {
       titulo: 'Día a día',
       opciones: [
         ...(dueno || encargado ? [{ texto: 'Inicio', ruta: '/admin', exacta: true, icono: 'casa', principal: true }] : []),
         ...(q.rol === 'CHOFER' ? [{ texto: 'Mi turno', ruta: '/admin/mi-turno', icono: 'casa', principal: true }] : []),
+        ...(q.rol === 'MAESTRO' && q.negocioSlug
+          ? [
+              { texto: 'Asistencia', ruta: `/admin/escuela/${q.negocioSlug}/asistencia`, icono: 'agenda', principal: true },
+              { texto: 'Calificaciones', ruta: `/admin/escuela/${q.negocioSlug}/calificaciones`, icono: 'tablero', principal: true },
+            ]
+          : []),
+        ...(q.rol === 'CAJA' && q.negocioSlug
+          ? [
+              { texto: 'Caja', ruta: `/admin/escuela/${q.negocioSlug}/caja`, icono: 'pedidos', principal: true },
+              { texto: 'Adeudos', ruta: `/admin/escuela/${q.negocioSlug}/adeudos`, icono: 'historial', principal: true },
+            ]
+          : []),
         ...(q.veSitioTaxi && q.negocioSlug ? [{ texto: 'Mi sitio', ruta: `/admin/negocios/${q.negocioSlug}/taxis`, icono: 'personas', principal: true }] : []),
-        ...(!empleado && !taxis ? [{ texto: 'Pedidos', ruta: '/admin/pedidos', contador: 'pedidos' as const, icono: 'pedidos', principal: true }] : []),
+        ...(!empleado && !taxis && !escuela ? [{ texto: 'Pedidos', ruta: '/admin/pedidos', contador: 'pedidos' as const, icono: 'pedidos', principal: true }] : []),
         ...(q.veAgenda ? [{ texto: empleado ? 'Mi agenda' : 'Agenda', ruta: '/admin/agenda', icono: 'agenda', principal: true }] : []),
         ...(q.veTianguis ? [{ texto: 'Tianguis', ruta: '/admin/tianguis', contador: 'tianguis' as const, icono: 'tianguis' }] : []),
       ],

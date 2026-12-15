@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AdminApi } from '../admin.api';
+import { SesionService } from '../sesion';
 import { mensajeDeError } from '../autorizacion';
 import { NegocioTabs } from '../negocios/negocio-tabs';
 import { EscolarApi } from './escolar.api';
@@ -37,11 +38,11 @@ export function enlaceWhatsApp(telefono: string | null, texto: string): string |
   selector: 'app-cobranza-page',
   imports: [NegocioTabs, RouterLink],
   template: `
-    <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-cobranza" />
+    @if (!personal()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-cobranza" /> }
 
     <header class="escolar-cabeza">
-      <h2 class="subtitulo">Cobranza</h2>
-      <p class="ayuda">Los pagos en caja se registran en el expediente de cada alumno.</p>
+      <h2 class="subtitulo">{{ personal() ? 'Adeudos' : 'Cobranza' }}</h2>
+      <p class="ayuda">{{ personal() ? 'Toca un alumno para ver su cuenta y cobrar.' : 'Los pagos en caja se registran en el expediente de cada alumno.' }}</p>
     </header>
     @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
     @if (aviso(); as a) { <p class="exito" role="status">{{ a }}</p> }
@@ -59,7 +60,7 @@ export function enlaceWhatsApp(telefono: string | null, texto: string): string |
               <tbody>
                 @for (a of lista; track a.alumnoId) {
                   <tr>
-                    <td><a [routerLink]="['/admin/negocios', slug(), 'escolar', 'alumnos', a.alumnoId]">{{ a.alumno }}</a>
+                    <td><a [routerLink]="personal() ? ['/admin/escuela', slug(), 'caja', a.alumnoId] : ['/admin/negocios', slug(), 'escolar', 'alumnos', a.alumnoId]">{{ a.alumno }}</a>
                       <small>{{ a.cargosVencidos }} {{ a.cargosVencidos === 1 ? 'cargo' : 'cargos' }}</small></td>
                     <td>{{ a.grupo ?? '—' }}</td>
                     <td class="num"><strong>{{ pesos(a.saldoVencido) }}</strong></td>
@@ -81,6 +82,7 @@ export function enlaceWhatsApp(telefono: string | null, texto: string): string |
       }
     </section>
 
+    @if (!personal()) {
     <section class="ficha" aria-labelledby="t-generar">
       <h3 id="t-generar">Generar cargos del mes</h3>
       <p class="ayuda">Crea el cargo a todos los alumnos inscritos en el ciclo actual (del nivel del concepto). Si ya lo tienen, no se repite.
@@ -150,11 +152,15 @@ export function enlaceWhatsApp(telefono: string | null, texto: string): string |
         <div class="acciones"><button type="submit" class="btn primario" [disabled]="ocupado()">Guardar reglas</button></div>
       </form>
     </section>
+    }
   `,
   styles: [ESTILOS_ESCOLAR, `.tabla-escolar small { display: block; color: var(--tinta-suave); }`],
 })
 export class CobranzaPage {
   readonly slug = input.required<string>();
+  /** Pantalla de caja (/admin/escuela/…/adeudos): solo la lista de adeudos. */
+  readonly personal = input(false);
+  private readonly sesion = inject(SesionService);
 
   private readonly admin = inject(AdminApi);
   private readonly api = inject(EscolarApi);
@@ -163,9 +169,18 @@ export class CobranzaPage {
   protected readonly tipos = TIPOS_CONCEPTO;
   protected readonly niveles = NIVELES;
 
-  protected readonly negocio = rxResource({ params: () => this.slug(), stream: ({ params }) => this.admin.negocio(params) });
-  protected readonly reglas = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.reglas(params) });
-  protected readonly conceptos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.conceptos(params) });
+  protected readonly negocio = rxResource({
+    params: () => (this.personal() ? undefined : this.slug()),
+    stream: ({ params }) => this.admin.negocio(params),
+  });
+  protected readonly reglas = rxResource({
+    params: () => (this.personal() ? undefined : this.slug()),
+    stream: ({ params }) => this.api.reglas(params),
+  });
+  protected readonly conceptos = rxResource({
+    params: () => (this.personal() ? undefined : this.slug()),
+    stream: ({ params }) => this.api.conceptos(params),
+  });
   protected readonly adeudos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.adeudos(params) });
 
   private readonly r = computed<ReglasCobranza | undefined>(() => (this.reglas.hasValue() ? this.reglas.value() : undefined));
@@ -204,7 +219,8 @@ export class CobranzaPage {
   }
 
   protected whatsapp(a: Adeudo): string | null {
-    return enlaceWhatsApp(a.telefono, recordatorio(a, this.negocio.value()?.nombre ?? 'la escuela'));
+    const escuela = this.negocio.value()?.nombre ?? this.sesion.usuario()?.negocioNombre ?? 'la escuela';
+    return enlaceWhatsApp(a.telefono, recordatorio(a, escuela));
   }
 
   protected campo<K extends keyof EdicionConcepto>(k: K, v: EdicionConcepto[K]): void {

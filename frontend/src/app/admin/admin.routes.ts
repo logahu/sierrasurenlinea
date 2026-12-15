@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { aSuInicio, conAgenda, conSesion, sinEmpleado, sinRepartidor, soloDueno, conTianguis, conSitioTaxi, conChofer } from './autorizacion';
+import { aSuInicio, conAgenda, conSesion, sinEmpleado, sinRepartidor, soloDueno, conTianguis, conSitioTaxi, conChofer, conPersonalEscolar } from './autorizacion';
 
 /** Panel de administración: /admin. Se carga aparte, solo cuando alguien entra. */
 export const ADMIN_ROUTES: Routes = [
@@ -40,6 +40,42 @@ export const ADMIN_ROUTES: Routes = [
             title: 'Mi turno · Panel',
             canActivate: [conChofer],
             loadComponent: () => import('./taxis/mi-turno-page').then((m) => m.MiTurnoPage),
+          },
+          // Personal de una escuela: el maestro (su salón) y caja (cobro), sin el resto del panel.
+          {
+            path: 'escuela/:slug/asistencia',
+            title: 'Asistencia · Panel',
+            canActivate: [conPersonalEscolar('MAESTRO')],
+            data: { personal: true },
+            loadComponent: () => import('./escolar/asistencia-page').then((m) => m.AsistenciaPage),
+          },
+          {
+            path: 'escuela/:slug/calificaciones',
+            title: 'Calificaciones · Panel',
+            canActivate: [conPersonalEscolar('MAESTRO')],
+            data: { personal: true },
+            loadComponent: () => import('./escolar/calificaciones-page').then((m) => m.CalificacionesPage),
+          },
+          {
+            path: 'escuela/:slug/caja',
+            title: 'Caja · Panel',
+            canActivate: [conPersonalEscolar('CAJA')],
+            data: { personal: true },
+            loadComponent: () => import('./escolar/alumnos-page').then((m) => m.AlumnosPage),
+          },
+          {
+            path: 'escuela/:slug/caja/:alumno',
+            title: 'Cuenta del alumno · Panel',
+            canActivate: [conPersonalEscolar('CAJA')],
+            data: { personal: true },
+            loadComponent: () => import('./escolar/alumno-page').then((m) => m.AlumnoPage),
+          },
+          {
+            path: 'escuela/:slug/adeudos',
+            title: 'Adeudos · Panel',
+            canActivate: [conPersonalEscolar('CAJA')],
+            data: { personal: true },
+            loadComponent: () => import('./escolar/cobranza-page').then((m) => m.CobranzaPage),
           },
           {
             path: 'cuenta',
@@ -147,6 +183,11 @@ export const ADMIN_ROUTES: Routes = [
                 path: 'negocios/:slug/escolar/asistencia',
                 title: 'Asistencia · Panel',
                 loadComponent: () => import('./escolar/asistencia-page').then((m) => m.AsistenciaPage),
+              },
+              {
+                path: 'negocios/:slug/escolar/personal',
+                title: 'Personal de la escuela · Panel',
+                loadComponent: () => import('./escolar/personal-page').then((m) => m.PersonalPage),
               },
               {
                 path: 'negocios/:slug/escolar/cobranza',

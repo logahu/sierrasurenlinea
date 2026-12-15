@@ -49,6 +49,9 @@ public class AdminAcademicoResource {
     @Inject
     Academico academico;
 
+    @Inject
+    AccesoEscolar acceso;
+
     private Negocio escuela(String slug) {
         return ConfiguracionEscolar.exigirModulo(sesion.negocioEditable(slug));
     }
@@ -77,9 +80,10 @@ public class AdminAcademicoResource {
 
     @GET
     @Path("/periodos")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.MAESTRO})
     @Transactional
     public List<PeriodoDto> periodos(@PathParam("slug") String slug, @QueryParam("ciclo") Long ciclo) {
-        return academico.periodos(escuela(slug), ciclo);
+        return academico.periodos(acceso.comoPersonal(slug, Rol.MAESTRO), ciclo);
     }
 
     @POST
@@ -105,34 +109,46 @@ public class AdminAcademicoResource {
 
     @GET
     @Path("/grupos/{grupo}/calificaciones")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.MAESTRO})
     @Transactional
     public CapturaCalificaciones captura(@PathParam("slug") String slug, @PathParam("grupo") Long grupo,
                                          @QueryParam("materia") Long materia, @QueryParam("periodo") Long periodo) {
-        return academico.captura(escuela(slug), grupo, materia, periodo);
+        Negocio n = acceso.comoPersonal(slug, Rol.MAESTRO);
+        acceso.exigirMateria(ConfiguracionEscolar.grupo(n, grupo), materia);
+        return academico.captura(n, grupo, materia, periodo);
     }
 
     @PUT
     @Path("/grupos/{grupo}/calificaciones")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.MAESTRO})
     @Transactional
     public CapturaCalificaciones guardarCalificaciones(@PathParam("slug") String slug, @PathParam("grupo") Long grupo,
                                                        @Valid @NotNull GuardarCalificaciones e) {
-        return academico.guardarCalificaciones(escuela(slug), grupo, e, sesion.usuario());
+        Negocio n = acceso.comoPersonal(slug, Rol.MAESTRO);
+        acceso.exigirMateria(ConfiguracionEscolar.grupo(n, grupo), e.materiaId());
+        return academico.guardarCalificaciones(n, grupo, e, acceso.usuario());
     }
 
     @GET
     @Path("/grupos/{grupo}/asistencia")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.MAESTRO})
     @Transactional
     public PaseDeLista paseDeLista(@PathParam("slug") String slug, @PathParam("grupo") Long grupo,
                                    @QueryParam("fecha") LocalDate fecha) {
-        return academico.paseDeLista(escuela(slug), grupo, fecha);
+        Negocio n = acceso.comoPersonal(slug, Rol.MAESTRO);
+        acceso.exigirGrupo(ConfiguracionEscolar.grupo(n, grupo));
+        return academico.paseDeLista(n, grupo, fecha);
     }
 
     @PUT
     @Path("/grupos/{grupo}/asistencia")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.MAESTRO})
     @Transactional
     public PaseDeLista guardarAsistencia(@PathParam("slug") String slug, @PathParam("grupo") Long grupo,
                                          @Valid @NotNull GuardarAsistencia e) {
-        return academico.guardarAsistencia(escuela(slug), grupo, e, sesion.usuario());
+        Negocio n = acceso.comoPersonal(slug, Rol.MAESTRO);
+        acceso.exigirGrupo(ConfiguracionEscolar.grupo(n, grupo));
+        return academico.guardarAsistencia(n, grupo, e, acceso.usuario());
     }
 
     @GET

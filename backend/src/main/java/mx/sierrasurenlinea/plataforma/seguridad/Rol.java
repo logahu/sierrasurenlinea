@@ -14,6 +14,10 @@ public final class Rol {
     public static final String BASE = "BASE";
     /** Sitio de taxis: maneja una unidad; solo ve su turno. */
     public static final String CHOFER = "CHOFER";
+    /** Escuela (módulo escolar): pasa lista y captura calificaciones solo de sus grupos y materias. */
+    public static final String MAESTRO = "MAESTRO";
+    /** Escuela (módulo escolar): cobra en caja y ve estados de cuenta y adeudos; nada académico ni de configuración. */
+    public static final String CAJA = "CAJA";
 
     private Rol() {
     }

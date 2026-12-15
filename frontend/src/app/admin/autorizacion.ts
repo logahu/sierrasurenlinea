@@ -54,7 +54,7 @@ export const conSesion: CanActivateFn = (_route, state) => {
 export const sinRepartidor: CanActivateFn = () => {
   const sesion = inject(SesionService);
   if (sesion.esRepartidor()) return inject(Router).createUrlTree(['/admin/pedidos']);
-  if (sesion.esBase() || sesion.esChofer()) return inject(Router).parseUrl(sesion.inicio());
+  if (sesion.esBase() || sesion.esChofer() || sesion.esPersonalEscolar()) return inject(Router).parseUrl(sesion.inicio());
   if (sesion.esEmpleado()) return inject(Router).createUrlTree(['/admin/agenda']);
   return true;
 };
@@ -63,8 +63,19 @@ export const sinRepartidor: CanActivateFn = () => {
 export const sinEmpleado: CanActivateFn = () => {
   const sesion = inject(SesionService);
   if (sesion.esEmpleado()) return inject(Router).createUrlTree(['/admin/agenda']);
-  if (sesion.esBase() || sesion.esChofer()) return inject(Router).parseUrl(sesion.inicio());
+  if (sesion.esBase() || sesion.esChofer() || sesion.esPersonalEscolar()) return inject(Router).parseUrl(sesion.inicio());
   return true;
+};
+
+/**
+ * Pantallas del personal de una escuela (/admin/escuela/:slug/…): el maestro las de su salón y caja
+ * las de cobro, solo de su escuela. El administrador y el encargado usan las del negocio.
+ */
+export const conPersonalEscolar = (rol: 'MAESTRO' | 'CAJA'): CanActivateFn => (route) => {
+  const sesion = inject(SesionService);
+  const u = sesion.usuario();
+  if (u?.rol === rol && u.negocioSlug === route.paramMap.get('slug')) return true;
+  return inject(Router).parseUrl(sesion.inicio());
 };
 
 /** Panel del sitio de taxis: administrador, presidente (encargado) y base; el chofer, a su turno. */

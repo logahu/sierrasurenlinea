@@ -19,8 +19,8 @@ import {
   selector: 'app-alumno-page',
   imports: [NegocioTabs, RouterLink],
   template: `
-    <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-alumnos" />
-    <p class="migas"><a [routerLink]="['/admin/negocios', slug(), 'escolar', 'alumnos']">Alumnos</a> / {{ a()?.nombre ?? '…' }}</p>
+    @if (!personal()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-alumnos" /> }
+    <p class="migas"><a [routerLink]="personal() ? ['/admin/escuela', slug(), 'caja'] : ['/admin/negocios', slug(), 'escolar', 'alumnos']">{{ personal() ? 'Caja' : 'Alumnos' }}</a> / {{ a()?.nombre ?? '…' }}</p>
     @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
 
     @if (detalle.error(); as e) {
@@ -31,7 +31,8 @@ import {
           @if (al.estado !== 'ACTIVO') { <span class="chip-escolar alerta">{{ al.estado === 'BAJA' ? 'Dado de baja' : 'Egresado' }}</span> }
         </h2>
         <p class="ayuda">CURP <code>{{ al.curp }}</code> · nació el {{ al.fechaNacimiento }} · {{ grupoActual() ?? 'sin grupo en el ciclo actual' }}
-          @if (grupoActual()) { · <a [routerLink]="['boleta']">Ver boleta</a> }</p>
+          @if (grupoActual() && !personal()) { · <a [routerLink]="['boleta']">Ver boleta</a> }</p>
+        @if (personal() && tutorQuePaga(); as t) { <p class="ayuda">Paga: {{ t.nombre }} · {{ telefono(t.telefono) }}</p> }
       </header>
 
       <section class="ficha" aria-labelledby="t-cuenta">
@@ -59,7 +60,7 @@ import {
                     <td class="num">{{ pesos(g.monto) }}</td>
                     <td class="num">{{ pesos(g.pagado) }}</td>
                     <td class="num"><strong>{{ pesos(g.saldo) }}</strong></td>
-                    <td class="num">@if (g.estado === 'PENDIENTE' && g.pagado === 0) {
+                    <td class="num">@if (g.estado === 'PENDIENTE' && g.pagado === 0 && !personal()) {
                       <button type="button" class="btn peligro" [disabled]="ocupado()" (click)="cancelarCargo(g)">Cancelar</button>
                     }</td>
                   </tr>
@@ -114,6 +115,7 @@ import {
             </form>
           </details>
 
+          @if (!personal()) {
           <details>
             <summary>Beca del ciclo actual</summary>
             <form class="formulario" (submit)="$event.preventDefault(); guardarBeca()">
@@ -127,6 +129,7 @@ import {
               <div class="acciones"><button type="submit" class="btn" [disabled]="ocupado()">Guardar beca</button></div>
             </form>
           </details>
+          }
 
           @if (c.pagos.length) {
             <h4>Pagos</h4>
@@ -135,7 +138,7 @@ import {
                 <li [class.apagado]="p.estado === 'CANCELADO'">
                   <div><strong>Folio {{ p.folio }}</strong> · {{ pesos(p.monto) }} · {{ forma_(p.forma) }} · {{ p.fecha }}
                     <small>{{ aplicadoA(p) }}@if (p.referencia) { · Ref. {{ p.referencia }} }@if (p.estado === 'CANCELADO') { · Cancelado: {{ p.motivoCancelacion }} }</small></div>
-                  @if (p.estado === 'APLICADO') {
+                  @if (p.estado === 'APLICADO' && !personal()) {
                     <button type="button" class="btn peligro" [disabled]="ocupado()" (click)="cancelarPago(p)">Cancelar</button>
                   }
                 </li>
@@ -147,6 +150,7 @@ import {
         }
       </section>
 
+      @if (!personal()) {
       <section class="ficha" aria-labelledby="t-grupo">
         <h3 id="t-grupo">Grupo</h3>
         @if (al.estado === 'ACTIVO') {
@@ -215,6 +219,7 @@ import {
           </div>
         </form>
       </section>
+      }
     } @else {
       <p class="ayuda" role="status">Cargando…</p>
     }
@@ -236,6 +241,8 @@ export class AlumnoPage {
   readonly slug = input.required<string>();
   /** Id del alumno (de la ruta). */
   readonly alumno = input.required<string>();
+  /** Pantalla de caja (/admin/escuela/…/caja/:id): solo la cuenta para cobrar; sin becas, cancelaciones ni expediente. */
+  readonly personal = input(false);
 
   private readonly admin = inject(AdminApi);
   private readonly api = inject(EscolarApi);
@@ -246,7 +253,10 @@ export class AlumnoPage {
   protected readonly hoy = hoyEnMexico();
 
   private readonly id = computed(() => Number(this.alumno()));
-  protected readonly negocio = rxResource({ params: () => this.slug(), stream: ({ params }) => this.admin.negocio(params) });
+  protected readonly negocio = rxResource({
+    params: () => (this.personal() ? undefined : this.slug()),
+    stream: ({ params }) => this.admin.negocio(params),
+  });
   protected readonly detalle = rxResource({
     params: () => ({ slug: this.slug(), id: this.id() }),
     stream: ({ params }) => this.api.alumno(params.slug, params.id),
@@ -255,14 +265,21 @@ export class AlumnoPage {
     params: () => ({ slug: this.slug(), id: this.id() }),
     stream: ({ params }) => this.api.estadoDeCuenta(params.slug, params.id),
   });
-  protected readonly grupos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.grupos(params) });
+  protected readonly grupos = rxResource({
+    params: () => (this.personal() ? undefined : this.slug()),
+    stream: ({ params }) => this.api.grupos(params),
+  });
   protected readonly conceptos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.conceptos(params) });
 
   protected readonly a = computed<AlumnoDetalle | undefined>(() => (this.detalle.hasValue() ? this.detalle.value() : undefined));
+  /** Su grupo del ciclo actual (caja no carga los grupos: toma la inscripción más reciente). */
   protected readonly grupoActual = computed(() => {
+    const inscrito = this.a()?.inscripciones.filter((i) => i.estado === 'INSCRITO') ?? [];
+    if (this.personal()) return inscrito[0]?.grupo ?? null;
     const ids = new Set((this.grupos.value() ?? []).map((g) => g.id));
-    return this.a()?.inscripciones.find((i) => i.estado === 'INSCRITO' && ids.has(i.grupoId))?.grupo ?? null;
+    return inscrito.find((i) => ids.has(i.grupoId))?.grupo ?? null;
   });
+  protected readonly tutorQuePaga = computed(() => this.a()?.tutores.find((t) => t.paga) ?? null);
   protected readonly conceptosActivos = computed(() => (this.conceptos.value() ?? []).filter((k) => k.activo));
 
   protected readonly elegidos = signal<ReadonlySet<number>>(new Set());
