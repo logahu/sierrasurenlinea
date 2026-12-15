@@ -88,6 +88,8 @@ export interface Negocio {
   instagram?: string | null;
   facebook?: string | null;
   videosInstagram?: string[];
+  /** Fotos del carrusel de su página. */
+  galeria?: string[];
   /** Solo servicios: cuánto adelanta el repartidor, en MXN. */
   topeAdelanto?: number | null;
   /** Su giro en la portada. */

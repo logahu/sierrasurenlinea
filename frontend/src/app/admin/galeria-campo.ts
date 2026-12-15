@@ -23,13 +23,13 @@ export const MAX_GALERIA = 8;
           }
         </ul>
       }
-      @if (fotos().length < maximo) {
+      @if (fotos().length < maximo()) {
         <label class="btn secundario" [class.deshabilitado]="subiendo()">
           {{ subiendo() ? 'Subiendo ' + progreso() + '…' : '+ Agregar fotos' }}
           <input type="file" accept="image/*" multiple (change)="agregar($event)" [disabled]="subiendo()" hidden />
         </label>
       }
-      <small>Hasta {{ maximo }} fotos además de la principal. Se recortan cuadradas y se comprimen.</small>
+      <small>{{ ayuda() ?? 'Hasta ' + maximo() + ' fotos además de la principal. Se recortan cuadradas y se comprimen.' }}</small>
       @if (error()) { <small class="error-foto" role="alert">{{ error() }}</small> }
     </div>
   `,
@@ -37,7 +37,9 @@ export const MAX_GALERIA = 8;
 export class GaleriaCampo {
   readonly slug = input.required<string>();
   readonly fotos = model<string[]>([]);
-  protected readonly maximo = MAX_GALERIA;
+  readonly maximo = input(MAX_GALERIA);
+  /** Texto bajo el botón; por omisión, el de la galería de un producto. */
+  readonly ayuda = input<string | null>(null);
 
   private readonly servicio = inject(FotosService);
   protected readonly subiendo = signal(false);
@@ -46,7 +48,7 @@ export class GaleriaCampo {
 
   protected async agregar(evento: Event): Promise<void> {
     const entrada = evento.target as HTMLInputElement;
-    const archivos = [...(entrada.files ?? [])].slice(0, MAX_GALERIA - this.fotos().length);
+    const archivos = [...(entrada.files ?? [])].slice(0, this.maximo() - this.fotos().length);
     entrada.value = '';
     if (!archivos.length) return;
     this.error.set(null);

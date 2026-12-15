@@ -59,6 +59,9 @@
     <!-- Video de presentación (YouTube): fragmento en silencio y el completo con sonido. -->
     <app-video-presentacion [id]="n!.videoPresentacion!" [inicio]="n!.videoInicio" [fin]="n!.videoFin" [nombre]="n!.nombre" />
   }
+  @if (n?.galeria?.length && !categoria()) {
+    <app-carrusel-fotos [fotos]="n!.galeria" [nombre]="n!.nombre" />
+  }
   @if (n && cotiza()) {
     <!-- Cotización (tapicería): sin carrito; el cliente manda fotos por WhatsApp. -->
     <app-cotizar-whatsapp [negocio]="n" />

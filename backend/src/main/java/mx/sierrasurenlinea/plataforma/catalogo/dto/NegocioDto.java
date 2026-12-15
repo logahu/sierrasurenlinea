@@ -43,6 +43,8 @@ public record NegocioDto(
         String instagram,
         String facebook,
         List<String> videosInstagram,
+        /** Fotos del carrusel de su página. */
+        List<String> galeria,
         boolean soloMayoresEdad,
         /** Si se muestra dentro de la app de Google Play. */
         boolean visibleApp,
@@ -85,6 +87,7 @@ public record NegocioDto(
                 n.videoPresentacion, n.videoInicio, n.videoFin,
                 mx.sierrasurenlinea.plataforma.catalogo.model.VideosYoutube.separar(n.videosProceso),
                 n.instagram, n.facebook, mx.sierrasurenlinea.plataforma.catalogo.model.RedesSociales.separar(n.videosInstagram),
+                mx.sierrasurenlinea.plataforma.catalogo.model.RedesSociales.separar(n.galeria),
                 n.soloMayoresEdad, n.visibleApp, n.estado, n.topeAdelanto, n.modoPedido(), GiroDto.Resumen.de(n.giro),
                 n.creadoEn, patrocinado, categorias, tiposEncargo, n.modulosActivos());
     }

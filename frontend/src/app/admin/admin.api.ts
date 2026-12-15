@@ -54,6 +54,11 @@ export class AdminApi {
     return this.http.put<NegocioAdmin>(`${this.base}/negocios/${encodeURIComponent(slug)}`, datos);
   }
 
+  /** Fotos del carrusel de la página del negocio, en orden; vacía lo quita. */
+  guardarGaleria(slug: string, fotos: string[]): Observable<NegocioAdmin> {
+    return this.http.put<NegocioAdmin>(`${this.base}/negocios/${encodeURIComponent(slug)}/galeria`, { fotos });
+  }
+
   cambiarEstado(slug: string, estado: 'PUBLICO' | 'PRUEBAS' | 'OCULTO'): Observable<NegocioAdmin> {
     return this.http.put<NegocioAdmin>(`${this.base}/negocios/${encodeURIComponent(slug)}/estado`, { estado });
   }
