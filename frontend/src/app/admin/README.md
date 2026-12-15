@@ -10,7 +10,7 @@ Organizado igual que el backend (`plataforma` / `modulos`):
 | `usuarios/` | Usuarios del panel y cuentas de prueba |
 | `sitio/` | Colonias y envíos, historial |
 | `agenda/` | Agenda, equipo y horario de citas, días sin servicio |
-| `escolar/` | Control escolar: niveles, ciclos y grupos; alumnos (alta, importación CSV, tutores, inscripción); cobranza |
+| `escolar/` | Control escolar: niveles, ciclos y grupos; alumnos (alta, importación CSV, tutores, inscripción); cobranza; materias, periodos, calificaciones, asistencia y boleta |
 | `cobros/` · `lealtad/` · `pedidos/` · `publicidad/` · `tablero/` · `taxis/` · `tianguis/` | Cada módulo con sus pantallas |
 
 Reglas (las revisa `scripts/revisar-modulos.mjs` antes de cada `npm run build`):

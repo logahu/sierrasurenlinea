@@ -129,6 +129,26 @@ export const ADMIN_ROUTES: Routes = [
                 loadComponent: () => import('./escolar/alumno-page').then((m) => m.AlumnoPage),
               },
               {
+                path: 'negocios/:slug/escolar/alumnos/:alumno/boleta',
+                title: 'Boleta · Panel',
+                loadComponent: () => import('./escolar/boleta-page').then((m) => m.BoletaPage),
+              },
+              {
+                path: 'negocios/:slug/escolar/materias',
+                title: 'Materias y periodos · Panel',
+                loadComponent: () => import('./escolar/materias-page').then((m) => m.MateriasPage),
+              },
+              {
+                path: 'negocios/:slug/escolar/calificaciones',
+                title: 'Calificaciones · Panel',
+                loadComponent: () => import('./escolar/calificaciones-page').then((m) => m.CalificacionesPage),
+              },
+              {
+                path: 'negocios/:slug/escolar/asistencia',
+                title: 'Asistencia · Panel',
+                loadComponent: () => import('./escolar/asistencia-page').then((m) => m.AsistenciaPage),
+              },
+              {
                 path: 'negocios/:slug/escolar/cobranza',
                 title: 'Cobranza escolar · Panel',
                 loadComponent: () => import('./escolar/cobranza-page').then((m) => m.CobranzaPage),
