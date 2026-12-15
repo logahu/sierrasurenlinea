@@ -7,6 +7,9 @@ import {
   EdicionTutor, EstadoDeCuenta, Grupo, NivelEscolar, NuevoGrupo, NuevoPago, PagoEscolar, ReglasCobranza,
   ResultadoImportacion,
 } from './escolar.model';
+import {
+  Boleta, CapturaCalificaciones, EdicionMateria, EdicionPeriodo, EstadoAsistencia, Falta, Materia, PaseDeLista, Periodo,
+} from './academico.model';
 
 /** Control escolar en el panel. El token lo agrega el interceptor del panel. */
 @Injectable({ providedIn: 'root' })
@@ -154,5 +157,66 @@ export class EscolarApi {
 
   adeudos(slug: string): Observable<Adeudo[]> {
     return this.http.get<Adeudo[]>(this.url(slug, '/cobranza/adeudos'));
+  }
+
+  // ---------------------------------------------------------------- Académico
+
+  materias(slug: string, filtro: { nivel?: string; grado?: number } = {}): Observable<Materia[]> {
+    const params: Record<string, string> = {};
+    if (filtro.nivel) params['nivel'] = filtro.nivel;
+    if (filtro.grado) params['grado'] = String(filtro.grado);
+    return this.http.get<Materia[]>(this.url(slug, '/academico/materias'), { params });
+  }
+
+  crearMateria(slug: string, datos: EdicionMateria): Observable<Materia> {
+    return this.http.post<Materia>(this.url(slug, '/academico/materias'), datos);
+  }
+
+  editarMateria(slug: string, id: number, datos: EdicionMateria): Observable<Materia> {
+    return this.http.put<Materia>(this.url(slug, `/academico/materias/${id}`), datos);
+  }
+
+  /** Sin ciclo: los del ciclo actual. */
+  periodos(slug: string, ciclo?: number | null): Observable<Periodo[]> {
+    return this.http.get<Periodo[]>(this.url(slug, '/academico/periodos'), { params: ciclo ? { ciclo } : {} });
+  }
+
+  crearPeriodo(slug: string, datos: EdicionPeriodo): Observable<Periodo> {
+    return this.http.post<Periodo>(this.url(slug, '/academico/periodos'), datos);
+  }
+
+  crearTrimestres(slug: string): Observable<Periodo[]> {
+    return this.http.post<Periodo[]>(this.url(slug, '/academico/periodos/trimestres'), {});
+  }
+
+  editarPeriodo(slug: string, id: number, datos: EdicionPeriodo): Observable<Periodo> {
+    return this.http.put<Periodo>(this.url(slug, `/academico/periodos/${id}`), datos);
+  }
+
+  captura(slug: string, grupo: number, materia: number, periodo: number): Observable<CapturaCalificaciones> {
+    return this.http.get<CapturaCalificaciones>(this.url(slug, `/academico/grupos/${grupo}/calificaciones`), { params: { materia, periodo } });
+  }
+
+  guardarCalificaciones(slug: string, grupo: number, materiaId: number, periodoId: number,
+                        calificaciones: { alumnoId: number; valor: number | null; observacion: string | null }[]): Observable<CapturaCalificaciones> {
+    return this.http.put<CapturaCalificaciones>(this.url(slug, `/academico/grupos/${grupo}/calificaciones`),
+      { materiaId, periodoId, calificaciones });
+  }
+
+  paseDeLista(slug: string, grupo: number, fecha: string): Observable<PaseDeLista> {
+    return this.http.get<PaseDeLista>(this.url(slug, `/academico/grupos/${grupo}/asistencia`), { params: { fecha } });
+  }
+
+  guardarAsistencia(slug: string, grupo: number, fecha: string,
+                    registros: { alumnoId: number; estado: EstadoAsistencia | null; nota: string | null }[]): Observable<PaseDeLista> {
+    return this.http.put<PaseDeLista>(this.url(slug, `/academico/grupos/${grupo}/asistencia`), { fecha, registros });
+  }
+
+  faltas(slug: string, fecha: string): Observable<Falta[]> {
+    return this.http.get<Falta[]>(this.url(slug, '/academico/faltas'), { params: { fecha } });
+  }
+
+  boleta(slug: string, alumno: number, ciclo?: number | null): Observable<Boleta> {
+    return this.http.get<Boleta>(this.url(slug, `/academico/alumnos/${alumno}/boleta`), { params: ciclo ? { ciclo } : {} });
   }
 }

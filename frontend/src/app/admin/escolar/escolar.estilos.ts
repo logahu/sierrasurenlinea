@@ -10,6 +10,8 @@ export const ESTILOS_ESCOLAR = `
   .lista li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem;
               padding: .55rem .8rem; border: 1px solid var(--linea); border-radius: var(--panel-radio); }
   .lista li.apagado { opacity: .6; }
+  .lista a:not(.btn) { color: var(--acento-texto); }
+  .lista a.btn { text-decoration: none; color: inherit; }
   .lista small { display: block; color: var(--tinta-suave); }
   .tabla-escolar { width: 100%; border-collapse: collapse; font-size: .92rem; }
   .tabla-escolar th, .tabla-escolar td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--linea); vertical-align: top; }

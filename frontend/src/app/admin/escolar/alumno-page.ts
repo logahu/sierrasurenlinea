@@ -30,7 +30,8 @@ import {
         <h2 class="subtitulo">{{ al.nombre }} {{ al.apellidoPaterno }} {{ al.apellidoMaterno ?? '' }}
           @if (al.estado !== 'ACTIVO') { <span class="chip-escolar alerta">{{ al.estado === 'BAJA' ? 'Dado de baja' : 'Egresado' }}</span> }
         </h2>
-        <p class="ayuda">CURP <code>{{ al.curp }}</code> · nació el {{ al.fechaNacimiento }} · {{ grupoActual() ?? 'sin grupo en el ciclo actual' }}</p>
+        <p class="ayuda">CURP <code>{{ al.curp }}</code> · nació el {{ al.fechaNacimiento }} · {{ grupoActual() ?? 'sin grupo en el ciclo actual' }}
+          @if (grupoActual()) { · <a [routerLink]="['boleta']">Ver boleta</a> }</p>
       </header>
 
       <section class="ficha" aria-labelledby="t-cuenta">
