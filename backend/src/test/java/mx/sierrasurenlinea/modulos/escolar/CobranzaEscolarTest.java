@@ -128,7 +128,10 @@ class CobranzaEscolarTest {
                 .then().statusCode(200).body("generados", equalTo(2));
 
         // Estado de cuenta de Ana: septiembre ya trae el recargo; uniforme suelto que vence hoy.
+        como(dueno).when().get(cob + "/alumnos/" + juan).then().statusCode(200)
+                .body("beca.porcentaje", pesos("50")).body("beca.motivo", equalTo("Hijo de maestra"));
         como(dueno).when().get(cob + "/alumnos/" + ana).then().statusCode(200)
+                .body("beca", org.hamcrest.Matchers.nullValue())
                 .body("saldo", pesos("4100")).body("saldoVencido", pesos("2100"))
                 .body("cargos.find { it.periodo == '2026-09' }.recargo", pesos("100"))
                 .body("cargos.find { it.periodo == '2026-09' }.descripcion", equalTo("Colegiatura primaria septiembre 2026"));

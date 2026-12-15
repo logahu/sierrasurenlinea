@@ -8,7 +8,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ADMIN = resolve(dirname(fileURLToPath(import.meta.url)), '../src/app/admin');
-const MODULOS = new Set(['agenda', 'cobros', 'lealtad', 'pedidos', 'publicidad', 'tablero', 'taxis', 'tianguis']);
+const MODULOS = new Set(['agenda', 'cobros', 'escolar', 'lealtad', 'pedidos', 'publicidad', 'tablero', 'taxis', 'tianguis']);
 const ARMADO = new Set(['admin.routes.ts', 'panel-layout.ts', 'inicio-panel.ts']);
 
 function archivos(dir) {
