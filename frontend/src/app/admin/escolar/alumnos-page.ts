@@ -16,10 +16,11 @@ import { PLANTILLA_CSV, ResultadoImportacion, resumenImportacion } from './escol
   selector: 'app-alumnos-page',
   imports: [NegocioTabs, RouterLink],
   template: `
-    <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-alumnos" />
+    @if (!personal()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-alumnos" /> }
 
     <header class="escolar-cabeza">
-      <h2 class="subtitulo">Alumnos</h2>
+      <h2 class="subtitulo">{{ personal() ? 'Caja' : 'Alumnos' }}</h2>
+      @if (personal()) { <p class="ayuda">Busca al alumno por su nombre o su CURP para ver lo que debe y cobrar.</p> }
     </header>
 
     <section class="ficha" aria-labelledby="t-buscar">
@@ -28,12 +29,14 @@ import { PLANTILLA_CSV, ResultadoImportacion, resumenImportacion } from './escol
         <label class="busca">Nombre o CURP
           <input type="search" [value]="texto()" (input)="texto.set($any($event.target).value)" placeholder="Ana Pérez" />
         </label>
-        <label>Grupo
-          <select [value]="grupo() ?? ''" (change)="grupo.set(+$any($event.target).value || null); buscar()">
-            <option value="">Todos</option>
-            @for (g of grupos.value() ?? []; track g.id) { <option [value]="g.id">{{ g.etiqueta }} ({{ g.inscritos }})</option> }
-          </select>
-        </label>
+        @if (!personal()) {
+          <label>Grupo
+            <select [value]="grupo() ?? ''" (change)="grupo.set(+$any($event.target).value || null); buscar()">
+              <option value="">Todos</option>
+              @for (g of grupos.value() ?? []; track g.id) { <option [value]="g.id">{{ g.etiqueta }} ({{ g.inscritos }})</option> }
+            </select>
+          </label>
+        }
         <div class="acciones"><button type="submit" class="btn">Buscar</button></div>
       </form>
       @if (alumnos.error(); as e) { <p class="error" role="alert">{{ mensaje(e) }}</p> }
@@ -56,6 +59,7 @@ import { PLANTILLA_CSV, ResultadoImportacion, resumenImportacion } from './escol
       </div>
     </section>
 
+    @if (!personal()) {
     <section class="ficha" aria-labelledby="t-alta">
       <h3 id="t-alta">Nuevo alumno</h3>
       <form class="formulario" (submit)="$event.preventDefault(); crear()" novalidate>
@@ -90,11 +94,14 @@ import { PLANTILLA_CSV, ResultadoImportacion, resumenImportacion } from './escol
       }
       @if (errorImportar(); as e) { <p class="error" role="alert">{{ e }}</p> }
     </section>
+    }
   `,
   styles: [ESTILOS_ESCOLAR, `.busca { grid-column: span 2; } code { font-size: .85rem; }`],
 })
 export class AlumnosPage {
   readonly slug = input.required<string>();
+  /** Pantalla de caja (/admin/escuela/…/caja): solo buscar; sin alta, importación ni menú del negocio. */
+  readonly personal = input(false);
 
   private readonly admin = inject(AdminApi);
   private readonly api = inject(EscolarApi);
@@ -103,8 +110,14 @@ export class AlumnosPage {
   protected readonly resumen = resumenImportacion;
   protected readonly plantilla = 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + PLANTILLA_CSV);
 
-  protected readonly negocio = rxResource({ params: () => this.slug(), stream: ({ params }) => this.admin.negocio(params) });
-  protected readonly grupos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.grupos(params) });
+  protected readonly negocio = rxResource({
+    params: () => (this.personal() ? undefined : this.slug()),
+    stream: ({ params }) => this.admin.negocio(params),
+  });
+  protected readonly grupos = rxResource({
+    params: () => (this.personal() ? undefined : this.slug()),
+    stream: ({ params }) => this.api.grupos(params),
+  });
 
   protected readonly texto = signal('');
   protected readonly grupo = signal<number | null>(null);

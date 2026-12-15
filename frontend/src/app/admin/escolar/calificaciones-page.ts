@@ -30,7 +30,7 @@ export function revisarCaptura(c: CapturaCalificaciones, celdas: Record<number, 
   selector: 'app-calificaciones-page',
   imports: [NegocioTabs],
   template: `
-    <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-calificaciones" />
+    @if (!personal()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-calificaciones" /> }
     <header class="escolar-cabeza"><h2 class="subtitulo">Calificaciones</h2></header>
 
     <section class="ficha">
@@ -38,13 +38,13 @@ export function revisarCaptura(c: CapturaCalificaciones, celdas: Record<number, 
         <label>Grupo
           <select [value]="grupo() ?? ''" (change)="grupo.set(+$any($event.target).value || null)">
             <option value="">Elige…</option>
-            @for (g of grupos.value() ?? []; track g.id) { @if (g.activo) { <option [value]="g.id">{{ g.etiqueta }}</option> } }
+            @for (g of grupos.value() ?? []; track g.grupoId) { <option [value]="g.grupoId">{{ g.grupo }}</option> }
           </select>
         </label>
         <label>Materia
           <select [value]="materia() ?? ''" (change)="materia.set(+$any($event.target).value || null)" [disabled]="!grupo()">
             <option value="">Elige…</option>
-            @for (m of materias.value() ?? []; track m.id) { @if (m.activa) { <option [value]="m.id">{{ m.nombre }}</option> } }
+            @for (m of materias(); track m.id) { <option [value]="m.id">{{ m.nombre }}</option> }
           </select>
         </label>
         <label>Periodo
@@ -54,11 +54,14 @@ export function revisarCaptura(c: CapturaCalificaciones, celdas: Record<number, 
           </select>
         </label>
       </div>
-      @if (grupo() && !(materias.value() ?? []).length && !materias.isLoading()) {
-        <p class="ayuda">Este grado no tiene materias: agrégalas en «Materias y periodos».</p>
+      @if (personal() && !(grupos.value() ?? []).length && !grupos.isLoading()) {
+        <p class="ayuda">Todavía no tienes grupos asignados. Pídele al encargado de la escuela que te asigne los tuyos.</p>
+      }
+      @if (grupo() && !materias().length) {
+        <p class="ayuda">{{ personal() ? 'No tienes materias de este grupo a tu cargo.' : 'Este grado no tiene materias: agrégalas en «Materias y periodos».' }}</p>
       }
       @if (!(periodos.value() ?? []).length && !periodos.isLoading()) {
-        <p class="ayuda">El ciclo actual no tiene periodos: créalos en «Materias y periodos».</p>
+        <p class="ayuda">{{ personal() ? 'El ciclo actual todavía no tiene periodos de evaluación.' : 'El ciclo actual no tiene periodos: créalos en «Materias y periodos».' }}</p>
       }
     </section>
 
@@ -111,21 +114,24 @@ export function revisarCaptura(c: CapturaCalificaciones, celdas: Record<number, 
 })
 export class CalificacionesPage {
   readonly slug = input.required<string>();
+  /** Pantalla del maestro (/admin/escuela/…): sin el menú del negocio; solo sus grupos y materias. */
+  readonly personal = input(false);
 
   private readonly admin = inject(AdminApi);
   private readonly api = inject(EscolarApi);
   protected readonly mensaje = mensajeDeError;
   protected readonly reprobada = reprobada;
 
-  protected readonly negocio = rxResource({ params: () => this.slug(), stream: ({ params }) => this.admin.negocio(params) });
-  protected readonly grupos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.grupos(params) });
+  protected readonly negocio = rxResource({
+    params: () => (this.personal() ? undefined : this.slug()),
+    stream: ({ params }) => this.admin.negocio(params),
+  });
+  protected readonly grupos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.misGrupos(params) });
   protected readonly periodos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.periodos(params) });
   protected readonly grupo = signal<number | null>(null);
-  private readonly grupoElegido = computed(() => (this.grupos.value() ?? []).find((g) => g.id === this.grupo()));
-  protected readonly materias = rxResource({
-    params: () => ({ slug: this.slug(), g: this.grupoElegido() }),
-    stream: ({ params }) => (params.g ? this.api.materias(params.slug, { nivel: params.g.nivel, grado: params.g.grado }) : of([])),
-  });
+  private readonly grupoElegido = computed(() => (this.grupos.value() ?? []).find((g) => g.grupoId === this.grupo()));
+  /** Las materias que quien entra puede calificar en el grupo elegido. */
+  protected readonly materias = computed(() => (this.grupoElegido()?.materias ?? []).filter((m) => m.activa));
   protected readonly materia = linkedSignal<number | null>(() => {
     void this.grupo();
     return null;

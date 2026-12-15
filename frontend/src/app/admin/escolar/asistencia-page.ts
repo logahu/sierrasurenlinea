@@ -16,7 +16,7 @@ import { hoyEnMexico, telefonoLegible } from './escolar.model';
   selector: 'app-asistencia-page',
   imports: [NegocioTabs, RouterLink],
   template: `
-    <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-asistencia" />
+    @if (!personal()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-asistencia" /> }
     <header class="escolar-cabeza"><h2 class="subtitulo">Asistencia</h2></header>
 
     <section class="ficha">
@@ -24,7 +24,7 @@ import { hoyEnMexico, telefonoLegible } from './escolar.model';
         <label>Grupo
           <select [value]="grupo() ?? ''" (change)="grupo.set(+$any($event.target).value || null)">
             <option value="">Elige…</option>
-            @for (g of grupos.value() ?? []; track g.id) { @if (g.activo) { <option [value]="g.id">{{ g.etiqueta }}</option> } }
+            @for (g of grupos.value() ?? []; track g.grupoId) { <option [value]="g.grupoId">{{ g.grupo }}</option> }
           </select>
         </label>
         <label>Día <input type="date" [max]="hoy" [value]="fecha()" (input)="fecha.set($any($event.target).value || hoy)" /></label>
@@ -64,6 +64,11 @@ import { hoyEnMexico, telefonoLegible } from './escolar.model';
       <p class="error" role="alert">{{ mensaje(e) }}</p>
     }
 
+    @if (personal() && !(grupos.value() ?? []).length && !grupos.isLoading()) {
+      <p class="ayuda">Todavía no tienes grupos asignados. Pídele al encargado de la escuela que te asigne los tuyos.</p>
+    }
+
+    @if (!personal()) {
     <section class="ficha" aria-labelledby="t-faltas">
       <h3 id="t-faltas">Faltas y retardos del {{ fecha() }} en la escuela</h3>
       <ul class="lista">
@@ -79,6 +84,7 @@ import { hoyEnMexico, telefonoLegible } from './escolar.model';
         }
       </ul>
     </section>
+    }
   `,
   styles: [ESTILOS_ESCOLAR, `
     .acciones-lista { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-bottom: .6rem; }
@@ -94,6 +100,8 @@ import { hoyEnMexico, telefonoLegible } from './escolar.model';
 })
 export class AsistenciaPage {
   readonly slug = input.required<string>();
+  /** Pantalla del maestro (/admin/escuela/…): sin el menú del negocio ni las faltas de toda la escuela. */
+  readonly personal = input(false);
 
   private readonly admin = inject(AdminApi);
   private readonly api = inject(EscolarApi);
@@ -102,8 +110,11 @@ export class AsistenciaPage {
   protected readonly telefono = telefonoLegible;
   protected readonly hoy = hoyEnMexico();
 
-  protected readonly negocio = rxResource({ params: () => this.slug(), stream: ({ params }) => this.admin.negocio(params) });
-  protected readonly grupos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.grupos(params) });
+  protected readonly negocio = rxResource({
+    params: () => (this.personal() ? undefined : this.slug()),
+    stream: ({ params }) => this.admin.negocio(params),
+  });
+  protected readonly grupos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.misGrupos(params) });
   protected readonly grupo = signal<number | null>(null);
   protected readonly fecha = signal(this.hoy);
   protected readonly lista = rxResource({
@@ -111,7 +122,7 @@ export class AsistenciaPage {
     stream: ({ params }) => (params.g ? this.api.paseDeLista(params.slug, params.g, params.f) : of(undefined)),
   });
   protected readonly faltas = rxResource({
-    params: () => ({ slug: this.slug(), f: this.fecha() }),
+    params: () => (this.personal() ? undefined : { slug: this.slug(), f: this.fecha() }),
     stream: ({ params }) => this.api.faltas(params.slug, params.f),
   });
 
@@ -159,7 +170,7 @@ export class AsistenciaPage {
     this.api.guardarAsistencia(this.slug(), l.grupoId, l.fecha, registros).subscribe({
       next: (nueva) => {
         this.lista.set(nueva);
-        this.faltas.reload();
+        if (!this.personal()) this.faltas.reload();
         this.ocupado.set(false);
         this.guardado.set(true);
       },

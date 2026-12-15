@@ -21,7 +21,7 @@ const MAX_ADMINISTRADORES = 2;
 /** Texto del rol para mostrar (el valor interno del administrador sigue siendo DUENO). */
 export function nombreDelRol(rol: Rol): string {
   return rol === 'DUENO' ? 'Administrador' : rol === 'REPARTIDOR' ? 'Repartidor' : rol === 'EMPLEADO' ? 'Empleado'
-    : rol === 'BASE' ? 'Base' : rol === 'CHOFER' ? 'Chofer' : 'Encargado';
+    : rol === 'BASE' ? 'Base' : rol === 'CHOFER' ? 'Chofer' : rol === 'MAESTRO' ? 'Maestro' : rol === 'CAJA' ? 'Caja' : 'Encargado';
 }
 
 /** El valor de la dirección si es uno de los permitidos; si no, el de por omisión. */
@@ -432,6 +432,8 @@ export class UsuariosPage {
     { valor: 'EMPLEADO', texto: 'Empleados' },
     { valor: 'BASE', texto: 'Base (taxis)' },
     { valor: 'CHOFER', texto: 'Choferes (taxis)' },
+    { valor: 'MAESTRO', texto: 'Maestros (escuelas)' },
+    { valor: 'CAJA', texto: 'Caja (escuelas)' },
   ];
   protected readonly grupos: { valor: FiltrosClientes['grupo']; texto: string }[] = [
     { valor: '', texto: 'Todos' },
@@ -446,7 +448,7 @@ export class UsuariosPage {
 
   protected readonly fe = computed<FiltrosEquipo>(() => ({
     q: this.texto(),
-    rol: elegir(this.rolFiltro(), ['DUENO', 'ENCARGADO', 'REPARTIDOR', 'EMPLEADO', 'BASE', 'CHOFER'] as const, EQUIPO_POR_OMISION.rol),
+    rol: elegir(this.rolFiltro(), ['DUENO', 'ENCARGADO', 'REPARTIDOR', 'EMPLEADO', 'BASE', 'CHOFER', 'MAESTRO', 'CAJA'] as const, EQUIPO_POR_OMISION.rol),
     negocio: this.negocio() ?? '',
     estado: elegir(this.estado(), ['sin-acceso', 'bloqueados', 'todos'] as const, EQUIPO_POR_OMISION.estado),
     prueba: elegir(this.prueba(), ['mostrar', 'solo'] as const, EQUIPO_POR_OMISION.prueba),

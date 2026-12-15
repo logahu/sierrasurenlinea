@@ -1,7 +1,8 @@
 import { TipoNegocio } from '../catalogo/catalogo.model';
 
 /** BASE y CHOFER: solo en los sitios de taxis (el presidente del sitio es su ENCARGADO). */
-export type Rol = 'DUENO' | 'ENCARGADO' | 'REPARTIDOR' | 'EMPLEADO' | 'BASE' | 'CHOFER';
+/** MAESTRO y CAJA: personal de una escuela (módulo escolar). */
+export type Rol = 'DUENO' | 'ENCARGADO' | 'REPARTIDOR' | 'EMPLEADO' | 'BASE' | 'CHOFER' | 'MAESTRO' | 'CAJA';
 
 export interface Usuario {
   id: number;

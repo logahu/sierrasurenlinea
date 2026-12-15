@@ -10,6 +10,7 @@ import {
 import {
   Boleta, CapturaCalificaciones, EdicionMateria, EdicionPeriodo, EstadoAsistencia, Falta, Materia, PaseDeLista, Periodo,
 } from './academico.model';
+import { GrupoACargo, PersonaEscolar, RolEscolar } from './personal.model';
 
 /** Control escolar en el panel. El token lo agrega el interceptor del panel. */
 @Injectable({ providedIn: 'root' })
@@ -218,5 +219,36 @@ export class EscolarApi {
 
   boleta(slug: string, alumno: number, ciclo?: number | null): Observable<Boleta> {
     return this.http.get<Boleta>(this.url(slug, `/academico/alumnos/${alumno}/boleta`), { params: ciclo ? { ciclo } : {} });
+  }
+
+  // ---------------------------------------------------------------- Personal
+
+  /** Los grupos que puede atender quien entra (el maestro, solo los suyos), con sus materias. */
+  misGrupos(slug: string): Observable<GrupoACargo[]> {
+    return this.http.get<GrupoACargo[]>(this.url(slug, '/personal/mis-grupos'));
+  }
+
+  personal(slug: string): Observable<PersonaEscolar[]> {
+    return this.http.get<PersonaEscolar[]>(this.url(slug, '/personal'));
+  }
+
+  crearPersona(slug: string, datos: { nombre: string; telefono: string; rol: RolEscolar; contrasena: string }): Observable<PersonaEscolar> {
+    return this.http.post<PersonaEscolar>(this.url(slug, '/personal'), datos);
+  }
+
+  editarPersona(slug: string, id: number, datos: { nombre: string; telefono: string | null; activo: boolean }): Observable<PersonaEscolar> {
+    return this.http.put<PersonaEscolar>(this.url(slug, `/personal/${id}`), datos);
+  }
+
+  cambiarContrasena(slug: string, id: number, nueva: string): Observable<void> {
+    return this.http.put<void>(this.url(slug, `/personal/${id}/contrasena`), { nueva });
+  }
+
+  asignar(slug: string, id: number, grupoId: number, materiaId: number | null): Observable<PersonaEscolar> {
+    return this.http.post<PersonaEscolar>(this.url(slug, `/personal/${id}/asignaciones`), { grupoId, materiaId });
+  }
+
+  quitarAsignacion(slug: string, id: number, asignacion: number): Observable<PersonaEscolar> {
+    return this.http.delete<PersonaEscolar>(this.url(slug, `/personal/${id}/asignaciones/${asignacion}`));
   }
 }

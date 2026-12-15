@@ -25,6 +25,11 @@ export class SesionService {
   /** Sitios de taxis: la base (pasa lista, asigna unidades) y el chofer (solo su turno). */
   readonly esBase = computed(() => this.usuario()?.rol === 'BASE');
   readonly esChofer = computed(() => this.usuario()?.rol === 'CHOFER');
+  /** Personal de una escuela: el maestro (sus grupos) y caja (cobra). Solo usan sus pantallas de la escuela. */
+  readonly esPersonalEscolar = computed(() => {
+    const r = this.usuario()?.rol;
+    return r === 'MAESTRO' || r === 'CAJA';
+  });
   /** Ve el panel de su sitio de taxis: la base y el presidente (encargado) del sitio. */
   readonly veSitioTaxi = computed(() => {
     const u = this.usuario();
@@ -33,7 +38,7 @@ export class SesionService {
   /** Agenda: el administrador, los empleados y el encargado de un negocio de citas. */
   readonly veAgenda = computed(() => {
     const u = this.usuario();
-    if (!u || u.rol === 'REPARTIDOR' || u.rol === 'BASE' || u.rol === 'CHOFER') return false;
+    if (!u || ['REPARTIDOR', 'BASE', 'CHOFER', 'MAESTRO', 'CAJA'].includes(u.rol)) return false;
     // Sesiones guardadas antes de que existiera el dato: se sigue mostrando.
     return u.rol !== 'ENCARGADO' || u.negocioConAgenda !== false;
   });
@@ -47,6 +52,8 @@ export class SesionService {
     const u = this.usuario();
     if (u?.rol === 'REPARTIDOR') return '/admin/pedidos';
     if (u?.rol === 'CHOFER') return '/admin/mi-turno';
+    if (u?.rol === 'MAESTRO' && u.negocioSlug) return `/admin/escuela/${u.negocioSlug}/asistencia`;
+    if (u?.rol === 'CAJA' && u.negocioSlug) return `/admin/escuela/${u.negocioSlug}/caja`;
     if (u?.rol === 'BASE' && u.negocioSlug) return `/admin/negocios/${u.negocioSlug}/taxis`;
     if (u?.rol === 'EMPLEADO' || (u?.rol === 'ENCARGADO' && u.negocioConAgenda)) return '/admin/agenda';
     if (u?.rol === 'ENCARGADO' && u.negocioSlug === 'tianguis') return '/admin/tianguis';
