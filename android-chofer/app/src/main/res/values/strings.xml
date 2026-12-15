@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sierra Sur Chofer</string>
+    <string name="canal_servicio">En servicio</string>
+    <string name="canal_servicio_desc">Aviso fijo mientras compartes tu ubicación con la base y tus pasajeros.</string>
+    <string name="canal_avisos">Avisos</string>
+    <string name="canal_avisos_desc">Cuando la app deja de compartir tu ubicación o tu sesión termina.</string>
+</resources>

@@ -1,0 +1,41 @@
+name: Android chofer
+
+# Solo corre cuando cambia la app del chofer, para no alargar el CI del sitio.
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'android-chofer/**'
+      - '.github/workflows/android-chofer.yml'
+  pull_request:
+    paths:
+      - 'android-chofer/**'
+      - '.github/workflows/android-chofer.yml'
+
+jobs:
+  apk:
+    name: Compilar y probar (APK de prueba)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-chofer
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      # El repositorio no guarda gradle-wrapper.jar; se usa la misma versión de Gradle que
+      # declara gradle/wrapper/gradle-wrapper.properties.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Pruebas unitarias
+        run: gradle --no-daemon testDebugUnitTest
+      - name: APK de prueba
+        run: gradle --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sierrasur-chofer-debug
+          path: android-chofer/app/build/outputs/apk/debug/*.apk
+          retention-days: 14

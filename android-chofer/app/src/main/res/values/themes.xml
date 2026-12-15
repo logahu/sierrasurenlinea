@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- La interfaz la dibuja Compose; este tema solo cubre el arranque. -->
+    <style name="Theme.Chofer" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+    </style>
+    <color name="fondo">#FBF7F2</color>
+    <color name="verde">#2F6B4F</color>
+</resources>
