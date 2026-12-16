@@ -2,10 +2,10 @@ import { Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TipoNegocio } from '../../catalogo/catalogo.model';
 import { CatalogoService } from '../../catalogo/catalogo.service';
 import { AdminApi } from '../admin.api';
-import { AltaNegocio, Modulo } from '../admin.model';
+import { AltaNegocio, FormaAtencion, Modulo } from '../admin.model';
+import { FORMAS_DE_ATENCION, formaDelGiro } from './formas-de-atencion';
 import { mensajeDeError } from '../autorizacion';
 import { whatsappValido } from './editar-negocio';
 
@@ -31,12 +31,6 @@ export const MODULOS: { clave: Modulo; nombre: string; ayuda: string }[] = [
   { clave: 'whatsapp', nombre: 'Recepcionista de WhatsApp', ayuda: 'Una IA contesta su WhatsApp Business y aparta citas.' },
   { clave: 'taxis', nombre: 'Sitio de taxis', ayuda: 'Viajes, choferes y unidades del sitio.' },
   { clave: 'escolar', nombre: 'Control escolar', ayuda: 'Alumnos, grupos, colegiaturas y pagos de una escuela particular.' },
-];
-
-const TIPOS: { clave: TipoNegocio; nombre: string }[] = [
-  { clave: 'VENTA', nombre: 'Vende productos' },
-  { clave: 'RENTA', nombre: 'Renta por día o por evento' },
-  { clave: 'SERVICIO', nombre: 'Servicio a domicilio (como Encarguitos)' },
 ];
 
 /** El módulo que trae el giro: al elegirlo se marca solo (se puede quitar). */
@@ -81,12 +75,17 @@ export function moduloDelGiro(giro: string): Modulo | null {
           </select>
           <small>¿No está el que buscas? Agrégalo en <a routerLink="/admin/giros">Giros</a>.</small>
         </label>
-        <label>
-          ¿Cómo vende?
-          <select formControlName="tipo">
-            @for (t of tipos; track t.clave) { <option [value]="t.clave">{{ t.nombre }}</option> }
-          </select>
-        </label>
+        <fieldset class="formas">
+          <legend>¿Cómo lo contactan sus clientes?</legend>
+          <small>Decide cómo se ve y funciona su página. Puedes cambiarlo después en su configuración.</small>
+          @for (f of formas; track f.clave) {
+            <label class="forma">
+              <input type="radio" name="forma" [value]="f.clave" [checked]="form.controls.forma.value === f.clave"
+                     (change)="form.controls.forma.setValue(f.clave)" />
+              <span><strong>{{ f.nombre }}</strong><small>{{ f.ayuda }} <em>Ej.: {{ f.ejemplos }}.</em></small></span>
+            </label>
+          }
+        </fieldset>
         <label>
           WhatsApp
           <input formControlName="whatsapp" inputmode="tel" autocomplete="off" placeholder="951 123 4567" />
@@ -156,6 +155,14 @@ export function moduloDelGiro(giro: string): Modulo | null {
     .modulo { display: flex; flex-direction: row; align-items: flex-start; gap: .6rem; cursor: pointer; }
     .modulo input { margin-top: .2rem; width: 1.1rem; height: 1.1rem; }
     .modulo span { display: grid; gap: .1rem; }
+    .formas { border: 0; padding: 0; margin: 0; display: grid; gap: .45rem; grid-column: 1 / -1; }
+    .formas legend { font-weight: 600; margin-bottom: .2rem; }
+    .forma { display: flex; flex-direction: row; align-items: flex-start; gap: .6rem; cursor: pointer; padding: .5rem .7rem;
+             border: 1px solid var(--linea); border-radius: .7rem; }
+    .forma:has(input:checked) { border-color: var(--follaje); background: color-mix(in srgb, var(--follaje) 8%, var(--superficie)); }
+    .forma input { margin-top: .2rem; width: 1.1rem; height: 1.1rem; }
+    .forma span { display: grid; gap: .1rem; }
+    .forma small { color: var(--tinta-suave); }
   `,
 })
 export class NuevoNegocio {
@@ -163,14 +170,14 @@ export class NuevoNegocio {
   private readonly router = inject(Router);
   private readonly catalogo = inject(CatalogoService);
   protected readonly giros = rxResource({ stream: () => this.catalogo.giros() });
-  protected readonly tipos = TIPOS;
+  protected readonly formas = FORMAS_DE_ATENCION;
   protected readonly modulos = MODULOS;
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     nombre: ['', [Validators.required, Validators.maxLength(80)]],
     slug: [''],
     giro: ['', Validators.required],
-    tipo: ['VENTA' as TipoNegocio],
+    forma: ['COMPRA' as FormaAtencion],
     whatsapp: ['', Validators.required],
     colorPrimario: ['#2f6b4f'],
     encargado: inject(FormBuilder).nonNullable.group({ nombre: [''], telefono: [''], correo: [''], contrasena: [''] }),
@@ -189,6 +196,8 @@ export class NuevoNegocio {
     this.form.controls.giro.valueChanges.subscribe((g) => {
       const modulo = moduloDelGiro(g);
       if (modulo) this.alternar(modulo, true);
+      const forma = formaDelGiro(g);
+      if (forma) this.form.controls.forma.setValue(forma);
     });
   }
 
@@ -223,7 +232,7 @@ export class NuevoNegocio {
       nombre: v.nombre.trim(),
       slug: slug || null,
       giro: v.giro,
-      tipo: v.tipo,
+      forma: v.forma,
       whatsapp: v.whatsapp,
       colorPrimario: v.colorPrimario,
       modulos,

@@ -218,6 +218,18 @@ export function guiaDe(
       ],
     };
   }
+  if (n.modoPedido === 'INFORMES') {
+    return {
+      ...base,
+      resumen: 'Conoce lo que ofrece y pide informes por WhatsApp.',
+      pasos: [
+        { titulo: 'Revisa lo que ofrece', detalle: 'Usa las categorías y abre cada servicio para ver la descripción y el precio de referencia.' },
+        { titulo: 'Toca el botón de WhatsApp', detalle: 'Se abre WhatsApp con el mensaje ya escrito; si vienes de un servicio, el mensaje lo menciona.' },
+        { titulo: 'Resuelve tus dudas', detalle: 'El negocio te contesta con horarios, requisitos, costos y cómo inscribirte o contratar.' },
+      ],
+      consejos: base.consejos,
+    };
+  }
   const modo = modoDe(n);
   if (modo === 'RENTA') {
     return {

@@ -9,7 +9,16 @@ export interface TextosCatalogo {
   ayudaUnidad: string;
 }
 
-export function textosCatalogo(tipo: TipoNegocio | undefined, taxi = false, cotiza = false): TextosCatalogo {
+export function textosCatalogo(tipo: TipoNegocio | undefined, taxi = false, cotiza = false, informes = false): TextosCatalogo {
+  if (informes) {
+    // Escuelas, consultorías, profesionistas: lo que ofrecen, con precio de referencia; se piden informes.
+    return {
+      plural: 'Servicios',
+      singular: 'servicio',
+      unidades: ['por mes', 'por sesión', 'por hora', 'pago único'],
+      ayudaUnidad: 'Cómo se cobra, p. ej. "por mes". Deja el precio en 0 si se da al pedir informes.',
+    };
+  }
   if (cotiza) {
     // Tapicería: el catálogo son trabajos con fotos de antes y después; el precio se cotiza.
     return {

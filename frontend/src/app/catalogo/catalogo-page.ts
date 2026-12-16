@@ -79,7 +79,7 @@ export class CatalogoPage {
 
   readonly titulo = computed(() => {
     const slug = this.categoria();
-    if (!slug) return this.cotiza() ? 'Nuestros trabajos' : 'Todo el catálogo';
+    if (!slug) return this.cotiza() ? 'Nuestros trabajos' : this.negocio.value()?.modoPedido === 'INFORMES' ? 'Lo que ofrecemos' : 'Todo el catálogo';
     return this.negocio.value()?.categorias.find((c) => c.slug === slug)?.nombre ?? 'Catálogo';
   });
 

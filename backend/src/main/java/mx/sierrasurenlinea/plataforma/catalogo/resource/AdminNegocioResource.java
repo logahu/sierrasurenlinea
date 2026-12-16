@@ -123,8 +123,10 @@ public class AdminNegocioResource {
             /** Dirección web; vacía = se sugiere a partir del nombre. */
             @Size(max = 60) String slug,
             @NotBlank(message = "Elige el giro del negocio.") String giro,
-            /** VENTA, RENTA o SERVICIO; vacío = VENTA. */
+            /** VENTA, RENTA o SERVICIO; vacío = VENTA. Lo reemplaza forma, si viene. */
             String tipo,
+            /** COMPRA, RENTA, CITA, COTIZA, INFORMES o SERVICIO (FormaDeAtencion). */
+            String forma,
             @NotBlank(message = "El WhatsApp es obligatorio.") String whatsapp,
             String colorPrimario,
             /** agenda, whatsapp, taxis. */
@@ -146,8 +148,8 @@ public class AdminNegocioResource {
         EncargadoNuevo e = a.encargado();
         Negocio n = alta.crear(new AltaDeNegocios.Alta(a.nombre(), a.slug(), a.giro(), a.tipo(), a.whatsapp(),
                 a.colorPrimario(), a.modulos(),
-                e == null ? null : new AltaDeNegocios.EncargadoNuevo(e.nombre(), e.telefono(), e.correo(), e.contrasena())),
-                sesion.usuario());
+                e == null ? null : new AltaDeNegocios.EncargadoNuevo(e.nombre(), e.telefono(), e.correo(), e.contrasena()),
+                a.forma()), sesion.usuario());
         return Response.status(Status.CREATED).entity(aDto(n)).build();
     }
 
@@ -162,6 +164,19 @@ public class AdminNegocioResource {
                                          @NotNull CambioModulo c) {
         Negocio n = sesion.negocioEditable(slug);
         alta.cambiarModulo(n, modulo, c.activo(), sesion.usuario());
+        return aDto(n);
+    }
+
+    public record CambioForma(@NotBlank(message = "Elige cómo lo contactan sus clientes.") String forma) {
+    }
+
+    @PUT
+    @Path("/{slug}/forma")
+    @RolesAllowed(Rol.DUENO)
+    @Transactional
+    public NegocioAdminDto cambiarForma(@PathParam("slug") String slug, @Valid @NotNull CambioForma c) {
+        Negocio n = sesion.negocioEditable(slug);
+        alta.cambiarForma(n, c.forma(), sesion.usuario());
         return aDto(n);
     }
 

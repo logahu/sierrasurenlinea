@@ -89,8 +89,8 @@ export function textosDe(n: Pick<Negocio, 'tipo' | 'modoPedido' | 'agendaActiva'
 }
 
 export function modoDe(n: Pick<Negocio, 'tipo' | 'modoPedido'> | undefined | null): ModoPedido | null {
-  // Cotización (tapicería): sin carrito, se pide precio por WhatsApp.
-  if (!n || n.tipo === 'SERVICIO' || n.modoPedido === 'COTIZA') return null;
+  // Cotización (tapicería) y solo informes (escuelas): sin carrito, se pregunta por WhatsApp.
+  if (!n || n.tipo === 'SERVICIO' || n.modoPedido === 'COTIZA' || n.modoPedido === 'INFORMES') return null;
   return n.modoPedido ?? (n.tipo === 'RENTA' ? 'RENTA' : 'COMPRA');
 }
 
