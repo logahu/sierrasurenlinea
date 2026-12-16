@@ -59,6 +59,15 @@ public final class PortalDtos {
     }
 
     /** boleta y cuenta pueden faltar: sin inscripción en el ciclo actual, o si la escuela no cobra por aquí. */
-    public record PortalHijo(HijoDto hijo, Boleta boleta, EstadoDeCuenta cuenta, List<AvisoParaPadres> avisos) {
+    public record PortalHijo(HijoDto hijo, Boleta boleta, EstadoDeCuenta cuenta, List<AvisoParaPadres> avisos,
+                             /** ¿La escuela recibe pagos en línea? */ boolean pagoEnLinea) {
+    }
+
+    /** Qué cargos paga (vacío = todos los pendientes). */
+    public record PagarEnLinea(@Size(max = 40, message = "Son demasiados cargos.") List<Long> cargos) {
+    }
+
+    /** Al sitio: /pago/{token}. */
+    public record IrAPagar(String token) {
     }
 }

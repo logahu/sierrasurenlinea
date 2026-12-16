@@ -11,7 +11,7 @@ import { enlaceWhatsApp } from './cobranza-page';
 import { ESTILOS_ESCOLAR } from './escolar.estilos';
 import { InvitacionPortal, textoPortal } from './portal.model';
 import {
-  AlumnoDetalle, Cargo, EstadoDeCuenta, FORMAS_PAGO, FormaPago, PARENTESCOS, Parentesco, PagoEscolar, hoyEnMexico, pesos, saldoDe, telefonoLegible,
+  AlumnoDetalle, Cargo, EstadoDeCuenta, FORMAS_PAGO, FormaPago, PARENTESCOS, Parentesco, PagoEscolar, hoyEnMexico, nombreForma, pesos, saldoDe, telefonoLegible,
 } from './escolar.model';
 
 /**
@@ -141,7 +141,7 @@ import {
                 <li [class.apagado]="p.estado === 'CANCELADO'">
                   <div><strong>Folio {{ p.folio }}</strong> · {{ pesos(p.monto) }} · {{ forma_(p.forma) }} · {{ p.fecha }}
                     <small>{{ aplicadoA(p) }}@if (p.referencia) { · Ref. {{ p.referencia }} }@if (p.estado === 'CANCELADO') { · Cancelado: {{ p.motivoCancelacion }} }</small></div>
-                  @if (p.estado === 'APLICADO' && !personal()) {
+                  @if (p.estado === 'APLICADO' && p.forma !== 'EN_LINEA' && !personal()) {
                     <button type="button" class="btn peligro" [disabled]="ocupado()" (click)="cancelarPago(p)">Cancelar</button>
                   }
                 </li>
@@ -343,9 +343,7 @@ export class AlumnoPage {
     return v === '' || Number.isNaN(n) ? null : n;
   }
 
-  protected forma_(f: FormaPago): string {
-    return FORMAS_PAGO.find((x) => x.clave === f)?.nombre ?? f;
-  }
+  protected readonly forma_ = nombreForma;
 
   protected readonly telefono = telefonoLegible;
 

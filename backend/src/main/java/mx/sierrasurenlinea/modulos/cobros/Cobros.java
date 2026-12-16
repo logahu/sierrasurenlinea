@@ -11,6 +11,8 @@ import mx.sierrasurenlinea.plataforma.ordenes.PedidoCambioDeEstado;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.avisos.Notificador;
 import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
+import mx.sierrasurenlinea.plataforma.pagos.CobroEnLineaAprobado;
+import mx.sierrasurenlinea.plataforma.pagos.CobroEnLineaReembolsado;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
@@ -30,6 +32,12 @@ public class Cobros {
 
     @Inject
     jakarta.enterprise.event.Event<PedidoCambioDeEstado> cambios;
+
+    @Inject
+    jakarta.enterprise.event.Event<CobroEnLineaAprobado> aprobados;
+
+    @Inject
+    jakarta.enterprise.event.Event<CobroEnLineaReembolsado> reembolsados;
 
     private static final Logger LOG = Logger.getLogger(Cobros.class);
 
@@ -270,6 +278,10 @@ public class Cobros {
                 g.cuotas = p.cuotas();
                 g.forma = forma(p);
                 g.pagado = Instant.now();
+                if (g.origen != null) {
+                    aprobados.fire(new CobroEnLineaAprobado(g.negocio.id, g.origen, g.origenRef, g.token, g.monto,
+                            g.forma, g.mpPagoId, g.pagado, g.tarde));
+                }
                 Pedido cita = g.pedido;
                 if (cita != null && Pedido.POR_PAGAR.equals(cita.estado)) {
                     cita.estado = Pedido.NUEVO;
@@ -284,7 +296,7 @@ public class Cobros {
             }
             case "refunded", "charged_back" -> {
                 if (Pago.APROBADO.equals(g.estado)) {
-                    g.estado = Pago.REEMBOLSADO;
+                    reembolsado(g);
                     return new Revision(true, null);
                 }
                 return new Revision(false, null);
@@ -292,6 +304,15 @@ public class Cobros {
             default -> {
                 return new Revision(false, null); // pending, in_process, rejected…: el cobro sigue pendiente
             }
+        }
+    }
+
+    /** El pago aprobado quedó reembolsado (desde el panel o porque así lo dice Mercado Pago). */
+    public void reembolsado(Pago g) {
+        g.estado = Pago.REEMBOLSADO;
+        g.actualizado = Instant.now();
+        if (g.origen != null) {
+            reembolsados.fire(new CobroEnLineaReembolsado(g.negocio.id, g.origen, g.origenRef, g.token));
         }
     }
 

@@ -57,6 +57,9 @@ public class PortalDePadres {
     @Inject
     Circulares circulares;
 
+    @Inject
+    PagosEnLineaEscolares pagos;
+
     @ConfigProperty(name = "sierrasur.sitio.url", defaultValue = "https://sierrasurenlinea.com.mx")
     String sitio;
 
@@ -141,7 +144,14 @@ public class PortalDePadres {
             cuenta = null;
         }
         List<AvisoParaPadres> avisos = circulares.paraPadres(List.of(at));
-        return new PortalHijo(hijo(at, avisos), boleta, cuenta, avisos);
+        return new PortalHijo(hijo(at, avisos), boleta, cuenta, avisos, cuenta != null && pagos.aceptaPagos(n));
+    }
+
+    /** Cobro en línea de los cargos elegidos del hijo; devuelve el token del cobro. */
+    public String pagar(Cliente c, Long alumnoId, List<Long> cargos) {
+        AlumnoTutor at = lazos(c).stream().filter(x -> x.alumno.id.equals(alumnoId)).findFirst()
+                .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No tienes acceso a ese alumno."));
+        return pagos.iniciar(c, at, cargos);
     }
 
     public void marcarLeida(Cliente c, Long circularId) {

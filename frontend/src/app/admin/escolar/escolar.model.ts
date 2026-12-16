@@ -3,6 +3,8 @@
 export type ClaveNivel = 'PREESCOLAR' | 'PRIMARIA' | 'SECUNDARIA' | 'PROFESIONAL_TECNICO' | 'BACHILLERATO';
 export type Parentesco = 'MADRE' | 'PADRE' | 'TUTOR' | 'OTRO';
 export type FormaPago = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA' | 'CHEQUE';
+/** EN_LINEA: lo pagó el tutor desde el portal (Mercado Pago); no se captura en caja. */
+export type FormaRecibo = FormaPago | 'EN_LINEA';
 export type TipoConcepto = 'COLEGIATURA' | 'INSCRIPCION' | 'REINSCRIPCION' | 'OTRO';
 
 export interface NivelEscolar {
@@ -60,7 +62,7 @@ export interface Cargo {
   estado: 'PENDIENTE' | 'PAGADO' | 'CANCELADO'; vencido: boolean;
 }
 export interface PagoEscolar {
-  id: number; folio: number; monto: number; forma: FormaPago; referencia: string | null; fecha: string;
+  id: number; folio: number; monto: number; forma: FormaRecibo; referencia: string | null; fecha: string;
   estado: 'APLICADO' | 'CANCELADO'; motivoCancelacion: string | null;
   aplicado: { cargoId: number; descripcion: string; monto: number }[];
 }
@@ -92,6 +94,10 @@ export const FORMAS_PAGO: { clave: FormaPago; nombre: string }[] = [
   { clave: 'EFECTIVO', nombre: 'Efectivo' }, { clave: 'TRANSFERENCIA', nombre: 'Transferencia' },
   { clave: 'TARJETA', nombre: 'Tarjeta' }, { clave: 'CHEQUE', nombre: 'Cheque' },
 ];
+
+export function nombreForma(f: FormaRecibo): string {
+  return f === 'EN_LINEA' ? 'En línea' : FORMAS_PAGO.find((x) => x.clave === f)?.nombre ?? f;
+}
 
 export const TIPOS_CONCEPTO: { clave: TipoConcepto; nombre: string }[] = [
   { clave: 'COLEGIATURA', nombre: 'Colegiatura' }, { clave: 'INSCRIPCION', nombre: 'Inscripción' },
