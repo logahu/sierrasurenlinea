@@ -55,6 +55,9 @@ import { Component, input } from '@angular/core';
         @case ('flete') {
           <path d="M2 6h11v10H2zM13 9h4.5l3.5 3.5V16h-8" /><circle cx="6" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" />
         }
+        @case ('escuela') {
+          <path d="M2 9 12 4l10 5-10 5L2 9Z" /><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M21 9.5V15" />
+        }
         @case ('caja') {
           <path d="M3 8 12 4l9 4-9 4-9-4Z" /><path d="M3 8v8l9 4 9-4V8M12 12v8" />
         }

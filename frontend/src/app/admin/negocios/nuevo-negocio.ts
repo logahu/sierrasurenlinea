@@ -39,6 +39,11 @@ const TIPOS: { clave: TipoNegocio; nombre: string }[] = [
   { clave: 'SERVICIO', nombre: 'Servicio a domicilio (como Encarguitos)' },
 ];
 
+/** El módulo que trae el giro: al elegirlo se marca solo (se puede quitar). */
+export function moduloDelGiro(giro: string): Modulo | null {
+  return giro === 'educacion' ? 'escolar' : null;
+}
+
 /** Alta de un negocio (solo el administrador). Nace «en pruebas»; el encargado es opcional. */
 @Component({
   selector: 'app-nuevo-negocio',
@@ -179,6 +184,10 @@ export class NuevoNegocio {
   constructor() {
     this.form.controls.nombre.valueChanges.subscribe((n) => {
       if (!this.slugTocado()) this.form.controls.slug.setValue(direccionDe(n), { emitEvent: false });
+    });
+    this.form.controls.giro.valueChanges.subscribe((g) => {
+      const modulo = moduloDelGiro(g);
+      if (modulo) this.alternar(modulo, true);
     });
   }
 

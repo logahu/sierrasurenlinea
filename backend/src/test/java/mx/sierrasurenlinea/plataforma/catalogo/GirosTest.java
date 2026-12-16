@@ -38,7 +38,10 @@ class GirosTest {
     @Test
     void losGirosVanEnOrdenConCuantosNegociosVisiblesTienen() {
         given().when().get("/api/giros").then().statusCode(200)
-                .body("slug", contains("flores", "belleza", "fiestas", "bebidas", "comida", "autos", "servicios", "tianguis", "transporte", "talleres"))
+                .body("slug", contains("flores", "belleza", "fiestas", "bebidas", "comida", "autos", "servicios", "tianguis", "transporte", "talleres",
+                        "educacion"))
+                .body("find { it.slug == 'educacion' }.nombre", equalTo("Servicios educativos"))
+                .body("find { it.slug == 'educacion' }.icono", equalTo("escuela"))
                 .body("[0].nombre", equalTo("Flores y regalos"))
                 .body("[0].icono", equalTo("flor"))
                 .body("find { it.slug == 'flores' }.negocios", equalTo(1))
