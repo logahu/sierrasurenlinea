@@ -1,3 +1,4 @@
+import { CatalogoGiros, DatosGiro, GiroAdmin } from './sitio/giros';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, retry, throwError, timer } from 'rxjs';
@@ -185,6 +186,26 @@ export class AdminApi {
   /** Mueve una cita a otro día, hora o persona (solo el encargado). */
   reprogramarCita(pedidoId: number, c: { fecha: string; hora: string; empleadoId: number | null }): Observable<CitaAgenda> {
     return this.http.put<CitaAgenda>(`${this.base}/agenda/citas/${pedidoId}/horario`, c);
+  }
+
+  giros(): Observable<CatalogoGiros> {
+    return this.http.get<CatalogoGiros>(`${this.base}/giros`);
+  }
+
+  crearGiro(d: DatosGiro): Observable<GiroAdmin> {
+    return this.http.post<GiroAdmin>(`${this.base}/giros`, d);
+  }
+
+  editarGiro(slug: string, d: DatosGiro): Observable<GiroAdmin> {
+    return this.http.put<GiroAdmin>(`${this.base}/giros/${slug}`, d);
+  }
+
+  ordenarGiros(slugs: string[]): Observable<CatalogoGiros> {
+    return this.http.put<CatalogoGiros>(`${this.base}/giros/orden`, { slugs });
+  }
+
+  eliminarGiro(slug: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/giros/${slug}`);
   }
 
   colonias(): Observable<{ colonias: ColoniaAdmin[]; zonas: string[] }> {

@@ -38,6 +38,10 @@ public class Giro extends PanacheEntityBase {
     @Column(nullable = false)
     public int orden;
 
+    /** Los dibujos que sabe pintar el sitio (catalogo/icono-giro.ts); cualquier otro se ve genérico. */
+    public static final List<String> ICONOS = List.of("flor", "belleza", "fiesta", "bebida", "comida", "auto", "taxi",
+            "moto", "tianguis", "celular", "mueble", "herramienta", "ropa", "oficio", "clases", "flete", "caja", "escuela");
+
     public static List<Giro> enOrden() {
         return listAll(Sort.by("orden").and("id"));
     }

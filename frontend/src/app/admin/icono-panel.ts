@@ -13,6 +13,7 @@ import { Component, input } from '@angular/core';
         @case ('tianguis') { <path d="M3 9h18l-2-5H5z" /><path d="M5 9v11h14V9M10 20v-5h4v5" /> }
         @case ('negocio') { <path d="M3 10 5 4h14l2 6M4 10v10h16V10M3 10h18" /><path d="M9 20v-5h6v5" /> }
         @case ('portada') { <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 13h8M8 16h5" /> }
+        @case ('giros') { <path d="M3 10 5 4h14l2 6M4 10v10h16V10M3 10h18M9 20v-5h6v5" /> }
         @case ('colonias') { <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /> }
         @case ('personas') { <circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.5 5.2" /> }
         @case ('tablero') { <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /> }

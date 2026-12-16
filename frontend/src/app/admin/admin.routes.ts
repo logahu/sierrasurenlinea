@@ -247,6 +247,12 @@ export const ADMIN_ROUTES: Routes = [
                 loadComponent: () => import('./tianguis/anuncio-form-page').then((m) => m.AnuncioFormPage),
               },
               {
+                path: 'giros',
+                title: 'Giros · Panel',
+                canActivate: [soloDueno],
+                loadComponent: () => import('./sitio/giros-page').then((m) => m.GirosPage),
+              },
+              {
                 path: 'colonias',
                 title: 'Colonias · Panel',
                 canActivate: [soloDueno],

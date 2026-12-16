@@ -8,13 +8,13 @@ describe('menú del panel', () => {
     expect(textos(m)).toEqual([
       ['Día a día', ['Inicio', 'Pedidos', 'Agenda', 'Tianguis']],
       ['Negocios', ['Mis negocios']],
-      ['El sitio', ['Portada y publicidad', 'Colonias y envíos']],
+      ['El sitio', ['Portada y publicidad', 'Giros', 'Colonias y envíos']],
       ['Personas y números', ['Usuarios', 'Tablero', 'Historial']],
     ]);
     expect(principales(m).map((o) => o.texto)).toEqual(['Inicio', 'Pedidos', 'Agenda', 'Mis negocios']);
     expect(textos(secundarias(m))).toEqual([
       ['Día a día', ['Tianguis']],
-      ['El sitio', ['Portada y publicidad', 'Colonias y envíos']],
+      ['El sitio', ['Portada y publicidad', 'Giros', 'Colonias y envíos']],
       ['Personas y números', ['Usuarios', 'Tablero', 'Historial']],
     ]);
   });
