@@ -36,6 +36,7 @@ public class Bitacora extends PanacheEntityBase {
     public static final String COMIDA = "COMIDA";
     public static final String COLONIA = "COLONIA";
     public static final String ANUNCIO = "ANUNCIO";
+    public static final String GIRO = "GIRO";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

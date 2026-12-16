@@ -79,6 +79,7 @@ export function moduloDelGiro(giro: string): Modulo | null {
             <option value="" disabled>Elige su calle en la portada…</option>
             @for (g of giros.value() ?? []; track g.slug) { <option [value]="g.slug">{{ g.nombre }}</option> }
           </select>
+          <small>¿No está el que buscas? Agrégalo en <a routerLink="/admin/giros">Giros</a>.</small>
         </label>
         <label>
           ¿Cómo vende?

@@ -77,6 +77,7 @@ export function menuDe(q: QuienEntra): GrupoMenu[] {
       opciones: dueno
         ? [
             { texto: 'Portada y publicidad', ruta: '/admin/publicidad', icono: 'portada' },
+            { texto: 'Giros', ruta: '/admin/giros', icono: 'giros' },
             { texto: 'Colonias y envíos', ruta: '/admin/colonias', icono: 'colonias' },
           ]
         : [],

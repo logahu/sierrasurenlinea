@@ -20,6 +20,7 @@ const ENTIDADES: { valor: string; texto: string }[] = [
   { valor: 'USUARIO', texto: 'Usuarios del panel' },
   { valor: 'CLIENTE', texto: 'Clientes' },
   { valor: 'COLONIA', texto: 'Colonias' },
+  { valor: 'GIRO', texto: 'Giros' },
   { valor: 'ANUNCIO', texto: 'Publicidad' },
   { valor: 'UNIDAD', texto: 'Unidades (taxis)' },
   { valor: 'CHOFER', texto: 'Choferes (taxis)' },
@@ -30,7 +31,7 @@ const ENTIDADES: { valor: string; texto: string }[] = [
 ];
 
 const ICONOS: Record<string, string> = {
-  PEDIDO: '🧾', PRODUCTO: '🏷️', CATEGORIA: '🗂️', NEGOCIO: '🏪', FOTO: '🖼️', ENCARGO: '📝', COMIDA: '🍲', USUARIO: '👤', CLIENTE: '🙋', COLONIA: '📍', ANUNCIO: '📣', UNIDAD: '🚕', CHOFER: '🧑‍✈️', CHOFER_DIA: '🔁', ASISTENCIA: '📋', VIAJE: '🛣️', TURNO: '🕕',
+  PEDIDO: '🧾', PRODUCTO: '🏷️', CATEGORIA: '🗂️', NEGOCIO: '🏪', FOTO: '🖼️', ENCARGO: '📝', COMIDA: '🍲', USUARIO: '👤', CLIENTE: '🙋', COLONIA: '📍', GIRO: '🛣️', ANUNCIO: '📣', UNIDAD: '🚕', CHOFER: '🧑‍✈️', CHOFER_DIA: '🔁', ASISTENCIA: '📋', VIAJE: '🛣️', TURNO: '🕕',
 };
 
 /**
