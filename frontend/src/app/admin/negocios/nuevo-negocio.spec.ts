@@ -1,4 +1,4 @@
-import { direccionDe, direccionValida } from './nuevo-negocio';
+import { direccionDe, direccionValida, moduloDelGiro } from './nuevo-negocio';
 
 describe('Dirección de un negocio nuevo', () => {
   it('se arma con el nombre, sin acentos ni signos', () => {
@@ -14,5 +14,12 @@ describe('Dirección de un negocio nuevo', () => {
     expect(direccionValida('Con Espacios')).toBe(false);
     expect(direccionValida('-guion')).toBe(false);
     expect(direccionValida('ab')).toBe(false);
+  });
+});
+
+describe('Giro de un negocio nuevo', () => {
+  it('servicios educativos trae el control escolar', () => {
+    expect(moduloDelGiro('educacion')).toBe('escolar');
+    expect(moduloDelGiro('belleza')).toBeNull();
   });
 });
