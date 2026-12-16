@@ -24,6 +24,8 @@ public class Pago extends PanacheEntityBase {
 
     public static final String ANTICIPO = "ANTICIPO";
     public static final String TRATAMIENTO = "TRATAMIENTO";
+    /** Cobro pedido por otro módulo (CobrosEnLinea): origen y origenRef dicen de quién es. */
+    public static final String COBRO = "COBRO";
 
     public static final String PENDIENTE = "PENDIENTE";
     public static final String APROBADO = "APROBADO";
@@ -95,6 +97,18 @@ public class Pago extends PanacheEntityBase {
 
     @Column(nullable = false)
     public Instant vence;
+
+    /** Módulo que pidió el cobro (solo tipo COBRO), p. ej. "escolar". */
+    @Column(length = 20)
+    public String origen;
+
+    /** Identificador del cobro en ese módulo. */
+    @Column(name = "origen_ref", length = 60)
+    public String origenRef;
+
+    /** Ruta del sitio a la que vuelve el cliente al terminar. */
+    @Column(length = 200)
+    public String regreso;
 
     public Instant pagado;
 

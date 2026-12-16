@@ -260,8 +260,7 @@ public class AdminCobrosResource {
         } catch (MercadoPago.ErrorMercadoPago e) {
             throw Errores.de(Status.BAD_GATEWAY, "Mercado Pago no hizo el reembolso: " + e.getMessage());
         }
-        g.estado = Pago.REEMBOLSADO;
-        g.actualizado = Instant.now();
+        cobros.reembolsado(g);
         Bitacora.anotar(sesion.usuario(), n, ENTIDAD, g.id, "Reembolsó $" + Cobros.pesos(g.monto),
                 g.concepto + " · " + g.clienteNombre);
         return dto(g);

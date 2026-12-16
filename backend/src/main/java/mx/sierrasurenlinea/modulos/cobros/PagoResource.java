@@ -50,7 +50,8 @@ public class PagoResource {
     public record PagoPublico(String tipo, String concepto, BigDecimal monto, String estado, String mpEstado,
                               String forma, Integer cuotas, boolean tarde, Instant vence, Instant pagado,
                               String cita, String folio, String cliente, String politica,
-                              List<Cobros.Opcion> opciones, NegocioDelPago negocio, boolean simulado) {
+                              List<Cobros.Opcion> opciones, NegocioDelPago negocio, boolean simulado,
+                              /** Ruta del sitio para volver (cobros de otros módulos), o null. */ String regreso) {
     }
 
     public record Pagar(@Min(1) @Max(24) int cuotas) {
@@ -114,6 +115,6 @@ public class PagoResource {
                 g.pedido == null ? null : g.pedido.cuando, g.pedido == null ? null : g.pedido.folio, nombre,
                 c == null ? null : c.politica, pendiente ? cobros.opciones(g) : List.of(),
                 new NegocioDelPago(n.nombre, n.slug, n.whatsapp, n.colorPrimario),
-                mp.simulado() && permitirSimulacion);
+                mp.simulado() && permitirSimulacion, g.regreso);
     }
 }

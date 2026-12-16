@@ -1,6 +1,7 @@
 /** Un cobro visto por el cliente (/api/pagos/:token). */
 export interface PagoPublico {
-  tipo: 'ANTICIPO' | 'TRATAMIENTO';
+  /** COBRO: lo pidió otro módulo (p. ej. una colegiatura desde el portal de padres). */
+  tipo: 'ANTICIPO' | 'TRATAMIENTO' | 'COBRO';
   concepto: string;
   monto: number;
   estado: 'PENDIENTE' | 'APROBADO' | 'VENCIDO' | 'CANCELADO' | 'REEMBOLSADO';
@@ -17,6 +18,8 @@ export interface PagoPublico {
   /** Primer nombre del cliente. */
   cliente: string;
   politica: string | null;
+  /** Ruta del sitio para volver al terminar (cobros de otros módulos). */
+  regreso: string | null;
   opciones: { cuotas: number; titulo: string; detalle: string }[];
   negocio: { nombre: string; slug: string; whatsapp: string; colorPrimario: string | null };
   /** Desarrollo: los pagos se simulan aquí mismo. */

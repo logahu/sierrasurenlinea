@@ -1,13 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, input } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { calificacionTexto, reprobada } from '../admin/escolar/academico.model';
 import { pesos } from '../admin/escolar/escolar.model';
 import { mensajeDeError } from '../admin/autorizacion';
 import { AvisoEscolarFila } from '../escuela/aviso-escolar';
 import { EscuelaClienteApi } from '../escuela/escuela.api';
-import { porcentajeAsistencia } from '../escuela/escuela.model';
+import { porcentajeAsistencia, totalElegido } from '../escuela/escuela.model';
 
 /** Un hijo en el portal de padres: boleta del ciclo actual, asistencia, estado de cuenta y avisos. */
 @Component({
@@ -28,6 +28,9 @@ import { porcentajeAsistencia } from '../escuela/escuela.model';
     .cifras strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
     .cifras small { color: var(--tinta-suave); }
     .vencido td { background: color-mix(in srgb, #d6336c 8%, transparent); }
+    .pagar { display: grid; gap: .35rem; justify-items: start; margin: .8rem 0; }
+    .pagar small { color: var(--tinta-suave); }
+    .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .avisos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
   `,
   template: `
@@ -77,16 +80,29 @@ import { porcentajeAsistencia } from '../escuela/escuela.model';
           </div>
           <div class="desplazable">
             <table>
-              <thead><tr><th>Concepto</th><th>Vence</th><th class="n">Saldo</th></tr></thead>
+              <thead><tr>@if (p.pagoEnLinea) { <th><span class="oculto">Pagar</span></th> }<th>Concepto</th><th>Vence</th><th class="n">Saldo</th></tr></thead>
               <tbody>
                 @for (g of pendientes(c.cargos); track g.id) {
-                  <tr [class.vencido]="g.vencido"><td>{{ g.descripcion }}</td><td>{{ g.vence | date: 'd MMM y' }}</td><td class="n">{{ pesos(g.saldo) }}</td></tr>
+                  <tr [class.vencido]="g.vencido">
+                    @if (p.pagoEnLinea) {
+                      <td><input type="checkbox" [checked]="elegidos().has(g.id)" (change)="elegir(g.id, $any($event.target).checked)"
+                                 [attr.aria-label]="'Pagar ' + g.descripcion" /></td>
+                    }
+                    <td>{{ g.descripcion }}</td><td>{{ g.vence | date: 'd MMM y' }}</td><td class="n">{{ pesos(g.saldo) }}</td></tr>
                 } @empty {
-                  <tr><td colspan="3">Sin pagos pendientes. ¡Gracias!</td></tr>
+                  <tr><td [attr.colspan]="p.pagoEnLinea ? 4 : 3">Sin pagos pendientes. ¡Gracias!</td></tr>
                 }
               </tbody>
             </table>
           </div>
+          @if (p.pagoEnLinea && pendientes(c.cargos).length) {
+            <div class="pagar">
+              <button type="button" class="btn primario" [disabled]="ocupado() || !elegidos().size" (click)="pagar()">
+                Pagar {{ pesos(total()) }} en línea</button>
+              <small>Tarjeta, transferencia u OXXO con Mercado Pago. La escuela recibe el pago y te da tu recibo con folio.</small>
+              @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
+            </div>
+          }
           @if (c.pagos.length) {
             <h2>Pagos recibidos</h2>
             <table>
@@ -99,7 +115,7 @@ import { porcentajeAsistencia } from '../escuela/escuela.model';
               </tbody>
             </table>
           }
-          <p class="nota">Para pagar o aclarar un cargo, comunícate con la escuela.</p>
+          <p class="nota">{{ p.pagoEnLinea ? 'Para aclarar un cargo' : 'Para pagar o aclarar un cargo' }}, comunícate con la escuela.</p>
         }
 
         <h2>Avisos</h2>
@@ -127,7 +143,35 @@ export class HijoPage {
 
   protected readonly portal = rxResource({ params: () => +this.alumno(), stream: ({ params }) => this.api.hijo(params) });
 
-  protected pendientes<T extends { estado: string; saldo: number }>(cargos: T[]): T[] {
-    return cargos.filter((g) => g.estado === 'PENDIENTE' && g.saldo > 0);
+  /** Lo que falta pagar, del que vence primero al último. */
+  protected pendientes<T extends { estado: string; saldo: number; vence: string }>(cargos: T[]): T[] {
+    return cargos.filter((g) => g.estado === 'PENDIENTE' && g.saldo > 0).sort((a, b) => a.vence.localeCompare(b.vence));
+  }
+
+  private readonly router = inject(Router);
+  /** Cargos a pagar: de entrada, todos los pendientes. */
+  protected readonly elegidos = linkedSignal<ReadonlySet<number>>(
+    () => new Set(this.pendientes(this.portal.value()?.cuenta?.cargos ?? []).map((g) => g.id)),
+  );
+  protected readonly total = computed(() => totalElegido(this.pendientes(this.portal.value()?.cuenta?.cargos ?? []), this.elegidos()));
+  protected readonly ocupado = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected elegir(id: number, si: boolean): void {
+    const s = new Set(this.elegidos());
+    if (si) s.add(id); else s.delete(id);
+    this.elegidos.set(s);
+  }
+
+  protected pagar(): void {
+    this.ocupado.set(true);
+    this.error.set(null);
+    this.api.pagar(+this.alumno(), [...this.elegidos()]).subscribe({
+      next: ({ token }) => void this.router.navigate(['/pago', token]),
+      error: (e: unknown) => {
+        this.ocupado.set(false);
+        this.error.set(mensajeDeError(e));
+      },
+    });
   }
 }

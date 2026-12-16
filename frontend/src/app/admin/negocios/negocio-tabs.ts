@@ -55,9 +55,9 @@ export function seccionesDe(
         : [{ texto: n?.modoPedido === 'CITA' ? 'Horario de citas y equipo' : 'Equipo', ruta: ['equipo'], seccion: 'equipo' }],
     },
     {
-      // Cobros en línea (fase 1): negocios con citas (anticipo y enlaces de pago de tratamientos).
+      // Cobros en línea: negocios con citas (anticipo y enlaces de pago) y escuelas (colegiaturas desde el portal).
       titulo: 'Cobros en línea',
-      enlaces: n?.modoPedido === 'CITA'
+      enlaces: n?.modoPedido === 'CITA' || n?.modulos?.includes('escolar')
         ? [
             { texto: 'Cobrar y pagos', ruta: ['cobros'], seccion: 'cobros' as const },
             { texto: 'Configuración de cobros', ruta: ['cobros', 'configuracion'], seccion: 'cobros-config' as const },

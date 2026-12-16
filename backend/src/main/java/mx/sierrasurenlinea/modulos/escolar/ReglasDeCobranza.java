@@ -82,4 +82,16 @@ final class ReglasDeCobranza {
         }
         return partes;
     }
+
+    /** Como {@link #repartir}, pero sin rechazar lo que sobra: lo que no cabe en los saldos queda fuera. */
+    static List<BigDecimal> repartirHasta(BigDecimal pago, List<BigDecimal> saldos) {
+        List<BigDecimal> partes = new ArrayList<>();
+        BigDecimal resta = pago.max(BigDecimal.ZERO);
+        for (BigDecimal s : saldos) {
+            BigDecimal parte = resta.min(s.max(BigDecimal.ZERO));
+            partes.add(pesos(parte));
+            resta = resta.subtract(parte);
+        }
+        return partes;
+    }
 }

@@ -24,7 +24,10 @@ public class PagoEscolar extends PanacheEntityBase {
 
     public static final String APLICADO = "APLICADO";
     public static final String CANCELADO = "CANCELADO";
+    /** Las que se registran en caja. */
     public static final java.util.List<String> FORMAS = java.util.List.of("EFECTIVO", "TRANSFERENCIA", "TARJETA", "CHEQUE");
+    /** Pagado por el tutor desde el portal de padres (Mercado Pago); no se captura en caja. */
+    public static final String EN_LINEA = "EN_LINEA";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

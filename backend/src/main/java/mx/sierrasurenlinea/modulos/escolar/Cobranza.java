@@ -305,7 +305,50 @@ public class Cobranza {
         List<Cargo> cargos = cargosAPagar(a, e.cargos());
         BigDecimal monto = ReglasDeCobranza.pesos(e.monto());
         List<BigDecimal> partes = ReglasDeCobranza.repartir(monto, cargos.stream().map(Cargo::saldo).toList());
+        String referencia = e.referencia() == null || e.referencia().isBlank() ? null : e.referencia().trim();
+        PagoEscolar p = guardarPago(n, a, monto, forma, referencia, fecha, cargos, partes, quien);
+        Bitacora.anotar(quien, n, ENTIDAD, a.id, "Recibió $" + p.monto + " de " + a.nombreCompleto() + " (folio " + p.folio + ")",
+                forma + (p.referencia == null ? "" : " · " + p.referencia));
+        return pagoDto(p);
+    }
 
+    /** Lo que se registró de un pago en línea: el recibo y lo que no tuvo a qué aplicarse. */
+    public record PagoAplicado(PagoEscolar pago, BigDecimal diferencia) {
+    }
+
+    /**
+     * Registra un pago que ya se cobró en línea: va primero a los cargos que eligió el tutor (los que
+     * sigan pendientes) y luego a los demás pendientes, del más antiguo al más nuevo. Como el dinero ya
+     * se recibió, nunca se rechaza: lo que sobre queda como diferencia para que la escuela lo resuelva.
+     */
+    public PagoAplicado registrarPagoEnLinea(Negocio n, Alumno a, BigDecimal monto, String referencia, List<Long> elegidos) {
+        aplicarRecargos(n, a, Hora.hoy());
+        List<Cargo> cargos = new ArrayList<>();
+        for (Long id : elegidos) {
+            Cargo g = Cargo.findById(id);
+            if (g != null && g.alumno.id.equals(a.id) && Cargo.PENDIENTE.equals(g.estado)) {
+                cargos.add(g);
+            }
+        }
+        for (Cargo g : Cargo.<Cargo>list("alumno = ?1 and estado = ?2 order by vence, id", a, Cargo.PENDIENTE)) {
+            if (!cargos.contains(g)) {
+                cargos.add(g);
+            }
+        }
+        BigDecimal total = ReglasDeCobranza.pesos(monto);
+        List<BigDecimal> partes = ReglasDeCobranza.repartirHasta(total, cargos.stream().map(Cargo::saldo).toList());
+        BigDecimal aplicado = partes.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal diferencia = total.subtract(aplicado);
+        String ref = referencia + (diferencia.signum() > 0 ? " · $" + ReglasDeCobranza.pesos(diferencia) + " sin aplicar" : "");
+        PagoEscolar p = guardarPago(n, a, total, PagoEscolar.EN_LINEA, ref.length() > 60 ? ref.substring(0, 60) : ref,
+                Hora.hoy(), cargos, partes, null);
+        Bitacora.delSistema(n, ENTIDAD, a.id, "Pago en línea de $" + p.monto + " de " + a.nombreCompleto() + " (folio " + p.folio + ")",
+                diferencia.signum() > 0 ? "$" + diferencia + " no tuvo cargo pendiente a qué aplicarse: devuélvelo o acredítalo." : referencia);
+        return new PagoAplicado(p, diferencia);
+    }
+
+    private PagoEscolar guardarPago(Negocio n, Alumno a, BigDecimal monto, String forma, String referencia, LocalDate fecha,
+                                    List<Cargo> cargos, List<BigDecimal> partes, Usuario quien) {
         // Bloquea las reglas de la escuela mientras se saca el folio: dos cajas a la vez no repiten número.
         CobranzaConfig.deOCrear(n);
         CobranzaConfig.findById(n.id, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
@@ -318,7 +361,7 @@ public class Cobranza {
         p.folio = ultimo == null ? 1 : ultimo + 1;
         p.monto = monto;
         p.forma = forma;
-        p.referencia = e.referencia() == null || e.referencia().isBlank() ? null : e.referencia().trim();
+        p.referencia = referencia;
         p.fecha = fecha;
         p.usuario = quien;
         p.persist();
@@ -337,9 +380,7 @@ public class Cobranza {
             g.actualizado = Instant.now();
             cerrarSiPagado(g);
         }
-        Bitacora.anotar(quien, n, ENTIDAD, a.id, "Recibió $" + p.monto + " de " + a.nombreCompleto() + " (folio " + p.folio + ")",
-                forma + (p.referencia == null ? "" : " · " + p.referencia));
-        return pagoDto(p);
+        return p;
     }
 
     private static List<Cargo> cargosAPagar(Alumno a, List<Long> elegidos) {
@@ -369,6 +410,10 @@ public class Cobranza {
         if (PagoEscolar.CANCELADO.equals(p.estado)) {
             throw Errores.de(Status.CONFLICT, "El pago con folio " + p.folio + " ya estaba cancelado.");
         }
+        if (quien != null && PagoEscolar.EN_LINEA.equals(p.forma)) {
+            throw Errores.de(Status.CONFLICT, "El pago con folio " + p.folio + " se hizo en línea: para cancelarlo, "
+                    + "reembólsalo en Cobros en línea y el recibo se cancela solo.");
+        }
         for (PagoCargo pc : PagoCargo.<PagoCargo>list("pago = ?1", p)) {
             Cargo g = pc.cargo;
             g.pagado = g.pagado.subtract(pc.monto);
@@ -379,8 +424,13 @@ public class Cobranza {
         }
         p.estado = PagoEscolar.CANCELADO;
         p.motivoCancelacion = motivo.trim();
-        Bitacora.anotar(quien, n, ENTIDAD, p.alumno.id, "Canceló el pago con folio " + p.folio + " de "
-                + p.alumno.nombreCompleto(), "$" + p.monto + " · " + p.motivoCancelacion);
+        String accion = "Canceló el pago con folio " + p.folio + " de " + p.alumno.nombreCompleto();
+        String detalle = "$" + p.monto + " · " + p.motivoCancelacion;
+        if (quien == null) {
+            Bitacora.delSistema(n, ENTIDAD, p.alumno.id, accion, detalle);
+        } else {
+            Bitacora.anotar(quien, n, ENTIDAD, p.alumno.id, accion, detalle);
+        }
         return pagoDto(p);
     }
 

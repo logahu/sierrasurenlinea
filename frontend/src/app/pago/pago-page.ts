@@ -48,11 +48,13 @@ const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN
               <div class="pago-botones">
                 <a class="btn whatsapp grande" [href]="whatsapp(p)" target="_blank" rel="noopener">Escribir a {{ p.negocio.nombre }} por WhatsApp</a>
                 @if (p.tipo === 'ANTICIPO') { <a class="btn secundario grande" routerLink="/cuenta">Ver mis citas</a> }
+                @if (p.regreso) { <a class="btn secundario grande" [routerLink]="p.regreso">Regresar</a> }
               </div>
             </section>
           }
           @case ('PENDIENTE') {
             <header class="pago-cabeza">
+              @if (p.regreso) { <a class="pago-regreso" [routerLink]="p.regreso">← Regresar</a> }
               <p class="pago-negocio">{{ p.negocio.nombre }}</p>
               <h1>{{ p.tipo === 'ANTICIPO' ? 'Confirma tu cita' : 'Tu pago' }}</h1>
             </header>
@@ -62,7 +64,7 @@ const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN
                 <p class="pago-ayuda">Hola, {{ p.cliente }}. Para confirmar tu cita paga un anticipo; se descuenta de lo que pagues en tu consulta.</p>
                 @if (p.cita) { <p class="pago-cita">{{ p.cita }}</p> }
               } @else {
-                <p class="pago-ayuda">Hola, {{ p.cliente }}. {{ p.negocio.nombre }} te envió este cobro:</p>
+                <p class="pago-ayuda">Hola, {{ p.cliente }}. {{ p.tipo === 'COBRO' ? 'Vas a pagar a ' + p.negocio.nombre : p.negocio.nombre + ' te envió este cobro' }}:</p>
                 <p class="pago-concepto">{{ p.concepto }}</p>
               }
               <p class="pago-monto">{{ dinero(p.monto) }}</p>
@@ -133,11 +135,14 @@ const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN
               <h1>{{ p.estado === 'CANCELADO' ? 'Este cobro se canceló' : 'Este enlace de pago venció' }}</h1>
               <p class="pago-ayuda">
                 @if (p.tipo === 'ANTICIPO') { El horario se liberó porque no se pagó a tiempo. Puedes apartar otra cita. }
+                @else if (p.regreso) { Puedes generar un pago nuevo desde donde lo iniciaste. }
                 @else { Pide a {{ p.negocio.nombre }} un enlace nuevo. }
               </p>
               <div class="pago-botones">
                 @if (p.tipo === 'ANTICIPO') {
                   <a class="btn pago-principal grande" [routerLink]="['/', p.negocio.slug]">Apartar otra cita</a>
+                } @else if (p.regreso) {
+                  <a class="btn pago-principal grande" [routerLink]="p.regreso">Regresar</a>
                 } @else {
                   <a class="btn whatsapp grande" [href]="whatsapp(p)" target="_blank" rel="noopener">Escribir por WhatsApp</a>
                 }
@@ -152,6 +157,7 @@ const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN
     .pago { max-width: 30rem; padding-top: 1.25rem; padding-bottom: 2.5rem; display: grid; gap: 1rem; }
     .pago h1 { margin: 0; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.2; }
     .pago-cabeza { display: grid; gap: .25rem; }
+    .pago-regreso { font-size: .9rem; justify-self: start; }
     .pago-negocio { margin: 0; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-suave); }
     .pago-caja { padding: 1rem; background: var(--superficie); border: 1px solid var(--linea); border-radius: 1rem; }
     .pago-caja p { margin: 0; }

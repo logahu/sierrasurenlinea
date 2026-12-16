@@ -12,7 +12,9 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import mx.sierrasurenlinea.modulos.escolar.PortalDtos.IrAPagar;
 import mx.sierrasurenlinea.modulos.escolar.PortalDtos.MiEscuela;
+import mx.sierrasurenlinea.modulos.escolar.PortalDtos.PagarEnLinea;
 import mx.sierrasurenlinea.modulos.escolar.PortalDtos.PortalHijo;
 import mx.sierrasurenlinea.modulos.escolar.PortalDtos.Vinculacion;
 import mx.sierrasurenlinea.plataforma.clientes.SesionCliente;
@@ -48,6 +50,13 @@ public class PortalClienteResource {
     @Transactional
     public PortalHijo hijo(@PathParam("alumno") Long alumno) {
         return portal.hijo(sesion.cliente(), alumno);
+    }
+
+    @POST
+    @Path("/hijos/{alumno}/pago")
+    @Transactional
+    public IrAPagar pagar(@PathParam("alumno") Long alumno, @Valid @NotNull PagarEnLinea p) {
+        return new IrAPagar(portal.pagar(sesion.cliente(), alumno, p.cargos()));
     }
 
     @POST

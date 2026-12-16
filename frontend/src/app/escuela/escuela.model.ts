@@ -12,7 +12,16 @@ export interface AvisoEscolar {
   leida: string | null; alumnos: string[];
 }
 export interface MiEscuela { hijos: Hijo[]; avisos: AvisoEscolar[] }
-export interface PortalHijo { hijo: Hijo; boleta: Boleta | null; cuenta: EstadoDeCuenta | null; avisos: AvisoEscolar[] }
+export interface PortalHijo {
+  hijo: Hijo; boleta: Boleta | null; cuenta: EstadoDeCuenta | null; avisos: AvisoEscolar[];
+  /** La escuela recibe pagos en línea (Mercado Pago). */
+  pagoEnLinea: boolean;
+}
+
+/** Lo que se cobra al pagar los cargos elegidos: la suma de sus saldos. */
+export function totalElegido(cargos: { id: number; saldo: number }[], elegidos: ReadonlySet<number>): number {
+  return Math.round(cargos.filter((g) => elegidos.has(g.id)).reduce((t, g) => t + g.saldo, 0) * 100) / 100;
+}
 
 /** «ABCD-2345» aunque lo escriban con espacios o en minúsculas; deja pasar lo que no se parece a un código. */
 export function codigoLegible(texto: string): string {

@@ -1,4 +1,4 @@
-import { codigoLegible, porcentajeAsistencia, sinLeer } from './escuela.model';
+import { codigoLegible, porcentajeAsistencia, sinLeer, totalElegido } from './escuela.model';
 
 describe('portal de padres', () => {
   it('acomoda el código como lo da la escuela', () => {
@@ -17,5 +17,12 @@ describe('portal de padres', () => {
     expect(porcentajeAsistencia({ asistencias: 0, faltas: 0, retardos: 0, justificadas: 0 })).toBeNull();
     expect(porcentajeAsistencia({ asistencias: 17, faltas: 2, retardos: 1, justificadas: 0 })).toBe(90);
     expect(porcentajeAsistencia({ asistencias: 18, faltas: 0, retardos: 0, justificadas: 2 })).toBe(100);
+  });
+
+  it('suma solo los cargos elegidos', () => {
+    const cargos = [{ id: 1, saldo: 2500 }, { id: 2, saldo: 350.5 }, { id: 3, saldo: 0.1 }];
+    expect(totalElegido(cargos, new Set([1, 2]))).toBe(2850.5);
+    expect(totalElegido(cargos, new Set([3, 2]))).toBe(350.6);
+    expect(totalElegido(cargos, new Set())).toBe(0);
   });
 });
