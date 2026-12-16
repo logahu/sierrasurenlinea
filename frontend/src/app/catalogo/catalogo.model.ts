@@ -3,8 +3,11 @@ export type TipoNegocio = 'VENTA' | 'RENTA' | 'SERVICIO';
 export type EstadoNegocio = 'PUBLICO' | 'PRUEBAS' | 'OCULTO';
 /** COMPRA: domicilio o recoger · RENTA: fecha del evento · CITA: ver el producto en persona. */
 export type ModoPedido = 'COMPRA' | 'RENTA' | 'CITA';
-/** Cómo se pide en un negocio: con carrito (ModoPedido) o COTIZA (trabajos con fotos y precio por WhatsApp). */
-export type ModoNegocio = ModoPedido | 'COTIZA';
+/**
+ * Cómo se pide en un negocio: con carrito (ModoPedido), COTIZA (trabajos con fotos y precio por
+ * WhatsApp) o INFORMES (lo que ofrece, con precio de referencia; se piden informes por WhatsApp).
+ */
+export type ModoNegocio = ModoPedido | 'COTIZA' | 'INFORMES';
 
 /** Giro de un negocio = una calle de la portada (Flores y regalos, Belleza…). */
 export interface GiroResumen {

@@ -45,6 +45,11 @@ describe('contacto', () => {
     expect(msg).toContain('me interesa "Labial mate" ($149)');
   });
 
+  it('en solo informes pide informes del servicio', () => {
+    const msg = mensajeProducto({ tipo: 'VENTA', modoPedido: 'INFORMES' }, producto({ nombre: 'Inscripción primaria', precio: 0, unidadPrecio: null }));
+    expect(msg).toBe('Hola, quiero informes sobre "Inscripción primaria" que vi en Sierra Sur en Línea.');
+  });
+
   it('arma el enlace tel: sin espacios', () => {
     expect(enlaceTelefono('951 000 0000')).toBe('tel:9510000000');
   });

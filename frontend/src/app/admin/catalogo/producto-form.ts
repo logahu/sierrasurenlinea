@@ -144,7 +144,7 @@ export class ProductoForm {
     stream: ({ params }) =>
       params.id === 'nuevo' ? of(undefined) : this.api.producto(params.slug, Number(params.id)),
   });
-  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value()), this.negocio.value()?.modoPedido === 'COTIZA'));
+  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value()), this.negocio.value()?.modoPedido === 'COTIZA', this.negocio.value()?.modoPedido === 'INFORMES'));
 
   protected readonly form = inject(FormBuilder).group({
     nombre: ['', [Validators.required, Validators.maxLength(120)]],

@@ -271,8 +271,10 @@ export interface NegocioAdmin {
   productosActivos: number;
   /** Nombre del encargado activo, si tiene. */
   encargado: string | null;
-  /** COMPRA, RENTA, CITA o null (Encarguitos). */
+  /** COMPRA, RENTA, CITA, COTIZA, INFORMES o null (Encarguitos). */
   modoPedido?: string | null;
+  /** Cómo lo contactan sus clientes (junta tipo y modo de pedido). */
+  forma?: FormaAtencion;
   agendaActiva?: boolean;
   /** Slug de su giro (su calle en la portada). */
   giro?: string | null;
@@ -281,6 +283,9 @@ export interface NegocioAdmin {
   /** Módulos prendidos: agenda, whatsapp, taxis. Solo el administrador los cambia. */
   modulos?: Modulo[];
 }
+
+/** Cómo contactan los clientes al negocio (FormaDeAtencion en el backend). */
+export type FormaAtencion = 'COMPRA' | 'RENTA' | 'CITA' | 'COTIZA' | 'INFORMES' | 'SERVICIO';
 
 /** Módulos que se pueden prender por negocio (mismos nombres que en el backend). */
 export type Modulo = 'agenda' | 'whatsapp' | 'taxis' | 'escolar';
@@ -291,7 +296,8 @@ export interface AltaNegocio {
   /** Dirección web (sierrasurenlinea.com.mx/<slug>); vacía = la sugiere el servidor. */
   slug: string | null;
   giro: string;
-  tipo: TipoNegocio;
+  /** Cómo lo contactan sus clientes; el servidor deriva de aquí el tipo y el modo de pedido. */
+  forma: FormaAtencion;
   whatsapp: string;
   colorPrimario: string;
   modulos: Modulo[];

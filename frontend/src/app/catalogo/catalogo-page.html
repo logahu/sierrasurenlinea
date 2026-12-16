@@ -26,7 +26,7 @@
       <h1>{{ n.nombre }}</h1>
       @if (n.eslogan) { <p class="eslogan">{{ n.eslogan }}</p> }
       @if (n.descripcion) { <p class="lead">{{ n.descripcion }}</p> }
-      <a class="como-pedir" routerLink="/ayuda" [queryParams]="{ negocio: n.slug }">¿Cómo hago mi pedido?</a>
+      <a class="como-pedir" routerLink="/ayuda" [queryParams]="{ negocio: n.slug }">{{ n.modoPedido === 'INFORMES' ? '¿Cómo pido informes?' : '¿Cómo hago mi pedido?' }}</a>
       <p class="franja-ubicacion" [class.en-linea]="!n.atencionEnLocal">
         @if (n.atencionEnLocal) {
           @if (direccionCorta(n)) { <span>📍 {{ direccionCorta(n) }}</span> }
@@ -94,7 +94,7 @@
   } @else {
     @let lista = productos.value() ?? [];
     @if (lista.length === 0) {
-      <p class="estado">Por ahora no hay {{ cotiza() ? 'trabajos' : 'productos' }} en esta categoría.</p>
+      <p class="estado">Por ahora no hay {{ cotiza() ? 'trabajos' : negocio.value()?.modoPedido === 'INFORMES' ? 'servicios' : 'productos' }} en esta categoría.</p>
     } @else {
       <ul class="grid">
         @for (p of lista; track p.id) {

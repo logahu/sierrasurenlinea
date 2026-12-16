@@ -22,8 +22,9 @@ export function enlaceWhatsapp(numero: string, mensaje: string): string {
 }
 
 /** Mensaje inicial para preguntar por un producto, distinto si es renta o venta. */
-export function mensajeProducto(negocio: Pick<Negocio, 'tipo'>, p: Producto): string {
+export function mensajeProducto(negocio: Pick<Negocio, 'tipo'> & Partial<Pick<Negocio, 'modoPedido'>>, p: Producto): string {
   const precio = precioConUnidad(p);
+  if (esInformes(negocio)) return `Hola, quiero informes sobre "${p.nombre}" que vi en Sierra Sur en Línea.`;
   return negocio.tipo === 'RENTA'
     ? `Hola, quiero rentar "${p.nombre}" (${precio}). ¿Qué fechas tienen disponibles?`
     : `Hola, me interesa "${p.nombre}" (${precio}) que vi en Sierra Sur en Línea. ¿Está disponible?`;
@@ -33,6 +34,11 @@ export function mensajeProducto(negocio: Pick<Negocio, 'tipo'>, p: Producto): st
 export function mensajeNegocio(negocio: Pick<Negocio, 'nombre'> & Partial<Pick<Negocio, 'modoPedido'>>): string {
   if (esCotizacion(negocio)) return mensajeCotizacion(negocio);
   return `Hola, vi ${negocio.nombre} en Sierra Sur en Línea y quiero más información.`;
+}
+
+/** Solo informes (escuelas, consultorías): lo que ofrecen, sin carrito; se pregunta por WhatsApp. */
+export function esInformes(n: Partial<Pick<Negocio, 'modoPedido'>> | null | undefined): boolean {
+  return n?.modoPedido === 'INFORMES';
 }
 
 /** Negocios que no venden con carrito: muestran sus trabajos y cotizan por WhatsApp (tapicería). */

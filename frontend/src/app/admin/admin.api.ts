@@ -7,8 +7,7 @@ import { Platillo, Restaurante, TipoEncargo } from '../catalogo/catalogo.model';
 import {
   AnuncioAdmin, AnuncioEdicion, AgendaPanel, BloqueoAgenda, CitaAgenda, NuevoBloqueo, ResultadoBloqueo, CategoriaAdmin, CategoriaEdicion, ClienteAdmin, ColoniaAdmin, ConfiguracionAgenda, CuentaDePrueba, DatosColonia,
   ConfiguracionCobros, EdicionCobros, NuevoCobro, PagoAdmin,
-  AltaNegocio, EquipoNegocio, FotosNegocio, Modulo, PaginaClientes, PaginaHistorial, Tablero, NegocioAdmin, NegocioEdicion, ProductoAdmin, ProductoEdicion, Usuario, RetoqueServicio
-} from './admin.model';
+  AltaNegocio, EquipoNegocio, FotosNegocio, Modulo, PaginaClientes, PaginaHistorial, Tablero, NegocioAdmin, NegocioEdicion, ProductoAdmin, ProductoEdicion, Usuario, RetoqueServicio, FormaAtencion } from './admin.model';
 
 /** Endpoints del panel (/api/admin/...). El token lo agrega autorizacionInterceptor. */
 @Injectable({ providedIn: 'root' })
@@ -47,6 +46,10 @@ export class AdminApi {
   }
 
   /** Prende o apaga un módulo del negocio (solo el administrador). */
+  cambiarForma(slug: string, forma: FormaAtencion): Observable<NegocioAdmin> {
+    return this.http.put<NegocioAdmin>(`${this.base}/negocios/${slug}/forma`, { forma });
+  }
+
   cambiarModulo(slug: string, modulo: Modulo, activo: boolean): Observable<NegocioAdmin> {
     return this.http.put<NegocioAdmin>(`${this.base}/negocios/${encodeURIComponent(slug)}/modulos/${modulo}`, { activo });
   }

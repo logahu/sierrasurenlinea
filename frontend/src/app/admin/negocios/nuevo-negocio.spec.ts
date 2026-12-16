@@ -1,4 +1,5 @@
 import { direccionDe, direccionValida, moduloDelGiro } from './nuevo-negocio';
+import { FORMAS_DE_ATENCION, formaDelGiro } from './formas-de-atencion';
 
 describe('Dirección de un negocio nuevo', () => {
   it('se arma con el nombre, sin acentos ni signos', () => {
@@ -21,5 +22,17 @@ describe('Giro de un negocio nuevo', () => {
   it('servicios educativos trae el control escolar', () => {
     expect(moduloDelGiro('educacion')).toBe('escolar');
     expect(moduloDelGiro('belleza')).toBeNull();
+  });
+});
+
+describe('¿Cómo lo contactan sus clientes?', () => {
+  it('ofrece las seis formas', () => {
+    expect(FORMAS_DE_ATENCION.map((f) => f.clave)).toEqual(['COMPRA', 'RENTA', 'CITA', 'COTIZA', 'INFORMES', 'SERVICIO']);
+  });
+
+  it('sugiere la forma según el giro', () => {
+    expect(formaDelGiro('educacion')).toBe('INFORMES');
+    expect(formaDelGiro('talleres')).toBe('COTIZA');
+    expect(formaDelGiro('flores')).toBeNull();
   });
 });

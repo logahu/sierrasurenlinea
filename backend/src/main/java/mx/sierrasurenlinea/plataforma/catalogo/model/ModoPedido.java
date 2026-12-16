@@ -16,12 +16,17 @@ public final class ModoPedido {
      * pide precio por WhatsApp mandando fotos de lo que quiere arreglar (tapicería).
      */
     public static final String COTIZA = "COTIZA";
+    /**
+     * Solo informes: sin carrito. El negocio muestra lo que ofrece con precios de referencia y el
+     * cliente pregunta por WhatsApp (escuelas, consultorías, profesionistas).
+     */
+    public static final String INFORMES = "INFORMES";
 
-    public static final Set<String> TODOS = Set.of(COMPRA, RENTA, CITA, COTIZA);
+    public static final Set<String> TODOS = Set.of(COMPRA, RENTA, CITA, COTIZA, INFORMES);
 
-    /** Modos que reciben pedidos con carrito en el sitio (todos menos la cotización). */
+    /** Modos que reciben pedidos con carrito en el sitio (todos menos la cotización y los informes). */
     public static boolean conCarrito(String modo) {
-        return modo != null && !COTIZA.equals(modo);
+        return modo != null && !COTIZA.equals(modo) && !INFORMES.equals(modo);
     }
 
     private ModoPedido() {

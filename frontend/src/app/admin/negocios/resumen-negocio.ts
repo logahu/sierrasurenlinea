@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { AdminApi } from '../admin.api';
 import { mensajeDeError } from '../autorizacion';
 import { PasoConfiguracion, pasosDe } from './configuracion';
+import { FormaNegocio } from './forma-negocio';
 import { ModulosNegocio } from './modulos-negocio';
 import { NegocioTabs } from './negocio-tabs';
 import { SesionService } from '../sesion';
@@ -13,7 +14,7 @@ import { textosCatalogo } from '../catalogo/textos';
 /** Resumen de un negocio: qué le falta para quedar completo (cada paso lleva a donde se resuelve) y atajos. */
 @Component({
   selector: 'app-resumen-negocio',
-  imports: [RouterLink, NegocioTabs, ModulosNegocio],
+  imports: [RouterLink, NegocioTabs, ModulosNegocio, FormaNegocio],
   template: `
     <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="resumen" />
 
@@ -46,6 +47,7 @@ import { textosCatalogo } from '../catalogo/textos';
       </section>
 
       @if (sesion.esDueno()) {
+        <app-forma-negocio [negocio]="n" (cambiado)="negocio.set($event)" />
         <app-modulos-negocio [negocio]="n" (cambiado)="negocio.set($event)" />
       }
 
@@ -79,7 +81,7 @@ import { textosCatalogo } from '../catalogo/textos';
     .paso-texto { flex: 1; min-width: 0; }
     .pasos a { color: var(--acento-texto); font-size: .92rem; white-space: nowrap; }
     .pasos a.fuerte { font-weight: 700; }
-    app-modulos-negocio { display: block; margin-top: 1rem; }
+    app-modulos-negocio, app-forma-negocio { display: block; margin-top: 1rem; }
     .atajos { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin-top: 1rem; }
   `,
 })
@@ -94,7 +96,7 @@ export class ResumenNegocio {
     return n ? pasosDe(n) : [];
   });
   protected readonly listos = computed(() => this.pasos().filter((p) => p.listo).length);
-  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value()), this.negocio.value()?.modoPedido === 'COTIZA'));
+  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value()), this.negocio.value()?.modoPedido === 'COTIZA', this.negocio.value()?.modoPedido === 'INFORMES'));
 
   protected puede(p: PasoConfiguracion): boolean {
     return !p.soloDueno || this.sesion.esDueno();

@@ -46,7 +46,7 @@ public record NegocioAdminDto(
         int orden,
         long productosActivos,
         String encargado,
-        /** COMPRA, RENTA, CITA o null (Encarguitos). */
+        /** COMPRA, RENTA, CITA, COTIZA, INFORMES o null (Encarguitos). */
         String modoPedido,
         /** Citas con horarios libres. */
         boolean agendaActiva,
@@ -55,7 +55,9 @@ public record NegocioAdminDto(
         /** Minutos de cada bloque de la agenda (los servicios ocupan 1 o más). */
         int minutosCita,
         /** Módulos prendidos (agenda, whatsapp, taxis…), para armar el menú del panel. */
-        java.util.List<String> modulos) {
+        java.util.List<String> modulos,
+        /** Cómo lo contactan sus clientes (FormaDeAtencion): junta tipo y modo de pedido. */
+        String forma) {
 
     public static NegocioAdminDto de(Negocio n, long productosActivos, String encargado, int minutosCita) {
         return new NegocioAdminDto(n.id, n.slug, n.nombre, n.eslogan, n.descripcion, n.tipo,
@@ -67,6 +69,7 @@ public record NegocioAdminDto(
                 n.instagram, n.facebook, mx.sierrasurenlinea.plataforma.catalogo.model.RedesSociales.separar(n.videosInstagram),
                 mx.sierrasurenlinea.plataforma.catalogo.model.RedesSociales.separar(n.galeria), n.soloMayoresEdad, n.publico(), n.estado, n.visibleApp, n.topeAdelanto, n.orden, productosActivos, encargado,
                 n.modoPedido(), n.tieneModulo(Modulo.AGENDA), n.giro == null ? null : n.giro.slug,
-                minutosCita, n.modulosActivos());
+                minutosCita, n.modulosActivos(),
+                mx.sierrasurenlinea.plataforma.catalogo.model.FormaDeAtencion.deNegocio(n).name());
     }
 }

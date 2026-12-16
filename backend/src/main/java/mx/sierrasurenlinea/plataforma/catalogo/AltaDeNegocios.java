@@ -5,6 +5,7 @@ import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Giro;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
+import mx.sierrasurenlinea.plataforma.catalogo.model.FormaDeAtencion;
 import mx.sierrasurenlinea.plataforma.catalogo.model.TipoNegocio;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
 import mx.sierrasurenlinea.plataforma.comun.Telefonos;
@@ -41,8 +42,9 @@ public class AltaDeNegocios {
     public record EncargadoNuevo(String nombre, String telefono, String correo, String contrasena) {
     }
 
+    /** forma: cómo lo contactan sus clientes (FormaDeAtencion); si falta, se usa tipo (VENTA por omisión). */
     public record Alta(String nombre, String slug, String giro, String tipo, String whatsapp, String colorPrimario,
-                       List<String> modulos, EncargadoNuevo encargado) {
+                       List<String> modulos, EncargadoNuevo encargado, String forma) {
     }
 
     /** Crea el negocio dentro de la transacción de quien llama. */
@@ -59,7 +61,11 @@ public class AltaDeNegocios {
         Negocio n = new Negocio();
         n.slug = slug;
         n.nombre = nombre;
-        n.tipo = tipo(a.tipo());
+        if (a.forma() != null && !a.forma().isBlank()) {
+            FormaDeAtencion.de(a.forma()).aplicarA(n);
+        } else {
+            n.tipo = tipo(a.tipo());
+        }
         n.giro = giro;
         n.whatsapp = Telefonos.whatsapp(a.whatsapp());
         n.colorPrimario = color(a.colorPrimario());
@@ -72,7 +78,7 @@ public class AltaDeNegocios {
         modulos.forEach(m -> n.cambiarModulo(m, true));
         n.persist();
         Bitacora.anotar(quien, n, Bitacora.NEGOCIO, n.id, "Dio de alta el negocio " + n.nombre,
-                "Dirección /" + n.slug + " · giro " + giro.nombre + " · en pruebas"
+                "Dirección /" + n.slug + " · giro " + giro.nombre + " · " + FormaDeAtencion.deNegocio(n).nombre() + " · en pruebas"
                         + (modulos.isEmpty() ? "" : " · módulos: " + String.join(", ", modulos)));
 
         EncargadoNuevo e = a.encargado();
@@ -82,6 +88,25 @@ public class AltaDeNegocios {
                     "Teléfono " + u.telefono + (u.correo == null ? "" : " · " + u.correo));
         }
         return n;
+    }
+
+    /**
+     * Cambia cómo lo contactan sus clientes. Los mandados y viajes (Encarguitos, taxis) tienen su propio
+     * formulario y tarifas por zona: ni se cambian a otra forma ni otra se cambia a ellos.
+     */
+    public void cambiarForma(Negocio n, String clave, Usuario quien) {
+        FormaDeAtencion nueva = FormaDeAtencion.de(clave);
+        FormaDeAtencion antes = FormaDeAtencion.deNegocio(n);
+        if (nueva == antes) {
+            return;
+        }
+        if (nueva == FormaDeAtencion.SERVICIO || antes == FormaDeAtencion.SERVICIO) {
+            throw Errores.de(Status.CONFLICT, "Los mandados y viajes a domicilio usan su propio formulario y tarifas por zona: "
+                    + "no se cambian a otra forma (ni al revés). Da de alta otro negocio.");
+        }
+        nueva.aplicarA(n);
+        Bitacora.anotar(quien, n, Bitacora.NEGOCIO, n.id, "Cambió cómo lo contactan los clientes de " + n.nombre,
+                antes.nombre() + " → " + nueva.nombre());
     }
 
     /** Prende o apaga un módulo del negocio y lo anota en la bitácora. */

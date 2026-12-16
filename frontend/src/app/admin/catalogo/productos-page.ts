@@ -80,7 +80,7 @@ export class ProductosPage {
 
   protected readonly negocio = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.negocio(params) });
   protected readonly productos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.productos(params) });
-  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value()), this.negocio.value()?.modoPedido === 'COTIZA'));
+  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value()), this.negocio.value()?.modoPedido === 'COTIZA', this.negocio.value()?.modoPedido === 'INFORMES'));
 
   protected readonly busqueda = signal('');
   protected readonly categoria = signal<number | null>(null);

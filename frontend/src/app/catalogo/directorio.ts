@@ -75,12 +75,13 @@ export function esNuevo(n: Negocio, hoy: Date = new Date()): boolean {
   return hoy.getTime() - alta.getTime() <= DIAS_NUEVO * 24 * 60 * 60 * 1000;
 }
 
-/** Venta, Renta, Servicio o Citas. */
+/** Venta, Renta, Servicio, Citas, Cotización o Informes. */
 export function tipoDe(n: Pick<Negocio, 'tipo' | 'modoPedido'> & { giro?: Negocio['giro']; modulos?: string[] }): string {
   if (n.giro?.slug === 'tianguis') return 'Compra-venta y servicios';
   if (esTaxi(n)) return 'Taxis';
   if (n.tipo === 'SERVICIO') return 'Servicio';
   if (n.modoPedido === 'COTIZA') return 'Cotización';
+  if (n.modoPedido === 'INFORMES') return 'Informes';
   if (n.modoPedido === 'CITA') return 'Citas';
   if (n.modoPedido === 'RENTA' || n.tipo === 'RENTA') return 'Renta';
   return 'Venta';
