@@ -25,6 +25,8 @@ export interface AlumnoResumen {
 }
 export interface TutorAlumno {
   id: number; nombre: string; telefono: string; correo: string | null; parentesco: Parentesco; paga: boolean;
+  /** LIGADO: ya entra al portal de padres; INVITADO: tiene un código vigente. */
+  portal: 'LIGADO' | 'INVITADO' | null;
 }
 export interface InscripcionAlumno {
   id: number; cicloId: number; ciclo: string; grupoId: number; grupo: string; estado: 'INSCRITO' | 'BAJA';

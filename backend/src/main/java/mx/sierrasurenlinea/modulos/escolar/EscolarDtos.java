@@ -71,9 +71,12 @@ public final class EscolarDtos {
                                 String grupo) {
     }
 
-    public record TutorDto(Long id, String nombre, String telefono, String correo, String parentesco, boolean paga) {
+    /** portal: LIGADO (ya entra al portal de padres), INVITADO (tiene un código vigente) o null. */
+    public record TutorDto(Long id, String nombre, String telefono, String correo, String parentesco, boolean paga,
+                           String portal) {
         static TutorDto de(AlumnoTutor at) {
-            return new TutorDto(at.tutor.id, at.tutor.nombre, at.tutor.telefono, at.tutor.correo, at.parentesco, at.paga);
+            return new TutorDto(at.tutor.id, at.tutor.nombre, at.tutor.telefono, at.tutor.correo, at.parentesco, at.paga,
+                    PortalDePadres.estadoDelAcceso(at.tutor));
         }
     }
 

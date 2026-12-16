@@ -14,7 +14,7 @@ export type SeccionNegocio =
   | 'resumen' | 'catalogo' | 'lista' | 'comida' | 'categorias' | 'fotos' | 'equipo'
   | 'identidad' | 'contacto' | 'google' | 'datos' | 'cobros' | 'cobros-config' | 'lealtad' | 'taxis'
   | 'escolar' | 'escolar-alumnos' | 'escolar-cobranza' | 'escolar-materias' | 'escolar-calificaciones'
-  | 'escolar-asistencia' | 'escolar-personal';
+  | 'escolar-asistencia' | 'escolar-personal' | 'escolar-circulares';
 
 interface Enlace {
   texto: string;
@@ -77,6 +77,7 @@ export function seccionesDe(
             { texto: 'Alumnos', ruta: ['escolar', 'alumnos'], seccion: 'escolar-alumnos' as const },
             { texto: 'Asistencia', ruta: ['escolar', 'asistencia'], seccion: 'escolar-asistencia' as const },
             { texto: 'Calificaciones', ruta: ['escolar', 'calificaciones'], seccion: 'escolar-calificaciones' as const },
+            { texto: 'Circulares', ruta: ['escolar', 'circulares'], seccion: 'escolar-circulares' as const },
             { texto: 'Cobranza', ruta: ['escolar', 'cobranza'], seccion: 'escolar-cobranza' as const },
             { texto: 'Materias y periodos', ruta: ['escolar', 'materias'], seccion: 'escolar-materias' as const },
             { texto: 'Personal', ruta: ['escolar', 'personal'], seccion: 'escolar-personal' as const },

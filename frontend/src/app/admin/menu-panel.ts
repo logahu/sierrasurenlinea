@@ -49,6 +49,7 @@ export function menuDe(q: QuienEntra): GrupoMenu[] {
           ? [
               { texto: 'Asistencia', ruta: `/admin/escuela/${q.negocioSlug}/asistencia`, icono: 'agenda', principal: true },
               { texto: 'Calificaciones', ruta: `/admin/escuela/${q.negocioSlug}/calificaciones`, icono: 'tablero', principal: true },
+              { texto: 'Circulares', ruta: `/admin/escuela/${q.negocioSlug}/circulares`, icono: 'historial', principal: true },
             ]
           : []),
         ...(q.rol === 'CAJA' && q.negocioSlug

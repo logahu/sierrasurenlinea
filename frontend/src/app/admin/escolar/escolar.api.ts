@@ -11,6 +11,7 @@ import {
   Boleta, CapturaCalificaciones, EdicionMateria, EdicionPeriodo, EstadoAsistencia, Falta, Materia, PaseDeLista, Periodo,
 } from './academico.model';
 import { GrupoACargo, PersonaEscolar, RolEscolar } from './personal.model';
+import { Circular, DetalleCircular, InvitacionPortal, NuevaCircular } from './portal.model';
 
 /** Control escolar en el panel. El token lo agrega el interceptor del panel. */
 @Injectable({ providedIn: 'root' })
@@ -250,5 +251,31 @@ export class EscolarApi {
 
   quitarAsignacion(slug: string, id: number, asignacion: number): Observable<PersonaEscolar> {
     return this.http.delete<PersonaEscolar>(this.url(slug, `/personal/${id}/asignaciones/${asignacion}`));
+  }
+
+  // ---------------------------------------------------------------- Portal de padres y circulares
+
+  invitarAlPortal(slug: string, tutor: number): Observable<InvitacionPortal> {
+    return this.http.post<InvitacionPortal>(this.url(slug, `/tutores/${tutor}/invitacion`), {});
+  }
+
+  quitarAccesoAlPortal(slug: string, tutor: number): Observable<void> {
+    return this.http.delete<void>(this.url(slug, `/tutores/${tutor}/acceso`));
+  }
+
+  circulares(slug: string): Observable<Circular[]> {
+    return this.http.get<Circular[]>(this.url(slug, '/circulares'));
+  }
+
+  publicarCircular(slug: string, datos: NuevaCircular): Observable<Circular> {
+    return this.http.post<Circular>(this.url(slug, '/circulares'), datos);
+  }
+
+  circular(slug: string, id: number): Observable<DetalleCircular> {
+    return this.http.get<DetalleCircular>(this.url(slug, `/circulares/${id}`));
+  }
+
+  retirarCircular(slug: string, id: number): Observable<Circular> {
+    return this.http.post<Circular>(this.url(slug, `/circulares/${id}/retirar`), {});
   }
 }

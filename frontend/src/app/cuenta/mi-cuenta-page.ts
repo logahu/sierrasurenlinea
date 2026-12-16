@@ -80,6 +80,10 @@ import { MINIMO_CONTRASENA, estadoParaCliente } from './cuenta.model';
           <a routerLink="/cuenta/lealtad">🎁 Mis tarjetas de lealtad</a>
           <span>· sellos para servicios gratis y puntos para premios</span>
         </p>
+        <p class="ver-historial">
+          <a routerLink="/cuenta/escuela">🏫 Mi escuela</a>
+          <span>· calificaciones, asistencia, pagos y avisos de tus hijos</span>
+        </p>
 
         <h2>Tu foto o avatar</h2>
         <app-elegir-avatar class="elegir-avatar" [avatar]="c.avatar" [nombre]="c.nombre" [subir]="subirFoto"
