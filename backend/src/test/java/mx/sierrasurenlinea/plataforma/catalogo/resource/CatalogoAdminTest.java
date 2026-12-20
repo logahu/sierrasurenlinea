@@ -160,6 +160,41 @@ class CatalogoAdminTest {
     }
 
     @Test
+    void soloSeEliminaUnaCategoriaSinProductos() {
+        String dueno = Sesiones.dueno();
+        Integer vacia = null;
+        Integer conProducto = null;
+        Integer productoId = null;
+        try {
+            vacia = como(dueno).body(Map.of("nombre", "Categoría por borrar"))
+                    .when().post("/api/admin/negocios/turamohoy/categorias")
+                    .then().statusCode(201).extract().path("id");
+            conProducto = como(dueno).body(Map.of("nombre", "Categoría con producto"))
+                    .when().post("/api/admin/negocios/turamohoy/categorias")
+                    .then().statusCode(201).extract().path("id");
+            productoId = como(dueno).body(producto("Ramo que se queda", 100, conProducto))
+                    .when().post("/api/admin/negocios/turamohoy/productos")
+                    .then().statusCode(201).extract().path("id");
+
+            // Con productos (aunque estén ocultos) no se borra: primero hay que moverlos.
+            como(dueno).when().delete("/api/admin/negocios/turamohoy/categorias/" + conProducto)
+                    .then().statusCode(409).body("mensaje", containsString("1 producto"));
+            // Por la ruta de otro negocio no se encuentra.
+            como(dueno).when().delete("/api/admin/negocios/belleza/categorias/" + vacia)
+                    .then().statusCode(400);
+
+            como(dueno).when().delete("/api/admin/negocios/turamohoy/categorias/" + vacia)
+                    .then().statusCode(204);
+            como(dueno).when().get("/api/admin/negocios/turamohoy/categorias")
+                    .then().statusCode(200).body("id", not(hasItem(vacia)));
+            vacia = null;
+        } finally {
+            borrar(productoId, conProducto);
+            borrar(null, vacia);
+        }
+    }
+
+    @Test
     void elEncargadoSoloEditaElCatalogoDeSuNegocio() {
         String dueno = Sesiones.dueno();
         int id = como(dueno)
@@ -172,6 +207,7 @@ class CatalogoAdminTest {
             como(encargado).when().get("/api/admin/negocios/turamohoy/productos").then().statusCode(403);
             como(encargado).body(Map.of("nombre", "Intrusa"))
                     .when().post("/api/admin/negocios/turamohoy/categorias").then().statusCode(403);
+            como(encargado).when().delete("/api/admin/negocios/turamohoy/categorias/1").then().statusCode(403);
 
             // Ocultar y volver a mostrar uno de los suyos.
             Integer suyo = como(encargado).when().get("/api/admin/negocios/inflables/productos")

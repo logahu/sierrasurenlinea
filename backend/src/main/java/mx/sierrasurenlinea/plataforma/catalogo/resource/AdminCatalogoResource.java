@@ -6,6 +6,7 @@ import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -67,6 +68,15 @@ public class AdminCatalogoResource {
     public CategoriaAdminDto editarCategoria(@PathParam("slug") String slug, @PathParam("id") Long id,
                                              @Valid @NotNull CategoriaEdicion e) {
         return catalogo.editarCategoria(sesion.negocioEditable(slug), id, e, sesion.usuario());
+    }
+
+    /** Solo si ya no tiene productos (409 si los tiene). */
+    @DELETE
+    @Path("/categorias/{id}")
+    @Transactional
+    public Response eliminarCategoria(@PathParam("slug") String slug, @PathParam("id") Long id) {
+        catalogo.eliminarCategoria(sesion.negocioEditable(slug), id, sesion.usuario());
+        return Response.noContent().build();
     }
 
     // ---------------------------------------------------------------- Productos

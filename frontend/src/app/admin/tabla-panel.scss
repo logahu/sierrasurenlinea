@@ -1,0 +1,26 @@
+// Tabla de las listas del panel que pueden crecer (categorías y toda pantalla nueva con ese
+// formato). Se usa con la paginación de paginacion.ts: styleUrl: '../tabla-panel.scss'.
+.tabla-panel {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--linea);
+  border-radius: var(--panel-radio);
+  overflow: hidden;
+  background: var(--superficie);
+  th {
+    text-align: left;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--tinta-suave);
+    padding: .55rem .7rem;
+    border-bottom: 1px solid var(--linea);
+    background: var(--fondo-alt);
+  }
+  td { padding: .5rem .7rem; border-bottom: 1px solid var(--linea); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tr.abierta td { background: color-mix(in srgb, var(--follaje) 6%, var(--superficie)); }
+  tr.detalle td { padding: .75rem .9rem 1rem; }
+  .tenue { color: var(--tinta-suave); }
+}
