@@ -73,13 +73,6 @@ public class PedidoResource {
     }
 
     private String ip() {
-        if (peticion == null) {
-            return null;
-        }
-        String reenviada = peticion.getHeader("X-Forwarded-For");
-        if (reenviada != null && !reenviada.isBlank()) {
-            return reenviada.split(",")[0].trim();
-        }
-        return peticion.remoteAddress() == null ? null : peticion.remoteAddress().host();
+        return mx.sierrasurenlinea.plataforma.comun.IpCliente.de(peticion);
     }
 }

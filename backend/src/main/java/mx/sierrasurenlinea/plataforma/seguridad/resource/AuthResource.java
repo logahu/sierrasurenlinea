@@ -3,6 +3,10 @@ package mx.sierrasurenlinea.plataforma.seguridad.resource;
 import mx.sierrasurenlinea.plataforma.seguridad.AltaDeUsuarios;
 import mx.sierrasurenlinea.plataforma.seguridad.Contrasenas;
 import mx.sierrasurenlinea.plataforma.seguridad.Jwts;
+import mx.sierrasurenlinea.plataforma.seguridad.LimitesAcceso;
+import mx.sierrasurenlinea.plataforma.comun.IpCliente;
+import io.vertx.core.http.HttpServerRequest;
+import jakarta.ws.rs.core.Context;
 import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
 import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 import mx.sierrasurenlinea.plataforma.seguridad.UsuarioDto;
@@ -42,6 +46,13 @@ import java.util.Set;
 public class AuthResource {
 
     @Inject
+    LimitesAcceso limites;
+
+    @Context
+    HttpServerRequest peticion;
+
+
+    @Inject
     mx.sierrasurenlinea.plataforma.fotos.Avatares avatares;
 
     static final Duration DURACION_SESION = Duration.ofHours(8);
@@ -73,6 +84,7 @@ public class AuthResource {
     @Path("/entrar")
     @PermitAll
     public SesionDto entrar(@Valid @NotNull EntrarRequest req) {
+        limites.revisarEntrada(IpCliente.de(peticion));
         // El conteo de intentos se guarda en su propia transacción: si se lanzara el
         // error dentro de ella, la base desharía también el conteo.
         Intento intento = QuarkusTransaction.requiringNew().call(() -> intentar(req.correo(), req.contrasena()));
