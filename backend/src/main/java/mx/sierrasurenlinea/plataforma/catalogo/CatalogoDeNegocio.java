@@ -24,8 +24,9 @@ import java.util.Objects;
 
 /**
  * Catálogo de un negocio desde el panel: categorías y productos (en Encarguitos, sus tarifas por
- * zona). Nada se borra: un producto se oculta con {@code disponible = false}. Todo cambio queda en
- * la bitácora con el antes y el después. Corre dentro de la transacción de quien llama.
+ * zona). Un producto no se borra: se oculta con {@code disponible = false}. Una categoría solo se
+ * borra si ya no tiene productos. Todo cambio queda en la bitácora con el antes y el después. Corre
+ * dentro de la transacción de quien llama.
  */
 @ApplicationScoped
 public class CatalogoDeNegocio {
@@ -70,6 +71,23 @@ public class CatalogoDeNegocio {
             Bitacora.anotar(quien, n, Bitacora.CATEGORIA, c.id, "Editó la categoría " + c.nombre, cambios.toString());
         }
         return CategoriaAdminDto.de(c);
+    }
+
+    /**
+     * Borra una categoría vacía. Si todavía tiene productos (aunque estén ocultos) se rechaza: hay
+     * que moverlos antes a otra categoría, porque los productos no se borran.
+     */
+    public void eliminarCategoria(Negocio n, Long id, Usuario quien) {
+        Categoria c = categoriaDe(n, id);
+        long productos = Producto.count("categoria", c);
+        if (productos > 0) {
+            throw Errores.de(Status.CONFLICT, "«" + c.nombre + "» tiene " + productos
+                    + (productos == 1 ? " producto" : " productos")
+                    + ". Cámbialos a otra categoría antes de eliminarla.");
+        }
+        Bitacora.anotar(quien, n, Bitacora.CATEGORIA, c.id, "Eliminó la categoría " + c.nombre,
+                "Orden: " + c.orden + "; Slug: " + c.slug);
+        c.delete();
     }
 
     // ---------------------------------------------------------------- Productos

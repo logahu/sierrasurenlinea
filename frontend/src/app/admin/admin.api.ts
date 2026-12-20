@@ -270,6 +270,11 @@ export class AdminApi {
     return this.http.put<CategoriaAdmin>(`${this.de(slug)}/categorias/${id}`, datos);
   }
 
+  /** Solo si ya no tiene productos; si los tiene, el servidor responde 409 con el motivo. */
+  eliminarCategoria(slug: string, id: number): Observable<void> {
+    return this.http.delete<void>(`${this.de(slug)}/categorias/${id}`);
+  }
+
   productos(slug: string): Observable<ProductoAdmin[]> {
     return this.http.get<ProductoAdmin[]>(`${this.de(slug)}/productos`);
   }

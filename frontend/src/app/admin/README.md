@@ -22,3 +22,21 @@ Reglas (las revisa `scripts/revisar-modulos.mjs` antes de cada `npm run build`):
 
 Las pantallas se cargan por separado (`loadComponent` en `admin.routes.ts`); qué ve cada negocio lo
 deciden sus módulos (`modulos` del negocio, ver `negocios/modulos-negocio.ts`).
+
+## Listas que crecen: tabla paginada
+
+Toda pantalla **nueva** del panel que muestre una lista que puede crecer (categorías, servicios,
+registros del negocio…) usa el mismo formato que `catalogo/categorias-page.ts`, para que la página no
+se alargue sin fin:
+
+- **Tabla** con la clase `tabla-panel` (`styleUrl: '../tabla-panel.scss'`): columnas cortas, el texto
+  largo (descripción) en gris debajo del nombre y las columnas secundarias con `solo-pc` en el celular.
+- **10 filas por página** con `Paginacion` + `<app-paginador>` (`paginacion.ts`). La lista llega
+  completa del servidor y se pagina en el navegador.
+- **Editar en la fila**: el botón ✎ abre debajo un formulario con Guardar / Cancelar; solo una fila
+  abierta a la vez.
+- **Eliminar** dentro de esa misma fila, con confirmación («¿Eliminar «X»? No se puede deshacer.»).
+  Si el registro no se puede borrar (p. ej. una categoría con productos), en vez del botón se explica
+  qué hacer primero; el backend también lo rechaza (409).
+- **Agregar** en una ficha debajo de la tabla; al agregar, la tabla salta a la última página.
+
