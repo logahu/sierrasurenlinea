@@ -291,6 +291,11 @@ export class AdminApi {
     return this.http.put<ProductoAdmin>(`${this.de(slug)}/productos/${id}`, datos);
   }
 
+  /** Solo si nunca se pidió; si ya está en pedidos o citas, el servidor responde 409 (hay que ocultarlo). */
+  eliminarProducto(slug: string, id: number): Observable<void> {
+    return this.http.delete<void>(`${this.de(slug)}/productos/${id}`);
+  }
+
   cambiarDisponible(slug: string, id: number, disponible: boolean): Observable<ProductoAdmin> {
     return this.http.put<ProductoAdmin>(`${this.de(slug)}/productos/${id}/disponible`, { disponible });
   }

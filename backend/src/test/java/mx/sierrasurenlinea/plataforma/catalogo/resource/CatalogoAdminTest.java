@@ -195,6 +195,67 @@ class CatalogoAdminTest {
     }
 
     @Test
+    void soloSeEliminaUnProductoQueNuncaSePidio() {
+        String dueno = Sesiones.dueno();
+        Integer categoria = como(dueno).when().get("/api/admin/negocios/turamohoy/categorias")
+                .then().extract().path("[0].id");
+        Integer libre = null;
+        Integer pedido = null;
+        try {
+            libre = como(dueno).body(producto("Ramo por borrar", 100, categoria))
+                    .when().post("/api/admin/negocios/turamohoy/productos")
+                    .then().statusCode(201).extract().path("id");
+            pedido = como(dueno).body(producto("Ramo ya pedido", 100, categoria))
+                    .when().post("/api/admin/negocios/turamohoy/productos")
+                    .then().statusCode(201).extract().path("id");
+            ligarAUnPedido(pedido);
+
+            // Ya está en un pedido: no se borra, se oculta.
+            como(dueno).when().delete("/api/admin/negocios/turamohoy/productos/" + pedido)
+                    .then().statusCode(409).body("mensaje", containsString("ocúltalo"));
+            // Por la ruta de otro negocio no existe.
+            como(dueno).when().delete("/api/admin/negocios/belleza/productos/" + libre)
+                    .then().statusCode(404);
+
+            como(dueno).when().delete("/api/admin/negocios/turamohoy/productos/" + libre)
+                    .then().statusCode(204);
+            como(dueno).when().get("/api/admin/negocios/turamohoy/productos")
+                    .then().statusCode(200).body("id", not(hasItem(libre)));
+            libre = null;
+        } finally {
+            Integer ligado = pedido;
+            QuarkusTransaction.requiringNew().run(() -> {
+                if (ligado != null) {
+                    Producto.getEntityManager().createNativeQuery("delete from pedido_linea where producto_id = ?1")
+                            .setParameter(1, ligado.longValue()).executeUpdate();
+                }
+            });
+            borrar(pedido, null);
+            borrar(libre, null);
+        }
+    }
+
+    /** Un renglón de pedido que apunta al producto, colgado de un pedido cualquiera que ya exista. */
+    private static void ligarAUnPedido(Integer productoId) {
+        String cliente = mx.sierrasurenlinea.plataforma.clientes.Clientes.nuevo("Prueba borrar producto");
+        Map<String, Object> m = new HashMap<>();
+        m.put("negocio", "encarguitos");
+        m.put("tipo", "Súper o mercado");
+        m.put("modo", "MANDADO");
+        m.put("nombre", "Prueba borrar producto");
+        m.put("telefono", "+52 55 1234 5678");
+        m.put("entregar", "Av. Juárez 10, frente al parque");
+        m.put("zona", "Centro");
+        m.put("total", 100);
+        m.put("mensaje", "Hola, quiero hacer un encargo:\n*Qué necesito:* un ramo");
+        Integer pedidoId = como(cliente).body(m).when().post("/api/pedidos").then().statusCode(201).extract().path("id");
+        QuarkusTransaction.requiringNew().run(() -> Producto.getEntityManager().createNativeQuery(
+                        "insert into pedido_linea (pedido_id, producto_id, nombre, cantidad, precio_unitario, orden)"
+                                + " values (?1, ?2, 'Ramo ya pedido', 1, 100, 99)")
+                .setParameter(1, pedidoId.longValue()).setParameter(2, productoId.longValue()).executeUpdate());
+    }
+
+    @Test
     void elEncargadoSoloEditaElCatalogoDeSuNegocio() {
         String dueno = Sesiones.dueno();
         int id = como(dueno)
@@ -208,6 +269,7 @@ class CatalogoAdminTest {
             como(encargado).body(Map.of("nombre", "Intrusa"))
                     .when().post("/api/admin/negocios/turamohoy/categorias").then().statusCode(403);
             como(encargado).when().delete("/api/admin/negocios/turamohoy/categorias/1").then().statusCode(403);
+            como(encargado).when().delete("/api/admin/negocios/turamohoy/productos/1").then().statusCode(403);
 
             // Ocultar y volver a mostrar uno de los suyos.
             Integer suyo = como(encargado).when().get("/api/admin/negocios/inflables/productos")

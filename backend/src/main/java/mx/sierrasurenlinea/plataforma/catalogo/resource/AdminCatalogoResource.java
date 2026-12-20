@@ -110,6 +110,15 @@ public class AdminCatalogoResource {
         return catalogo.editarProducto(sesion.negocioEditable(slug), id, e, sesion.usuario());
     }
 
+    /** Solo si nunca se pidió (409 si ya está en pedidos o citas: entonces se oculta). */
+    @DELETE
+    @Path("/productos/{id}")
+    @Transactional
+    public Response eliminarProducto(@PathParam("slug") String slug, @PathParam("id") Long id) {
+        catalogo.eliminarProducto(sesion.negocioEditable(slug), id, sesion.usuario());
+        return Response.noContent().build();
+    }
+
     /** Mostrar u ocultar con un toque desde la lista. */
     @PUT
     @Path("/productos/{id}/disponible")

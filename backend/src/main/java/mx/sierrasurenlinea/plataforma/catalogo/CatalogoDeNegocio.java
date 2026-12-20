@@ -24,8 +24,8 @@ import java.util.Objects;
 
 /**
  * Catálogo de un negocio desde el panel: categorías y productos (en Encarguitos, sus tarifas por
- * zona). Un producto no se borra: se oculta con {@code disponible = false}. Una categoría solo se
- * borra si ya no tiene productos. Todo cambio queda en la bitácora con el antes y el después. Corre
+ * zona). Un producto se oculta con {@code disponible = false}; solo se borra si nunca se pidió. Una
+ * categoría solo se borra si ya no tiene productos. Todo cambio queda en la bitácora con el antes y el después. Corre
  * dentro de la transacción de quien llama.
  */
 @ApplicationScoped
@@ -151,6 +151,36 @@ public class CatalogoDeNegocio {
         }
         p.disponible = disponible;
         return ProductoAdminDto.de(p);
+    }
+
+    /**
+     * Borra un producto que nunca se pidió (sus avisos de retoque se van con él, por la base). Si ya
+     * está en algún pedido o cita se rechaza: el historial apunta a él, y para quitarlo del sitio
+     * basta con ocultarlo.
+     */
+    public void eliminarProducto(Negocio n, Long id, Usuario quien) {
+        Producto p = productoDe(n, id);
+        long pedidos = vecesPedido(p);
+        if (pedidos > 0) {
+            throw Errores.de(Status.CONFLICT, "«" + p.nombre + "» ya aparece en " + pedidos
+                    + (pedidos == 1 ? " pedido o cita" : " pedidos o citas")
+                    + ". Para quitarlo del sitio, ocúltalo.");
+        }
+        Bitacora.anotar(quien, n, Bitacora.PRODUCTO, p.id, "Eliminó el producto " + p.nombre,
+                "Precio: " + Cambios.texto(p.precio) + "; Categoría: " + p.categoria.nombre);
+        p.delete();
+    }
+
+    /**
+     * Renglones de pedido (y citas) que apuntan al producto. En SQL directo porque las órdenes ya
+     * dependen del catálogo y al revés sería un ciclo entre paquetes.
+     */
+    private static long vecesPedido(Producto p) {
+        Number n = (Number) Producto.getEntityManager()
+                .createNativeQuery("select count(*) from pedido_linea where producto_id = ?1")
+                .setParameter(1, p.id)
+                .getSingleResult();
+        return n.longValue();
     }
 
     private void aplicar(Negocio n, Producto p, ProductoEdicion e) {
