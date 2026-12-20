@@ -79,15 +79,9 @@ public final class Tianguis {
         }
     }
 
+    /** IP real del visitante (ver {@link mx.sierrasurenlinea.plataforma.comun.IpCliente}). */
     public static String ip(HttpServerRequest peticion) {
-        if (peticion == null) {
-            return null;
-        }
-        String reenviada = peticion.getHeader("X-Forwarded-For");
-        if (reenviada != null && !reenviada.isBlank()) {
-            return reenviada.split(",")[0].trim();
-        }
-        return peticion.remoteAddress() == null ? null : peticion.remoteAddress().host();
+        return mx.sierrasurenlinea.plataforma.comun.IpCliente.de(peticion);
     }
 
     /** 10 dígitos (o 52 + 10) → 52XXXXXXXXXX; si no, 400. */

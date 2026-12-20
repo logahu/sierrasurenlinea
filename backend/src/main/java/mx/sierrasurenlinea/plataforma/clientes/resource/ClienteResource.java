@@ -59,6 +59,12 @@ public class ClienteResource {
     @Inject
     SesionCliente sesion;
 
+    @Inject
+    mx.sierrasurenlinea.plataforma.seguridad.LimitesAcceso limites;
+
+    @jakarta.ws.rs.core.Context
+    io.vertx.core.http.HttpServerRequest peticion;
+
     public record Registro(
             @NotBlank(message = "Escribe tu nombre.") @Size(max = 80) String nombre,
             @NotBlank(message = "Escribe tu teléfono.") String telefono,
@@ -92,6 +98,7 @@ public class ClienteResource {
     @Path("/registro")
     @PermitAll
     public Response registrar(@Valid @NotNull Registro r) {
+        limites.revisarRegistro(mx.sierrasurenlinea.plataforma.comun.IpCliente.de(peticion));
         String telefono = Cliente.normalizarTelefono(r.telefono());
         if (telefono == null) {
             throw Errores.de(Status.BAD_REQUEST, "El teléfono debe tener 10 dígitos.");
@@ -138,6 +145,7 @@ public class ClienteResource {
     @Path("/entrar")
     @PermitAll
     public SesionDto entrar(@Valid @NotNull Entrar e) {
+        limites.revisarEntrada(mx.sierrasurenlinea.plataforma.comun.IpCliente.de(peticion));
         String telefono = Cliente.normalizarTelefono(e.telefono());
         record Intento(Cliente cliente, long minutosBloqueo) {
         }
