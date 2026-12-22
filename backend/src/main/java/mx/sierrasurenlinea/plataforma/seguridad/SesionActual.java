@@ -19,6 +19,11 @@ public class SesionActual {
     @Inject
     JsonWebToken jwt;
 
+    /** Claim con el id de la sesión (solo en roles con sesión única, ver {@link Usuario#sesionId}). */
+    public static final String CLAIM_SESION = "sid";
+    public static final String SESION_EN_OTRO_CELULAR =
+            "Entraste con tu cuenta en otro celular y esta sesión se cerró. Vuelve a entrar si quieres usar este.";
+
     private Usuario usuario;
 
     public Usuario usuario() {
@@ -31,6 +36,9 @@ public class SesionActual {
             }
             if (u == null || !u.activo || !jwt.getGroups().contains(u.rol)) {
                 throw Errores.de(Status.UNAUTHORIZED, "Tu sesión ya no es válida. Vuelve a entrar.");
+            }
+            if (u.tieneSesionUnica() && u.sesionId != null && !u.sesionId.equals(sesionDelToken())) {
+                throw Errores.de(Status.UNAUTHORIZED, SESION_EN_OTRO_CELULAR);
             }
             usuario = u;
         }
@@ -45,5 +53,13 @@ public class SesionActual {
             throw Errores.de(Status.FORBIDDEN, "Solo puedes editar tu negocio.");
         }
         return n;
+    }
+
+    private String sesionDelToken() {
+        Object c = jwt.getClaim(CLAIM_SESION);
+        if (c instanceof jakarta.json.JsonString js) {
+            return js.getString();
+        }
+        return c == null ? null : c.toString();
     }
 }

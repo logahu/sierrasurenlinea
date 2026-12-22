@@ -130,7 +130,9 @@ class ServicioUbicacion : Service() {
         } catch (e: ApiException) {
             when (e.codigo) {
                 401 -> {
-                    avisar("Tu sesión terminó. Abre la app y vuelve a entrar para compartir tu ubicación.")
+                    // Sesión vencida o el chofer entró en otro celular (sesión única): el servidor dice cuál.
+                    avisar(e.message ?: "Tu sesión terminó. Abre la app y vuelve a entrar para compartir tu ubicación.")
+                    app.sesion.cerrar()
                     stopSelf()
                 }
                 409 -> {
