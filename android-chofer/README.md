@@ -24,6 +24,8 @@ Usa la misma API que la pantalla web del chofer; no requiere cambios en el backe
   terminar el turno; al volver a servicio se vuelve a encender si el chofer lo dejó activado.
 - Aviso destacado antes de pedir el permiso de ubicación (lo exige Google Play).
 - Tarjeta para excluir la app del ahorro de batería (Xiaomi, Oppo, Samsung…).
+- **Sesión única**: si el chofer entra en otro celular (o la base le da contraseña nueva), este
+  celular deja de compartir, cierra la sesión y avisa por qué.
 
 Todavía **no** incluye: viajes, mapa, notificaciones push (FCM) ni refresh token. La sesión dura
 lo que dure el JWT del backend (8 h); al vencer, la app avisa y pide volver a entrar.

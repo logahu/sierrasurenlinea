@@ -37,7 +37,9 @@ export const autorizacionInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((e: unknown) => {
       if (e instanceof HttpErrorResponse && e.status === 401) {
         sesion.salir();
-        void router.navigate(['/admin/entrar'], { queryParams: { vencida: 1 } });
+        // El chofer tiene sesión única: si entró en otro celular, se le dice por qué salió.
+        const otroCelular = String((e.error as { mensaje?: string } | null)?.mensaje ?? '').includes('otro celular');
+        void router.navigate(['/admin/entrar'], { queryParams: { vencida: otroCelular ? 'otro-celular' : 1 } });
       }
       return throwError(() => e);
     }),

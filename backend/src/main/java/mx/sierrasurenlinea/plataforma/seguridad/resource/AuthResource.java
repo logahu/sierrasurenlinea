@@ -77,7 +77,8 @@ public class AuthResource {
 
     private enum Estado { OK, FALLIDO, BLOQUEADO }
 
-    private record Intento(Estado estado, UsuarioDto usuario, long minutos) {
+    /** {@code sesionId}: solo para roles con sesión única (chofer); va en el claim {@code sid}. */
+    private record Intento(Estado estado, UsuarioDto usuario, long minutos, String sesionId) {
     }
 
     @POST
@@ -97,13 +98,16 @@ public class AuthResource {
         }
         UsuarioDto u = intento.usuario();
         Instant expira = Instant.now().plus(DURACION_SESION);
-        String token = Jwt.issuer(Jwts.EMISOR)
+        var claims = Jwt.issuer(Jwts.EMISOR)
                 .subject(String.valueOf(u.id()))
                 .upn(u.correo() != null ? u.correo() : u.telefono())
                 .groups(Set.of(u.rol()))
                 .issuedAt(Instant.now())
-                .expiresAt(expira)
-                .sign();
+                .expiresAt(expira);
+        if (intento.sesionId() != null) {
+            claims.claim(SesionActual.CLAIM_SESION, intento.sesionId());
+        }
+        String token = claims.sign();
         return new SesionDto(token, expira, u);
     }
 
@@ -111,24 +115,25 @@ public class AuthResource {
         Usuario u = Usuario.porCorreoOTelefono(correo).orElse(null);
         if (u == null || !u.activo) {
             Contrasenas.coincide(contrasena, HASH_SIMULADO);
-            return new Intento(Estado.FALLIDO, null, 0);
+            return new Intento(Estado.FALLIDO, null, 0, null);
         }
         Instant ahora = Instant.now();
         if (u.bloqueadoHasta != null && u.bloqueadoHasta.isAfter(ahora)) {
-            return new Intento(Estado.BLOQUEADO, null, minutosHasta(ahora, u.bloqueadoHasta));
+            return new Intento(Estado.BLOQUEADO, null, minutosHasta(ahora, u.bloqueadoHasta), null);
         }
         if (!Contrasenas.coincide(contrasena, u.contrasenaHash)) {
             u.intentosFallidos++;
             if (u.intentosFallidos >= INTENTOS_MAXIMOS) {
                 u.intentosFallidos = 0;
                 u.bloqueadoHasta = ahora.plus(ESPERA_TRAS_BLOQUEO);
-                return new Intento(Estado.BLOQUEADO, null, ESPERA_TRAS_BLOQUEO.toMinutes());
+                return new Intento(Estado.BLOQUEADO, null, ESPERA_TRAS_BLOQUEO.toMinutes(), null);
             }
-            return new Intento(Estado.FALLIDO, null, 0);
+            return new Intento(Estado.FALLIDO, null, 0, null);
         }
         u.intentosFallidos = 0;
         u.bloqueadoHasta = null;
-        return new Intento(Estado.OK, UsuarioDto.de(u), 0);
+        String sesionId = u.nuevaSesion();
+        return new Intento(Estado.OK, UsuarioDto.de(u), 0, sesionId);
     }
 
     private static long minutosHasta(Instant ahora, Instant hasta) {

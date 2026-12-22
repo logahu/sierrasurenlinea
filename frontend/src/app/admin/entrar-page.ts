@@ -14,7 +14,13 @@ import { SesionService } from './sesion';
       <h1>Panel de Sierra Sur en Línea</h1>
       <p class="ayuda">Entra con tu teléfono (o tu correo) y la contraseña que te dieron.</p>
       @if (vencida()) {
-        <p class="aviso" role="status">Tu sesión terminó. Vuelve a entrar.</p>
+        <p class="aviso" role="status">
+          @if (vencida() === 'otro-celular') {
+            Entraste con tu cuenta en otro celular y esta sesión se cerró. Vuelve a entrar si quieres usar este.
+          } @else {
+            Tu sesión terminó. Vuelve a entrar.
+          }
+        </p>
       }
       <form [formGroup]="form" (ngSubmit)="entrar()" novalidate>
         <label>
@@ -42,7 +48,7 @@ import { SesionService } from './sesion';
 export class EntrarPage {
   /** ?volver=/admin/... : a dónde ir después de entrar. */
   readonly volver = input<string>();
-  /** ?vencida=1 : se llegó aquí porque la sesión terminó. */
+  /** ?vencida=1 : la sesión terminó; ?vencida=otro-celular : el chofer entró en otro celular. */
   readonly vencida = input<string>();
 
   private readonly sesion = inject(SesionService);

@@ -79,6 +79,27 @@ public class Usuario extends PanacheEntityBase {
     @Column(name = "de_prueba", nullable = false)
     public boolean dePrueba;
 
+    /**
+     * Sesión única: id del último inicio de sesión de un chofer (va en el claim {@code sid} del
+     * token). Si entra en otro celular, cambia y el token anterior deja de servir.
+     */
+    @Column(name = "sesion_id", length = 36)
+    public String sesionId;
+
+    /** Roles con sesión única (un solo celular a la vez). El panel sí se usa en PC y celular. */
+    public boolean tieneSesionUnica() {
+        return Rol.CHOFER.equals(rol);
+    }
+
+    /** Inicia una sesión nueva: las anteriores de un rol con sesión única dejan de servir. */
+    public String nuevaSesion() {
+        if (!tieneSesionUnica()) {
+            return null;
+        }
+        sesionId = java.util.UUID.randomUUID().toString();
+        return sesionId;
+    }
+
     public boolean esDueno() {
         return Rol.DUENO.equals(rol);
     }
