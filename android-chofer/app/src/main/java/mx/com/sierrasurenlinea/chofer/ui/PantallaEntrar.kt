@@ -30,6 +30,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import mx.com.sierrasurenlinea.chofer.R
 import androidx.compose.ui.unit.dp
 import mx.com.sierrasurenlinea.chofer.datos.Telefono
 
@@ -37,6 +42,7 @@ import mx.com.sierrasurenlinea.chofer.datos.Telefono
 fun PantallaEntrar(ui: UiEstado, onEntrar: (String, String) -> Unit) {
     var telefono by rememberSaveable { mutableStateOf("") }
     var contrasena by rememberSaveable { mutableStateOf("") }
+    var verContrasena by rememberSaveable { mutableStateOf(false) }
     val numeroValido = Telefono.normalizar(telefono) != null
     // Solo se avisa cuando ya escribió 10 o más dígitos y no cuadran (p. ej. 11 dígitos).
     val numeroMal = !numeroValido && telefono.count(Char::isDigit) >= 10
@@ -70,7 +76,15 @@ fun PantallaEntrar(ui: UiEstado, onEntrar: (String, String) -> Unit) {
             OutlinedTextField(
                 value = contrasena, onValueChange = { contrasena = it },
                 label = { Text("Contraseña") }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (verContrasena) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { verContrasena = !verContrasena }) {
+                        Icon(
+                            painter = painterResource(if (verContrasena) R.drawable.ic_ojo_tachado else R.drawable.ic_ojo),
+                            contentDescription = if (verContrasena) "Ocultar contraseña" else "Mostrar contraseña",
+                        )
+                    }
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (puede) onEntrar(telefono, contrasena) }),
                 modifier = Modifier.fillMaxWidth(),
