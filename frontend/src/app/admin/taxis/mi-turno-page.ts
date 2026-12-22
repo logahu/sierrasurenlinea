@@ -8,6 +8,7 @@ import { mensajeDeError } from '../autorizacion';
 import { TaxisApi, TipoMovimiento, UnidadTaxi } from './taxis.api';
 import { ViajesChofer } from './viajes-chofer';
 import { CompartirUbicacion } from './compartir-ubicacion';
+import { Dialogo } from '../../compartido/dialogo';
 
 const MOVIMIENTOS: Record<TipoMovimiento, string> = {
   LLEGADA: 'Pase de lista', FALTA: 'Falta', COMIDA: 'Salió a comer', PERMISO: 'Permiso',
@@ -123,6 +124,7 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
   `,
 })
 export class MiTurnoPage {
+  private readonly dialogo = inject(Dialogo);
   private readonly api = inject(TaxisApi);
   protected readonly mensaje = mensajeDeError;
   protected readonly estados = ESTADOS;
@@ -152,13 +154,14 @@ export class MiTurnoPage {
     return [u.placas, u.modelo, u.color].filter((x) => !!x).join(' · ');
   }
 
-  protected accion(tipo: TipoMovimiento, motivo: string | null = null): void {
+  protected async accion(tipo: TipoMovimiento, motivo: string | null = null): Promise<void> {
     if (tipo === 'PERMISO' && motivo === null) {
       this.motivo.set('');
       this.pidiendoPermiso.set(true);
       return;
     }
-    if (tipo === 'SALIDA' && !confirm('¿Terminar tu turno de hoy?')) return;
+    if (tipo === 'SALIDA' && !(await this.dialogo.confirmar('Dejarás de recibir viajes por hoy.',
+      { titulo: '¿Terminar tu turno?', aceptar: 'Terminar turno' }))) return;
     this.ocupado.set(true);
     this.error.set(null);
     this.api.miEstado(tipo, motivo).subscribe({

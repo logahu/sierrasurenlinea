@@ -7,6 +7,7 @@ import { Pedido } from '../admin.model';
 import { mensajeDeError } from '../autorizacion';
 import { PedidosService, hace, nombreEstado, siguientePaso, sonar } from '../pedidos';
 import { SesionService } from '../sesion';
+import { Dialogo } from '../../compartido/dialogo';
 
 const CADA_MS = 15000;
 
@@ -126,6 +127,7 @@ const CADA_MS = 15000;
   `,
 })
 export class PedidosPage {
+  private readonly dialogo = inject(Dialogo);
   protected readonly sesion = inject(SesionService);
   private readonly servicio = inject(PedidosService);
   protected readonly nombreEstado = nombreEstado;
@@ -236,8 +238,9 @@ export class PedidosPage {
     });
   }
 
-  protected cancelar(p: Pedido): void {
-    if (confirm(`¿Cancelar el pedido ${p.folio} de ${p.clienteNombre}?`)) this.mover(p, 'CANCELADO');
+  protected async cancelar(p: Pedido): Promise<void> {
+    if (await this.dialogo.confirmar(`Pedido ${p.folio} de ${p.clienteNombre}.`,
+      { titulo: '¿Cancelar el pedido?', aceptar: 'Cancelar pedido', cancelar: 'No, regresar', peligro: true })) this.mover(p, 'CANCELADO');
   }
 
   protected async activar(): Promise<void> {

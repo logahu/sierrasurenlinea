@@ -5,6 +5,7 @@ import { IconoGiro } from '../../catalogo/icono-giro';
 import { AdminApi } from '../admin.api';
 import { mensajeDeError } from '../autorizacion';
 import { GiroAdmin, direccionGiro, moverGiro } from './giros';
+import { Dialogo } from '../../compartido/dialogo';
 
 /**
  * Giros de la portada: las «calles» en que se agrupan los negocios. Se agregan, se renombran, se les
@@ -107,6 +108,7 @@ import { GiroAdmin, direccionGiro, moverGiro } from './giros';
   `,
 })
 export class GirosPage {
+  private readonly dialogo = inject(Dialogo);
   private readonly api = inject(AdminApi);
   protected readonly mensaje = mensajeDeError;
 
@@ -153,14 +155,15 @@ export class GirosPage {
     this.hacer(this.api.ordenarGiros(orden), this.errorLista, () => {});
   }
 
-  protected eliminar(g: GiroAdmin): void {
+  protected async eliminar(g: GiroAdmin): Promise<void> {
     this.errorLista.set(null);
     if (g.negocios) {
       this.errorLista.set(`«${g.nombre}» tiene ${g.negocios === 1 ? '1 negocio' : g.negocios + ' negocios'} (${g.nombres.join(', ')}). `
         + 'Cámbialos a otro giro desde la ficha de cada negocio y luego elimínalo.');
       return;
     }
-    if (!confirm(`¿Eliminar el giro «${g.nombre}»?`)) return;
+    if (!(await this.dialogo.confirmar(`Se eliminará el giro «${g.nombre}».`,
+      { titulo: '¿Eliminar el giro?', aceptar: 'Eliminar', peligro: true }))) return;
     this.hacer(this.api.eliminarGiro(g.slug), this.errorLista, () => {});
   }
 

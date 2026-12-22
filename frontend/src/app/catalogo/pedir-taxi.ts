@@ -13,6 +13,7 @@ import { ColoniasService, clave } from '../colonias/colonias';
 import { Negocio, Producto } from './catalogo.model';
 import { enlaceTelefono, enlaceWhatsapp } from './contacto';
 import { mensajeTaxi } from './taxi';
+import { Dialogo } from '../compartido/dialogo';
 
 /**
  * Página de un sitio de taxis (giro Transporte). Con cuenta, el pasajero pide el taxi desde la app y
@@ -236,6 +237,7 @@ export class PedirTaxi {
   readonly negocio = input.required<Negocio>();
   readonly tarifas = input<Producto[]>([]);
 
+  private readonly dialogo = inject(Dialogo);
   private readonly coloniasSrv = inject(ColoniasService);
   protected readonly colonias = computed(() => this.coloniasSrv.lista.value() ?? []);
   protected readonly telefono = enlaceTelefono;
@@ -382,9 +384,10 @@ export class PedirTaxi {
     return z ? this.zonas().find((t) => clave(t.nombre) === z) : undefined;
   });
 
-  protected cancelarProgramado(p: ViajeTaxi): void {
+  protected async cancelarProgramado(p: ViajeTaxi): Promise<void> {
     const tarde = Date.parse(p.programadoPara!) - Date.now() < 15 * 60_000;
-    if (!confirm(`¿Cancelar el taxi de ${cuandoTexto(p.programadoPara!)}?` + (tarde ? ' Faltan menos de 15 minutos: quedará como cancelación tardía.' : ''))) return;
+    if (!(await this.dialogo.confirmar(`Taxi de ${cuandoTexto(p.programadoPara!)}.` + (tarde ? ' Faltan menos de 15 minutos: quedará como cancelación tardía.' : ''),
+      { titulo: '¿Cancelar el taxi programado?', aceptar: 'Cancelar taxi', cancelar: 'No, regresar', peligro: true }))) return;
     this.enviando.set(true);
     this.viajes.cancelar(p.id, null).subscribe({
       next: () => {

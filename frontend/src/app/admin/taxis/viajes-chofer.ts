@@ -8,6 +8,7 @@ import { enlaceTelefono } from '../../catalogo/contacto';
 import { ESTADOS_VIAJE, RAPIDOS_CHOFER, ViajeTaxi, cuandoTexto, enlacesNavegacion, minutosDesde } from '../../catalogo/viaje';
 import { mensajeDeError } from '../autorizacion';
 import { MisViajes, TaxisApi } from './taxis.api';
+import { Dialogo } from '../../compartido/dialogo';
 
 /**
  * Los viajes del chofer: el que trae en curso (cómo llegar, llamar al pasajero, mensajes, llegué,
@@ -143,6 +144,7 @@ export class ViajesChofer {
   /** Avisa a Mi turno que algo cambió (p. ej. para refrescar su estado). */
   readonly cambio = output<void>();
 
+  private readonly dialogo = inject(Dialogo);
   private readonly api = inject(TaxisApi);
   protected readonly datos = rxResource({ stream: () => this.api.misViajes() });
   protected readonly ahora = signal(Date.now());
@@ -187,20 +189,24 @@ export class ViajesChofer {
   protected avanzar(v: ViajeTaxi, estado: 'LLEGO' | 'A_BORDO'): void {
     this.hacer(this.api.avanzar(v.id, estado));
   }
-  protected terminar(v: ViajeTaxi): void {
+  protected async terminar(v: ViajeTaxi): Promise<void> {
     const monto = this.cobrado() ?? v.estimado;
-    if (!confirm(monto != null ? `¿Terminar el viaje? Cobraste $${monto}.` : '¿Terminar el viaje?')) return;
+    if (!(await this.dialogo.confirmar(monto != null ? `Cobraste $${monto}.` : 'El viaje quedará como terminado.',
+      { titulo: '¿Terminar el viaje?', aceptar: 'Terminar viaje' }))) return;
     this.hacer(this.api.avanzar(v.id, 'TERMINADO', monto), () => this.cobrado.set(null));
   }
-  protected soltar(v: ViajeTaxi): void {
-    const motivo = prompt('¿Por qué no puedes ir? La base y otros choferes lo verán libre.');
-    if (!motivo?.trim()) return;
-    this.hacer(this.api.soltar(v.id, motivo.trim()));
+  protected async soltar(v: ViajeTaxi): Promise<void> {
+    const motivo = await this.dialogo.pedirTexto('La base y otros choferes verán el viaje libre.', {
+      titulo: '¿Por qué no puedes ir?', etiqueta: 'Motivo', multilinea: true, obligatorio: true, aceptar: 'Soltar viaje', peligro: true });
+    if (!motivo) return;
+    this.hacer(this.api.soltar(v.id, motivo));
   }
-  protected noSalio(v: ViajeTaxi): void {
-    const motivo = prompt('Cuéntale a la base qué pasó:', 'Esperé y el pasajero no salió');
-    if (!motivo?.trim()) return;
-    this.hacer(this.api.noSePresento(v.id, motivo.trim()));
+  protected async noSalio(v: ViajeTaxi): Promise<void> {
+    const motivo = await this.dialogo.pedirTexto('Cuéntale a la base qué pasó.', {
+      titulo: 'El pasajero no salió', etiqueta: 'Qué pasó', valor: 'Esperé y el pasajero no salió', multilinea: true,
+      obligatorio: true, aceptar: 'Avisar a la base' });
+    if (!motivo) return;
+    this.hacer(this.api.noSePresento(v.id, motivo));
   }
   protected escribir(v: ViajeTaxi, texto: string): void {
     this.hacer(this.api.escribirComoChofer(v.id, texto));

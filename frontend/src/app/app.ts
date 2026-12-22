@@ -14,10 +14,11 @@ import { VisitasService, esRutaDelPanel, folio, rutaDeUrl } from './visitas';
 import { acentoLegible } from './color';
 import { PapelPicado } from './temporadas/adornos';
 import { TemporadaService } from './temporadas/temporada';
+import { DialogoSitio } from './compartido/dialogo-sitio';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, PapelPicado],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, PapelPicado, DialogoSitio],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

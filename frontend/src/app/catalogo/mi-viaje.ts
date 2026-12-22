@@ -9,6 +9,7 @@ import { enlaceTelefono } from './contacto';
 import {
   ESTADOS_VIAJE, PASOS_VIAJE, RAPIDOS_PASAJERO, ViajeTaxi, ViajesApi, activo, describirUnidad, minutosDesde, pasoDe,
 } from './viaje';
+import { Dialogo } from '../compartido/dialogo';
 
 const PASOS: Record<string, string> = {
   SOLICITADO: 'Pedido', ASIGNADO: 'Chofer asignado', LLEGO: 'Llegó', A_BORDO: 'A bordo', TERMINADO: 'Terminado',
@@ -137,6 +138,7 @@ export class MiViaje {
   /** El pasajero quiere pedir otro (el viaje ya terminó o se canceló). */
   readonly otro = output<void>();
 
+  private readonly dialogo = inject(Dialogo);
   private readonly api = inject(ViajesApi);
   private readonly actual = signal<ViajeTaxi | null>(null);
   protected readonly viaje = computed(() => this.actual() ?? this.inicial());
@@ -186,10 +188,12 @@ export class MiViaje {
     this.hacer(this.api.escribir(this.viaje().id, texto));
   }
 
-  protected cancelar(): void {
-    const motivo = prompt('¿Por qué cancelas? (opcional)');
+  protected async cancelar(): Promise<void> {
+    const motivo = await this.dialogo.pedirTexto('Si quieres, dinos por qué cancelas.', {
+      titulo: '¿Cancelar tu taxi?', etiqueta: 'Motivo (opcional)', multilinea: true,
+      aceptar: 'Cancelar taxi', cancelar: 'No, regresar', peligro: true });
     if (motivo === null) return;
-    this.hacer(this.api.cancelar(this.viaje().id, motivo.trim() || null));
+    this.hacer(this.api.cancelar(this.viaje().id, motivo || null));
   }
 
   private hacer(peticion: ReturnType<ViajesApi['ver']>): void {

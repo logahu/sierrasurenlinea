@@ -12,6 +12,7 @@ import {
   Adeudo, ClaveNivel, Concepto, EdicionConcepto, NIVELES, ReglasCobranza, TIPOS_CONCEPTO, TipoConcepto, hoyEnMexico,
   nombreNivel, periodoDe, pesos, telefonoLegible,
 } from './escolar.model';
+import { Dialogo } from '../../compartido/dialogo';
 
 const CONCEPTO_VACIO: EdicionConcepto = { nombre: '', tipo: 'COLEGIATURA', nivel: null, monto: 0, activo: true };
 
@@ -160,6 +161,7 @@ export class CobranzaPage {
   readonly slug = input.required<string>();
   /** Pantalla de caja (/admin/escuela/…/adeudos): solo la lista de adeudos. */
   readonly personal = input(false);
+  private readonly dialogo = inject(Dialogo);
   private readonly sesion = inject(SesionService);
 
   private readonly admin = inject(AdminApi);
@@ -252,11 +254,12 @@ export class CobranzaPage {
     });
   }
 
-  protected generar(): void {
+  protected async generar(): Promise<void> {
     const id = this.conceptoGenerar();
     const k = this.activos().find((x) => x.id === id);
     if (!k || !this.periodo()) return;
-    if (!confirm(`¿Generar «${k.nombre}» de ${this.periodo()} para todos los inscritos?`)) return;
+    if (!(await this.dialogo.confirmar(`Se generará «${k.nombre}» de ${this.periodo()} para todos los inscritos.`,
+      { titulo: '¿Generar los cargos?', aceptar: 'Generar cargos' }))) return;
     this.hacer(this.api.generarCargos(this.slug(), k.id, this.periodo()), (r) => {
       this.aviso.set(`Se generaron ${r.generados} cargos por ${pesos(r.total)}`
         + (r.yaExistian ? ` (${r.yaExistian} ya los tenían).` : '.'));

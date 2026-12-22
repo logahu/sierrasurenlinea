@@ -7,6 +7,7 @@ import { NegocioTabs } from '../negocios/negocio-tabs';
 import { EscolarApi } from './escolar.api';
 import { ESTILOS_ESCOLAR } from './escolar.estilos';
 import { Ciclo, ClaveNivel, Grupo, NivelEscolar, gradosDe, hoyEnMexico, nombreNivel } from './escolar.model';
+import { Dialogo } from '../../compartido/dialogo';
 
 /** Ciclo que se propone al crear el primero: de agosto a julio del año que sigue. */
 export function cicloSugerido(hoy: string): { nombre: string; inicio: string; fin: string } {
@@ -134,6 +135,7 @@ export function cicloSugerido(hoy: string): { nombre: string; inicio: string; fi
 export class EscuelaPage {
   readonly slug = input.required<string>();
 
+  private readonly dialogo = inject(Dialogo);
   private readonly admin = inject(AdminApi);
   private readonly api = inject(EscolarApi);
   protected readonly mensaje = mensajeDeError;
@@ -190,8 +192,9 @@ export class EscuelaPage {
     }), () => this.ciclos.reload());
   }
 
-  protected hacerActual(c: Ciclo): void {
-    if (!confirm(`¿Hacer actual el ciclo ${c.nombre}? Las inscripciones y colegiaturas nuevas serán de ese ciclo.`)) return;
+  protected async hacerActual(c: Ciclo): Promise<void> {
+    if (!(await this.dialogo.confirmar('Las inscripciones y colegiaturas nuevas serán de ese ciclo.',
+      { titulo: `¿Hacer actual el ciclo ${c.nombre}?`, aceptar: 'Hacer actual' }))) return;
     this.hacer(this.api.editarCiclo(this.slug(), c.id, { nombre: c.nombre, inicio: c.inicio, fin: c.fin, actual: true }), () => {
       this.cicloElegido.set(null);
       this.ciclos.reload();
