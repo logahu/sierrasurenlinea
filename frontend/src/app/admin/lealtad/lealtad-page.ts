@@ -8,6 +8,7 @@ import { LealtadPanelApi } from '../../lealtad/lealtad.api';
 import {
   ConfiguracionLealtad, EdicionRecompensa, Recompensa, TarjetaPanel, casillas, textoMovimiento,
 } from '../../lealtad/lealtad.model';
+import { Dialogo } from '../../compartido/dialogo';
 
 const PREMIO_VACIO: EdicionRecompensa = {
   nombre: '', descripcion: null, puntos: 100, existencias: null, fotoUrl: null, activa: true, orden: 0,
@@ -238,6 +239,7 @@ export function ejemploRegla(c: { sellosActivo: boolean; sellosMeta: number; pun
 export class LealtadPage {
   readonly slug = input.required<string>();
 
+  private readonly dialogo = inject(Dialogo);
   private readonly admin = inject(AdminApi);
   private readonly api = inject(LealtadPanelApi);
   protected readonly mensaje = mensajeDeError;
@@ -309,8 +311,9 @@ export class LealtadPage {
     });
   }
 
-  protected cerrar(id: number, estado: 'ENTREGADO' | 'CANCELADO'): void {
-    if (estado === 'CANCELADO' && !confirm('¿Cancelar el canje? Los puntos regresan a la tarjeta del cliente.')) return;
+  protected async cerrar(id: number, estado: 'ENTREGADO' | 'CANCELADO'): Promise<void> {
+    if (estado === 'CANCELADO' && !(await this.dialogo.confirmar('Los puntos regresan a la tarjeta del cliente.',
+      { titulo: '¿Cancelar el canje?', aceptar: 'Cancelar canje', cancelar: 'No, regresar', peligro: true }))) return;
     this.ocupado.set(true);
     this.api.cerrarCanje(this.slug(), id, estado).subscribe({
       next: () => {

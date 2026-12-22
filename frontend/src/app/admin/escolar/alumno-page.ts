@@ -13,6 +13,7 @@ import { InvitacionPortal, textoPortal } from './portal.model';
 import {
   AlumnoDetalle, Cargo, EstadoDeCuenta, FORMAS_PAGO, FormaPago, PARENTESCOS, Parentesco, PagoEscolar, hoyEnMexico, nombreForma, pesos, saldoDe, telefonoLegible,
 } from './escolar.model';
+import { Dialogo } from '../../compartido/dialogo';
 
 /**
  * Expediente de un alumno: sus datos, tutores e inscripción, y su cuenta: beca, cargos, pagos en caja
@@ -272,6 +273,7 @@ export class AlumnoPage {
   /** Pantalla de caja (/admin/escuela/…/caja/:id): solo la cuenta para cobrar; sin becas, cancelaciones ni expediente. */
   readonly personal = input(false);
 
+  private readonly dialogo = inject(Dialogo);
   private readonly admin = inject(AdminApi);
   private readonly api = inject(EscolarApi);
   protected readonly mensaje = mensajeDeError;
@@ -391,14 +393,17 @@ export class AlumnoPage {
     });
   }
 
-  protected cancelarPago(p: PagoEscolar): void {
-    const motivo = prompt(`¿Por qué se cancela el pago con folio ${p.folio} (${pesos(p.monto)})? Lo pagado regresa a deberse.`);
-    if (!motivo?.trim()) return;
-    this.hacer(this.api.cancelarPago(this.slug(), p.id, motivo.trim()), () => this.cuenta.reload());
+  protected async cancelarPago(p: PagoEscolar): Promise<void> {
+    const motivo = await this.dialogo.pedirTexto(`Folio ${p.folio} por ${pesos(p.monto)}. Lo pagado vuelve a quedar como adeudo.`, {
+      titulo: 'Cancelar el pago', etiqueta: 'Motivo', multilinea: true, obligatorio: true,
+      aceptar: 'Cancelar pago', cancelar: 'No, regresar', peligro: true });
+    if (!motivo) return;
+    this.hacer(this.api.cancelarPago(this.slug(), p.id, motivo), () => this.cuenta.reload());
   }
 
-  protected cancelarCargo(g: Cargo): void {
-    if (!confirm(`¿Cancelar el cargo «${g.descripcion}» por ${pesos(g.saldo)}?`)) return;
+  protected async cancelarCargo(g: Cargo): Promise<void> {
+    if (!(await this.dialogo.confirmar(`«${g.descripcion}» por ${pesos(g.saldo)}.`,
+      { titulo: '¿Cancelar el cargo?', aceptar: 'Cancelar cargo', cancelar: 'No, regresar', peligro: true }))) return;
     this.hacer(this.api.cancelarCargo(this.slug(), this.id(), g.id), (c) => this.cuenta.set(c));
   }
 
@@ -459,16 +464,18 @@ export class AlumnoPage {
     return enlaceWhatsApp(inv.telefono, inv.mensaje);
   }
 
-  protected quitarAcceso(tutor: number, nombre: string): void {
-    if (!confirm(`¿Quitar a ${nombre} el acceso al portal de padres? Dejará de ver a sus hijos de esta escuela.`)) return;
+  protected async quitarAcceso(tutor: number, nombre: string): Promise<void> {
+    if (!(await this.dialogo.confirmar(`${nombre} dejará de ver a sus hijos de esta escuela en el portal de padres.`,
+      { titulo: 'Quitar acceso al portal', aceptar: 'Quitar acceso', peligro: true }))) return;
     this.hacer(this.api.quitarAccesoAlPortal(this.slug(), tutor), () => {
       this.invitacion.set(null);
       this.detalle.reload();
     });
   }
 
-  protected quitarTutor(tutor: number, nombre: string): void {
-    if (!confirm(`¿Quitar a ${nombre} como tutor?`)) return;
+  protected async quitarTutor(tutor: number, nombre: string): Promise<void> {
+    if (!(await this.dialogo.confirmar(`${nombre} dejará de ser tutor de este alumno.`,
+      { titulo: 'Quitar tutor', aceptar: 'Quitar tutor', peligro: true }))) return;
     this.hacer(this.api.quitarTutor(this.slug(), this.id(), tutor), (d) => this.detalle.set(d));
   }
 
@@ -480,8 +487,9 @@ export class AlumnoPage {
     }), (nuevo) => this.detalle.set(nuevo));
   }
 
-  protected baja(al: AlumnoDetalle): void {
-    if (!confirm(`¿Dar de baja a ${al.nombre}? Deja su lugar en el grupo; su expediente y su cuenta se conservan.`)) return;
+  protected async baja(al: AlumnoDetalle): Promise<void> {
+    if (!(await this.dialogo.confirmar(`${al.nombre} deja su lugar en el grupo. Su expediente y su cuenta se conservan.`,
+      { titulo: 'Dar de baja', aceptar: 'Dar de baja', peligro: true }))) return;
     this.hacer(this.api.baja(this.slug(), al.id), (d) => {
       this.detalle.set(d);
       this.grupos.reload();

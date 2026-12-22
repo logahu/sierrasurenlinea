@@ -6,6 +6,7 @@ import { EstadoPago, PagoAdmin } from '../admin.model';
 import { mensajeDeError } from '../autorizacion';
 import { NegocioTabs } from '../negocios/negocio-tabs';
 import { enlaceWhatsapp } from '../../catalogo/contacto';
+import { Dialogo } from '../../compartido/dialogo';
 
 const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 2, minimumFractionDigits: 0 });
 const fecha = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: false });
@@ -167,6 +168,7 @@ export function mensajeCobro(p: Pick<PagoAdmin, 'clienteNombre' | 'concepto' | '
 })
 export class CobrosPage {
   readonly slug = input.required<string>();
+  private readonly dialogo = inject(Dialogo);
   private readonly api = inject(AdminApi);
   protected readonly mensaje = mensajeDeError;
   protected readonly dinero = (n: number) => pesos.format(n);
@@ -258,13 +260,15 @@ export class CobrosPage {
     });
   }
 
-  protected cancelar(p: PagoAdmin): void {
-    if (!confirm(`¿Cancelar el enlace de pago de ${p.clienteNombre}? Ya no podrá pagarlo.`)) return;
+  protected async cancelar(p: PagoAdmin): Promise<void> {
+    if (!(await this.dialogo.confirmar(`${p.clienteNombre} ya no podrá pagarlo.`,
+      { titulo: '¿Cancelar el enlace de pago?', aceptar: 'Cancelar enlace', cancelar: 'No, regresar', peligro: true }))) return;
     this.accion(this.api.cancelarCobro(this.slug(), p.id));
   }
 
-  protected reembolsar(p: PagoAdmin): void {
-    if (!confirm(`¿Reembolsar ${pesos.format(p.monto)} a ${p.clienteNombre}? Mercado Pago le devuelve el dinero y no se puede deshacer.`)) return;
+  protected async reembolsar(p: PagoAdmin): Promise<void> {
+    if (!(await this.dialogo.confirmar(`Mercado Pago le devuelve ${pesos.format(p.monto)} a ${p.clienteNombre}. No se puede deshacer.`,
+      { titulo: '¿Reembolsar el pago?', aceptar: 'Reembolsar', peligro: true }))) return;
     this.accion(this.api.reembolsar(this.slug(), p.id));
   }
 
@@ -276,7 +280,7 @@ export class CobrosPage {
         this.pagos.reload();
       },
       error: (e) => {
-        alert(mensajeDeError(e));
+        void this.dialogo.avisar(mensajeDeError(e), { titulo: 'No se pudo completar' });
         this.ocupado.set(false);
       },
     });

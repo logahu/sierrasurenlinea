@@ -5,6 +5,7 @@ import { AdminApi } from '../admin.api';
 import { ConfiguracionCobros } from '../admin.model';
 import { mensajeDeError } from '../autorizacion';
 import { NegocioTabs } from '../negocios/negocio-tabs';
+import { Dialogo } from '../../compartido/dialogo';
 
 const PLAZOS = [3, 6, 9, 12];
 
@@ -160,6 +161,7 @@ export class CobrosConfigPage {
   /** Resultado de conectar la cuenta (?mp=conectado). */
   readonly mp = input<string>();
 
+  private readonly dialogo = inject(Dialogo);
   private readonly api = inject(AdminApi);
   protected readonly mensaje = mensajeDeError;
   protected readonly plazos = PLAZOS;
@@ -212,8 +214,9 @@ export class CobrosConfigPage {
     });
   }
 
-  protected desconectar(): void {
-    if (!confirm('¿Desconectar la cuenta de Mercado Pago? Los clientes ya no podrán pagar en línea y se apaga el anticipo.')) return;
+  protected async desconectar(): Promise<void> {
+    if (!(await this.dialogo.confirmar('Los clientes ya no podrán pagar en línea y se apaga el anticipo.',
+      { titulo: '¿Desconectar Mercado Pago?', aceptar: 'Desconectar', peligro: true }))) return;
     this.ocupado.set(true);
     this.api.desconectarMercadoPago(this.slug()).subscribe({
       next: (c) => this.listo(c),

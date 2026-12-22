@@ -15,6 +15,7 @@ import { km, minutosEnTaxi } from '../../mapa/ubicacion';
 import { esFoto } from '../../compartido/avatares';
 import { ESTADOS, conteo, detalleDia, textoAccion } from './asistencia';
 import { ChoferTaxi, EdicionChofer, EdicionUnidad, FilaLista, TaxisApi, TipoMovimiento, UnidadTaxi, ViajesSitio } from './taxis.api';
+import { Dialogo } from '../../compartido/dialogo';
 
 type Vista = 'viajes' | 'mapa' | 'lista' | 'hoy' | 'unidades' | 'choferes' | 'turno';
 
@@ -461,6 +462,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
 })
 export class TaxisPage {
   readonly slug = input.required<string>();
+  private readonly dialogo = inject(Dialogo);
   protected readonly sesion = inject(SesionService);
   private readonly api = inject(TaxisApi);
   private readonly admin = inject(AdminApi);
@@ -654,9 +656,11 @@ export class TaxisPage {
     });
   }
 
-  protected cancelarViaje(v: ViajeTaxi): void {
-    const motivo = prompt(`¿Por qué se cancela el viaje ${v.folio}? El pasajero lo verá.`);
-    if (!motivo?.trim()) return;
+  protected async cancelarViaje(v: ViajeTaxi): Promise<void> {
+    const motivo = await this.dialogo.pedirTexto('El pasajero verá el motivo.', {
+      titulo: `Cancelar el viaje ${v.folio}`, etiqueta: 'Motivo', multilinea: true, obligatorio: true,
+      aceptar: 'Cancelar viaje', cancelar: 'No, regresar', peligro: true });
+    if (!motivo) return;
     this.empezar();
     this.api.cancelarViaje(this.slug(), v.id, motivo.trim()).subscribe({
       next: (vs) => {
@@ -671,13 +675,14 @@ export class TaxisPage {
     this.api.escribirViaje(this.slug(), v.id, texto).subscribe({ next: this.alViajes, error: this.fallo });
   }
 
-  protected accion(choferId: number, nombre: string, tipo: TipoMovimiento, motivo: string | null = null): void {
+  protected async accion(choferId: number, nombre: string, tipo: TipoMovimiento, motivo: string | null = null): Promise<void> {
     if (tipo === 'PERMISO' && motivo === null) {
       this.motivo.set('');
       this.permisoPara.set(choferId);
       return;
     }
-    if (tipo === 'FALTA' && !confirm(`¿Marcar falta a ${nombre} hoy?`)) return;
+    if (tipo === 'FALTA' && !(await this.dialogo.confirmar(`${nombre} quedará con falta el día de hoy.`,
+      { titulo: 'Marcar falta', aceptar: 'Marcar falta', peligro: true }))) return;
     this.empezar();
     this.api.marcar(this.slug(), choferId, tipo, motivo).subscribe({
       next: (filas: FilaLista[]) => {
@@ -829,8 +834,9 @@ export class TaxisPage {
       });
     }
   }
-  protected nuevaContrasena(c: ChoferTaxi): void {
-    if (!confirm(`¿Generar una contraseña nueva para ${c.nombre}? La anterior deja de servir.`)) return;
+  protected async nuevaContrasena(c: ChoferTaxi): Promise<void> {
+    if (!(await this.dialogo.confirmar(`La contraseña anterior de ${c.nombre} deja de servir y se cierra su sesión en el celular.`,
+      { titulo: 'Contraseña nueva', aceptar: 'Generar contraseña' }))) return;
     this.empezar();
     this.api.contrasenaChofer(this.slug(), c.id).subscribe({
       next: (r) => {

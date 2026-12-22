@@ -8,6 +8,7 @@ import { EscolarApi } from './escolar.api';
 import { ESTILOS_ESCOLAR } from './escolar.estilos';
 import { telefonoLegible } from './escolar.model';
 import { PersonaEscolar, ROLES_ESCOLARES, RolEscolar, textoAsignacion } from './personal.model';
+import { Dialogo } from '../../compartido/dialogo';
 
 /**
  * Personal de la escuela: maestros (pasan lista y califican sus grupos) y caja (cobra). Entran al
@@ -108,6 +109,7 @@ import { PersonaEscolar, ROLES_ESCOLARES, RolEscolar, textoAsignacion } from './
 export class PersonalPage {
   readonly slug = input.required<string>();
 
+  private readonly dialogo = inject(Dialogo);
   private readonly admin = inject(AdminApi);
   private readonly api = inject(EscolarApi);
   protected readonly roles = ROLES_ESCOLARES;
@@ -160,19 +162,22 @@ export class PersonalPage {
     });
   }
 
-  protected quitar(p: PersonaEscolar, asignacion: number): void {
-    if (!confirm(`¿Quitarle a ${p.nombre} ese grupo?`)) return;
+  protected async quitar(p: PersonaEscolar, asignacion: number): Promise<void> {
+    if (!(await this.dialogo.confirmar(`${p.nombre} dejará de tener ese grupo.`,
+      { titulo: 'Quitar grupo', aceptar: 'Quitar', peligro: true }))) return;
     this.hacer(this.api.quitarAsignacion(this.slug(), p.id, asignacion), () => this.personas.reload());
   }
 
-  protected acceso(p: PersonaEscolar): void {
-    if (p.activo && !confirm(`¿Quitarle el acceso a ${p.nombre}? Ya no podrá entrar al panel.`)) return;
+  protected async acceso(p: PersonaEscolar): Promise<void> {
+    if (p.activo && !(await this.dialogo.confirmar(`${p.nombre} ya no podrá entrar al panel.`,
+      { titulo: 'Quitar acceso', aceptar: 'Quitar acceso', peligro: true }))) return;
     this.hacer(this.api.editarPersona(this.slug(), p.id, { nombre: p.nombre, telefono: null, activo: !p.activo }),
       () => this.personas.reload());
   }
 
-  protected contrasena(p: PersonaEscolar): void {
-    const nueva = prompt(`Contraseña nueva para ${p.nombre}:`);
+  protected async contrasena(p: PersonaEscolar): Promise<void> {
+    const nueva = await this.dialogo.pedirTexto('Compártesela por un medio privado.', {
+      titulo: `Contraseña nueva para ${p.nombre}`, etiqueta: 'Contraseña nueva', contrasena: true, obligatorio: true, aceptar: 'Cambiar contraseña' });
     if (!nueva) return;
     this.hacer(this.api.cambiarContrasena(this.slug(), p.id, nueva), () => this.aviso.set(`Contraseña de ${p.nombre} cambiada.`));
   }

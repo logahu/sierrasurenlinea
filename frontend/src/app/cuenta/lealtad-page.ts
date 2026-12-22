@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { mensajeDeError } from '../admin/autorizacion';
 import { LealtadClienteApi } from '../lealtad/lealtad.api';
 import { Premio, casillas, textoMovimiento } from '../lealtad/lealtad.model';
+import { Dialogo } from '../compartido/dialogo';
 
 /**
  * Mis tarjetas de lealtad: una por negocio (los puntos valen solo ahí). En la tarjeta de un negocio se ven
@@ -122,6 +123,7 @@ export class LealtadClientePage {
   /** Slug del negocio (/cuenta/lealtad/:negocio); vacío = la lista de tarjetas. */
   readonly negocio = input<string>();
 
+  private readonly dialogo = inject(Dialogo);
   private readonly api = inject(LealtadClienteApi);
   protected readonly mensaje = mensajeDeError;
   protected readonly casillas = casillas;
@@ -140,8 +142,9 @@ export class LealtadClientePage {
   protected readonly avisoCanje = signal<string | null>(null);
   protected readonly errorCanje = signal<string | null>(null);
 
-  protected canjear(slug: string, p: Premio): void {
-    if (!confirm(`¿Canjear ${p.puntos} puntos por ${p.nombre}?`)) return;
+  protected async canjear(slug: string, p: Premio): Promise<void> {
+    if (!(await this.dialogo.confirmar(`Se descuentan ${p.puntos} puntos de tu tarjeta.`,
+      { titulo: `¿Canjear por ${p.nombre}?`, aceptar: 'Canjear' }))) return;
     this.avisoCanje.set(null);
     this.errorCanje.set(null);
     this.ocupado.set(true);

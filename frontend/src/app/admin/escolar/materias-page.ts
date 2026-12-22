@@ -8,6 +8,7 @@ import { EdicionPeriodo, Materia, Periodo } from './academico.model';
 import { EscolarApi } from './escolar.api';
 import { ESTILOS_ESCOLAR } from './escolar.estilos';
 import { ClaveNivel, gradosDe } from './escolar.model';
+import { Dialogo } from '../../compartido/dialogo';
 
 /**
  * Materias de cada grado (en el orden en que salen en la boleta) y periodos de evaluación del ciclo
@@ -102,6 +103,7 @@ import { ClaveNivel, gradosDe } from './escolar.model';
 export class MateriasPage {
   readonly slug = input.required<string>();
 
+  private readonly dialogo = inject(Dialogo);
   private readonly admin = inject(AdminApi);
   private readonly api = inject(EscolarApi);
 
@@ -138,8 +140,9 @@ export class MateriasPage {
     this.hacer(this.api.editarMateria(this.slug(), id, datos), () => this.materias.reload());
   }
 
-  protected renombrar(m: Materia): void {
-    const nombre = prompt('Nuevo nombre de la materia:', m.nombre)?.trim();
+  protected async renombrar(m: Materia): Promise<void> {
+    const nombre = await this.dialogo.pedirTexto('Escribe el nuevo nombre.', {
+      titulo: 'Renombrar materia', etiqueta: 'Nombre de la materia', valor: m.nombre, obligatorio: true, maximo: 80, aceptar: 'Guardar' });
     if (nombre && nombre !== m.nombre) this.guardarMateria(m, { nombre });
   }
 
@@ -180,8 +183,9 @@ export class MateriasPage {
     });
   }
 
-  protected cerrar(p: Periodo): void {
-    if (!p.cerrado && !confirm(`¿Cerrar ${p.nombre}? Ya no se podrán cambiar sus calificaciones.`)) return;
+  protected async cerrar(p: Periodo): Promise<void> {
+    if (!p.cerrado && !(await this.dialogo.confirmar('Ya no se podrán cambiar sus calificaciones.',
+      { titulo: `¿Cerrar ${p.nombre}?`, aceptar: 'Cerrar periodo' }))) return;
     const { id, cicloId, ...datos } = { ...p, cerrado: !p.cerrado };
     void cicloId;
     this.hacer(this.api.editarPeriodo(this.slug(), id, datos), () => this.periodos.reload());

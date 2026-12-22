@@ -12,6 +12,7 @@ import { ClaveNivel, telefonoLegible } from './escolar.model';
 import {
   ALCANCES, AlcanceCircular, Circular, LecturaCircular, circularPorWhatsApp, resumenLecturas, revisarCircular,
 } from './portal.model';
+import { Dialogo } from '../../compartido/dialogo';
 
 /**
  * Circulares: avisos a toda la escuela, a un nivel, a un grupo o a un alumno. Los padres con portal
@@ -145,6 +146,7 @@ export class CircularesPage {
   /** Pantalla del maestro (/admin/escuela/…): solo sus grupos y sus circulares. */
   readonly personal = input(false);
 
+  private readonly dialogo = inject(Dialogo);
   private readonly admin = inject(AdminApi);
   private readonly api = inject(EscolarApi);
   protected readonly mensaje = mensajeDeError;
@@ -218,8 +220,9 @@ export class CircularesPage {
     });
   }
 
-  protected retirar(c: Circular): void {
-    if (!confirm(`¿Retirar «${c.titulo}»? Los padres ya no la verán en el portal.`)) return;
+  protected async retirar(c: Circular): Promise<void> {
+    if (!(await this.dialogo.confirmar(`Los padres ya no verán «${c.titulo}» en el portal.`,
+      { titulo: 'Retirar circular', aceptar: 'Retirar', peligro: true }))) return;
     this.hacer(this.api.retirarCircular(this.slug(), c.id), () => this.lista.reload());
   }
 
