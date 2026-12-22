@@ -11,6 +11,7 @@ import kotlinx.serialization.Serializable
  *   MovimientoNuevo           -> modulos/taxis/TaxiDtos.java
  */
 
+/** El backend llama "correo" al campo, pero acepta ahí el teléfono de 10 dígitos o el correo. */
 @Serializable
 data class EntrarRequest(val correo: String, val contrasena: String)
 

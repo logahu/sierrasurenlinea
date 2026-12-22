@@ -9,7 +9,7 @@ Usa la misma API que la pantalla web del chofer; no requiere cambios en el backe
 
 | Endpoint | Para qué |
 |---|---|
-| `POST /api/auth/entrar` | Iniciar sesión (token JWT) |
+| `POST /api/auth/entrar` | Iniciar sesión con teléfono y contraseña (token JWT) |
 | `GET /api/chofer/hoy` | Turno, unidad y acciones permitidas |
 | `POST /api/chofer/estado` | Comida, permiso, regreso o salida |
 | `POST /api/chofer/ubicacion` | Última posición (204; 409 si no está en servicio) |
@@ -17,7 +17,7 @@ Usa la misma API que la pantalla web del chofer; no requiere cambios en el backe
 
 ## Qué hace esta primera versión (prototipo)
 
-- Entrar con la cuenta de chofer (rol `CHOFER`).
+- Entrar con el **número de celular** del chofer (el "Teléfono (para entrar)" que captura la base en el panel) y su contraseña. Rol `CHOFER`.
 - Ver su turno, estado y unidad del día; registrar comida, permiso, regreso y salida.
 - **Compartir mi ubicación**: un servicio en primer plano (tipo `location`) con notificación
   fija. Se enciende solo cuando el chofer está `EN_SERVICIO` y se apaga en comida, permiso o al

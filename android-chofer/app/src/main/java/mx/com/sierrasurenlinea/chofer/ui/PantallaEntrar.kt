@@ -31,12 +31,16 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import mx.com.sierrasurenlinea.chofer.datos.Telefono
 
 @Composable
 fun PantallaEntrar(ui: UiEstado, onEntrar: (String, String) -> Unit) {
-    var correo by rememberSaveable { mutableStateOf("") }
+    var telefono by rememberSaveable { mutableStateOf("") }
     var contrasena by rememberSaveable { mutableStateOf("") }
-    val puede = correo.isNotBlank() && contrasena.isNotBlank() && !ui.cargando
+    val numeroValido = Telefono.normalizar(telefono) != null
+    // Solo se avisa cuando ya escribió 10 o más dígitos y no cuadran (p. ej. 11 dígitos).
+    val numeroMal = !numeroValido && telefono.count(Char::isDigit) >= 10
+    val puede = numeroValido && contrasena.isNotBlank() && !ui.cargando
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -50,12 +54,17 @@ fun PantallaEntrar(ui: UiEstado, onEntrar: (String, String) -> Unit) {
             Spacer(Modifier.height(32.dp))
             Text("Sierra Sur Chofer", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary)
-            Text("Entra con la cuenta de chofer que te dio la base de tu sitio.", style = MaterialTheme.typography.bodyLarge)
+            Text("Entra con tu número de celular y la contraseña que te dio la base de tu sitio.",
+                style = MaterialTheme.typography.bodyLarge)
 
             OutlinedTextField(
-                value = correo, onValueChange = { correo = it },
-                label = { Text("Correo") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                value = telefono, onValueChange = { telefono = Telefono.limpiarEntrada(it) },
+                label = { Text("Número de celular") },
+                placeholder = { Text("951 123 4567") },
+                singleLine = true,
+                isError = numeroMal,
+                supportingText = { Text(if (numeroMal) "Revisa el número: deben ser 10 dígitos." else "10 dígitos, sin lada +52") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -63,13 +72,13 @@ fun PantallaEntrar(ui: UiEstado, onEntrar: (String, String) -> Unit) {
                 label = { Text("Contraseña") }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (puede) onEntrar(correo, contrasena) }),
+                keyboardActions = KeyboardActions(onDone = { if (puede) onEntrar(telefono, contrasena) }),
                 modifier = Modifier.fillMaxWidth(),
             )
 
             ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-            Button(onClick = { onEntrar(correo, contrasena) }, enabled = puede, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            Button(onClick = { onEntrar(telefono, contrasena) }, enabled = puede, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 if (ui.cargando) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                 else Text("Entrar", style = MaterialTheme.typography.titleMedium)
             }

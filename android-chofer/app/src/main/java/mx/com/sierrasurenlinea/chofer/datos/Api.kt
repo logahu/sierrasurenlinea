@@ -20,7 +20,7 @@ class ApiException(val codigo: Int, mensaje: String) : Exception(mensaje) {
  * Cliente de la API de Sierra Sur en Línea para el chofer. Usa los mismos endpoints que la
  * pantalla web del chofer:
  *
- *   POST   /auth/entrar         -> sesión (token JWT)
+ *   POST   /auth/entrar         -> sesión (token JWT) con teléfono y contraseña
  *   GET    /chofer/hoy          -> turno, unidad y acciones permitidas
  *   POST   /chofer/estado       -> comida, permiso, regreso o salida
  *   POST   /chofer/ubicacion    -> última posición (204); 409 si no está en servicio
@@ -38,8 +38,9 @@ class Api(private val base: String) {
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    suspend fun entrar(correo: String, contrasena: String): Sesion =
-        pedir("/auth/entrar", null, "POST", cuerpo(EntrarRequest(correo.trim(), contrasena)))
+    /** [telefono] ya normalizado a 10 dígitos (ver [Telefono.normalizar]). */
+    suspend fun entrar(telefono: String, contrasena: String): Sesion =
+        pedir("/auth/entrar", null, "POST", cuerpo(EntrarRequest(telefono, contrasena)))
             .let { json.decodeFromString(Sesion.serializer(), it) }
 
     suspend fun hoy(token: String): MiTurno =
