@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import mx.com.sierrasurenlinea.chofer.app
 import mx.com.sierrasurenlinea.chofer.datos.ApiException
 import mx.com.sierrasurenlinea.chofer.datos.MiTurno
+import mx.com.sierrasurenlinea.chofer.datos.Telefono
 import mx.com.sierrasurenlinea.chofer.datos.Turno
 import mx.com.sierrasurenlinea.chofer.ubicacion.ServicioUbicacion
 
@@ -49,8 +50,10 @@ class ChoferViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun entrar(correo: String, contrasena: String) = trabajo {
-        val sesion = api.entrar(correo, contrasena)
+    fun entrar(telefono: String, contrasena: String) = trabajo {
+        val numero = Telefono.normalizar(telefono)
+            ?: throw ApiException(400, "Escribe los 10 dígitos de tu celular.")
+        val sesion = api.entrar(numero, contrasena)
         val rol = sesion.usuario?.rol
         if (rol != null && rol != "CHOFER") {
             throw ApiException(403, "Esta cuenta no es de chofer. Usa la cuenta que te dio la base.")

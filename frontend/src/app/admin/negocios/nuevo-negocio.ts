@@ -8,6 +8,7 @@ import { AltaNegocio, FormaAtencion, Modulo } from '../admin.model';
 import { FORMAS_DE_ATENCION, formaDelGiro } from './formas-de-atencion';
 import { mensajeDeError } from '../autorizacion';
 import { whatsappValido } from './editar-negocio';
+import { VerContrasena } from '../../compartido/ver-contrasena';
 
 /** Dirección sugerida a partir del nombre (la misma regla que usa el servidor). */
 export function direccionDe(nombre: string): string {
@@ -41,7 +42,7 @@ export function moduloDelGiro(giro: string): Modulo | null {
 /** Alta de un negocio (solo el administrador). Nace «en pruebas»; el encargado es opcional. */
 @Component({
   selector: 'app-nuevo-negocio',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, VerContrasena],
   template: `
     <header class="panel-titulo">
       <p class="ayuda"><a routerLink="/admin/negocios">← Mis negocios</a></p>
@@ -127,7 +128,7 @@ export function moduloDelGiro(giro: string): Modulo | null {
         </label>
         <label>
           Contraseña
-          <input formControlName="contrasena" type="password" autocomplete="new-password" />
+          <input formControlName="contrasena" type="password" verContrasena autocomplete="new-password" />
           <small>Al menos 10 caracteres. Compártesela por un medio privado.</small>
         </label>
       </fieldset>
