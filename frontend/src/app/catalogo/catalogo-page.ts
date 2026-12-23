@@ -8,6 +8,7 @@ import { RouterLink } from '@angular/router';
 import { PAGINAS_CON_APARTADO, apartaEnPagina } from './apartado-en-pagina';
 import { ApartarCita } from './apartar-cita';
 import { PortadaNegocio } from './portada-negocio';
+import { valorDe } from '../compartido/valor-de';
 import { CatalogoService } from './catalogo.service';
 import { soloEnWeb } from '../modo-app';
 import { ContactoNegocio } from './contacto-negocio';
@@ -38,15 +39,15 @@ import { CarruselFotos } from './carrusel-fotos';
   host: {
     '[style.--acento]': 'acento()',
     // Cada negocio tiene su propio tema visual (src/temas/).
-    '[attr.data-tema]': 'negocio.value()?.slug',
+    '[attr.data-tema]': 'ficha()?.slug',
   },
 })
 export class CatalogoPage {
   protected readonly esTaxi = esTaxi;
   /** Portada nueva y apartado de cita en la misma página. */
-  protected readonly aparta = computed(() => apartaEnPagina(this.negocio.value()));
+  protected readonly aparta = computed(() => apartaEnPagina(this.ficha()));
   /** Color del negocio, oscurecido si es muy claro para botones con texto blanco. */
-  protected readonly acento = computed(() => acentoLegible(this.negocio.value()?.colorPrimario));
+  protected readonly acento = computed(() => acentoLegible(this.ficha()?.colorPrimario));
 
   protected readonly direccionCorta = direccionCorta;
   protected readonly horarioCorto = horarioCorto;
@@ -71,8 +72,11 @@ export class CatalogoPage {
     stream: ({ params }) => this.api.negocio(params),
   });
 
+  /** Los datos del negocio, o nada si aún no llegan o falló. */
+  protected readonly ficha = computed(() => valorDe(this.negocio));
+
   /** Dentro de la app, los negocios "solo web" muestran un aviso en lugar del catálogo. */
-  protected readonly soloWeb = computed(() => soloEnWeb(this.negocio.value()));
+  protected readonly soloWeb = computed(() => soloEnWeb(this.ficha()));
 
   readonly productos = rxResource({
     // Con apartado en la página se pide todo y la categoría se filtra aquí: hace falta el catálogo completo.
@@ -82,31 +86,30 @@ export class CatalogoPage {
 
   /** Los productos que se ven, según la categoría elegida. */
   protected readonly visibles = computed(() => {
-    const todos = this.productos.hasValue() ? (this.productos.value() ?? []) : [];
+    const todos = valorDe(this.productos) ?? [];
     const c = this.categoria();
     return c ? todos.filter((p) => p.categoriaSlug === c) : todos;
   });
 
-  readonly noExiste = computed(() => {
-    const err = this.negocio.error();
-    return err instanceof HttpErrorResponse && err.status === 404;
-  });
+  /** No existe o está en pruebas. Basta con que lo diga una de las dos peticiones, la que conteste primero. */
+  readonly noExiste = computed(() =>
+    [this.negocio.error(), this.productos.error()].some((e) => e instanceof HttpErrorResponse && e.status === 404));
 
   readonly titulo = computed(() => {
     const slug = this.categoria();
-    if (!slug) return this.cotiza() ? 'Nuestros trabajos' : this.negocio.value()?.modoPedido === 'INFORMES' ? 'Lo que ofrecemos' : 'Todo el catálogo';
-    return this.negocio.value()?.categorias.find((c) => c.slug === slug)?.nombre ?? 'Catálogo';
+    if (!slug) return this.cotiza() ? 'Nuestros trabajos' : this.ficha()?.modoPedido === 'INFORMES' ? 'Lo que ofrecemos' : 'Todo el catálogo';
+    return this.ficha()?.categorias.find((c) => c.slug === slug)?.nombre ?? 'Catálogo';
   });
 
   protected readonly precio = precioConUnidad;
   protected readonly precioCotizacion = precioCotizacion;
   /** Negocio de cotización (tapicería): trabajos con fotos y precio por WhatsApp, sin carrito. */
-  protected readonly cotiza = computed(() => esCotizacion(this.negocio.value()));
+  protected readonly cotiza = computed(() => esCotizacion(this.ficha()));
 
   // --- Carrito ---------------------------------------------------------------------
   private readonly carrito = inject(CarritoService);
-  protected readonly modo = computed(() => modoDe(this.negocio.value()));
-  protected readonly textos = computed(() => (this.modo() ? textosDe(this.negocio.value()) : null));
+  protected readonly modo = computed(() => modoDe(this.ficha()));
+  protected readonly textos = computed(() => (this.modo() ? textosDe(this.ficha()) : null));
   /** Último producto agregado desde la tarjeta (muestra la palomita un momento). */
   protected readonly recien = signal<number | null>(null);
   private temporizador?: ReturnType<typeof setTimeout>;
@@ -123,10 +126,10 @@ export class CatalogoPage {
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.temporizador));
     effect(() => {
-      const n = this.negocio.value();
+      const n = this.ficha();
       this.title.setTitle(n ? `${n.nombre} | Sierra Sur en Línea` : 'Sierra Sur en Línea');
     });
-    effect(() => this.datosEstructurados.poner(this.negocio.hasValue() ? this.negocio.value() : null));
+    effect(() => this.datosEstructurados.poner(this.ficha() ?? null));
   }
 
   reintentar(): void {

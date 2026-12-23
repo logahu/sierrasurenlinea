@@ -6,6 +6,7 @@ import { apartaEnPagina } from './apartado-en-pagina';
 import { BarraCarrito } from './barra-carrito';
 import { CarritoService, modoDe, textosDe } from './carrito';
 import { ModoPedido, Producto } from './catalogo.model';
+import { valorDe } from '../compartido/valor-de';
 import { CatalogoService } from './catalogo.service';
 import { soloEnWeb } from '../modo-app';
 import { ContactoNegocio } from './contacto-negocio';
@@ -21,12 +22,12 @@ import { acentoLegible } from '../color';
   styleUrl: './producto-page.scss',
   host: {
     '[style.--acento]': 'acento()',
-    '[attr.data-tema]': 'negocio.value()?.slug',
+    '[attr.data-tema]': 'ficha()?.slug',
   },
 })
 export class ProductoPage {
   /** Color del negocio, oscurecido si es muy claro para botones con texto blanco. */
-  protected readonly acento = computed(() => acentoLegible(this.negocio.value()?.colorPrimario));
+  protected readonly acento = computed(() => acentoLegible(this.ficha()?.colorPrimario));
 
   private readonly api = inject(CatalogoService);
   private readonly title = inject(Title);
@@ -40,24 +41,28 @@ export class ProductoPage {
     stream: ({ params }) => this.api.producto(params),
   });
 
+  /** Los datos, o nada si aún no llegan o fallaron. */
+  protected readonly prod = computed(() => valorDe(this.producto));
+  protected readonly ficha = computed(() => valorDe(this.negocio));
+
   /** El negocio sale del producto (no de la URL) para que el contacto siempre sea el correcto. */
   readonly negocio = rxResource({
-    params: () => this.producto.value()?.negocioSlug ?? this.slug(),
+    params: () => this.prod()?.negocioSlug ?? this.slug(),
     stream: ({ params }) => this.api.negocio(params),
   });
 
   /** Dentro de la app, los negocios "solo web" muestran un aviso en lugar del catálogo. */
-  protected readonly soloWeb = computed(() => soloEnWeb(this.negocio.value()));
+  protected readonly soloWeb = computed(() => soloEnWeb(this.ficha()));
 
   readonly whatsapp = computed(() => {
-    const p = this.producto.value();
-    const n = this.negocio.value();
+    const p = this.prod();
+    const n = this.ficha();
     // En cotización el botón de WhatsApp va en «Cotiza un trabajo así».
     return p && n && n.slug === p.negocioSlug && !esCotizacion(n) ? enlaceWhatsapp(n.whatsapp, mensajeProducto(n, p)) : null;
   });
 
   readonly telefono = computed(() => {
-    const tel = this.negocio.value()?.telefono;
+    const tel = this.ficha()?.telefono;
     return tel ? enlaceTelefono(tel) : null;
   });
 
@@ -65,8 +70,8 @@ export class ProductoPage {
   protected readonly precioCotizacion = precioCotizacion;
   /** Negocio de cotización (tapicería): sin carrito, se pide precio por WhatsApp con fotos. */
   protected readonly cotiza = computed(() => {
-    const p = this.producto.value();
-    const n = this.negocio.value();
+    const p = this.prod();
+    const n = this.ficha();
     return !!p && !!n && n.slug === p.negocioSlug && esCotizacion(n);
   });
 
@@ -75,11 +80,11 @@ export class ProductoPage {
   private readonly router = inject(Router);
   /** Cómo se pide en este negocio (null en servicios o si aún no carga). */
   protected readonly modo = computed(() => {
-    const p = this.producto.value();
-    const n = this.negocio.value();
+    const p = this.prod();
+    const n = this.ficha();
     return p && n && n.slug === p.negocioSlug ? modoDe(n) : null;
   });
-  protected readonly textos = computed(() => (this.modo() ? textosDe(this.negocio.value()) : null));
+  protected readonly textos = computed(() => (this.modo() ? textosDe(this.ficha()) : null));
   protected readonly cantidad = linkedSignal({ source: this.id, computation: () => 1 });
   protected readonly agregado = linkedSignal({ source: this.id, computation: () => false });
 
@@ -87,7 +92,7 @@ export class ProductoPage {
     this.carrito.agregar(p.negocioSlug, p, Math.max(1, Math.min(99, this.cantidad())), modo);
     if (modo === 'CITA') {
       // Con apartado en la página, el horario se elige ahí mismo.
-      void this.router.navigate(apartaEnPagina(this.negocio.value()) ? ['/', p.negocioSlug] : ['/', p.negocioSlug, 'pedido']);
+      void this.router.navigate(apartaEnPagina(this.ficha()) ? ['/', p.negocioSlug] : ['/', p.negocioSlug, 'pedido']);
       return;
     }
     this.agregado.set(true);
@@ -96,14 +101,14 @@ export class ProductoPage {
 
   /** Foto principal y galería; la elegida se muestra en grande. */
   protected readonly fotos = computed(() => {
-    const p = this.producto.value();
+    const p = this.prod();
     return p ? [p.imagenUrl, ...(p.galeria ?? [])] : [];
   });
   protected readonly foto = linkedSignal({ source: this.fotos, computation: () => 0 });
 
   constructor() {
     effect(() => {
-      const p = this.producto.value();
+      const p = this.prod();
       this.title.setTitle(p ? `${p.nombre} | ${p.negocioNombre}` : 'Sierra Sur en Línea');
     });
   }
