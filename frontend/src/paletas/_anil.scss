@@ -1,0 +1,17 @@
+// Paleta «Añil»: el azul de los textiles teñidos a mano. Se elige en el panel (Tema del sitio).
+@mixin tokens {
+  --rosa: #2c4fa3;
+  --rosa-oscuro: #1e3a7b;
+  --cempasuchil: #e0a526;
+  --follaje: #2c4fa3;
+  --fondo: #f6f7fb;
+  --fondo-alt: #e9edf6;
+}
+@mixin tokens-oscuro {
+  --fondo: #12151c;
+  --fondo-alt: #1b2130;
+  --rosa: #8aa8f0;
+  --rosa-oscuro: #b3c6f6;
+  --cempasuchil: #f0b43c;
+  --follaje: #7f9ee8;
+}

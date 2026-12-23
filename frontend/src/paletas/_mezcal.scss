@@ -1,0 +1,17 @@
+// Paleta «Mezcal»: verde agave y ámbar del mezcal reposado. Se elige en el panel (Tema del sitio).
+@mixin tokens {
+  --rosa: #b3591d;
+  --rosa-oscuro: #8a4214;
+  --cempasuchil: #d9a21b;
+  --follaje: #4f7a3a;
+  --fondo: #f8f6ef;
+  --fondo-alt: #ece8da;
+}
+@mixin tokens-oscuro {
+  --fondo: #151712;
+  --fondo-alt: #20241b;
+  --rosa: #e8925a;
+  --rosa-oscuro: #f0b386;
+  --cempasuchil: #ecbb46;
+  --follaje: #8dbf72;
+}

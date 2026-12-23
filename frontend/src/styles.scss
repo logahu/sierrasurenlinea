@@ -1,5 +1,9 @@
 @use 'temporadas/navidad';
 @use 'temporadas/reyes';
+@use 'paletas/cempasuchil';
+@use 'paletas/anil';
+@use 'paletas/mezcal';
+@use 'paletas/barro';
 
 /* Paleta inspirada en Oaxaca: rosa mexicano, cempasúchil, terracota y verde follaje. */
 :root {
@@ -44,6 +48,19 @@
 @media (prefers-color-scheme: dark) {
   :root[data-temporada='navidad'] { @include navidad.tokens-oscuro; }
   :root[data-temporada='reyes'] { @include reyes.tokens-oscuro; }
+}
+
+/* Paletas sin época (Cempasúchil, Añil…): se eligen en el panel, «Tema del sitio»;
+   el sitio pone data-paleta en <html>. Nunca van juntas con una temporada. */
+:root[data-paleta='cempasuchil'] { @include cempasuchil.tokens; }
+:root[data-paleta='anil'] { @include anil.tokens; }
+:root[data-paleta='mezcal'] { @include mezcal.tokens; }
+:root[data-paleta='barro'] { @include barro.tokens; }
+@media (prefers-color-scheme: dark) {
+  :root[data-paleta='cempasuchil'] { @include cempasuchil.tokens-oscuro; }
+  :root[data-paleta='anil'] { @include anil.tokens-oscuro; }
+  :root[data-paleta='mezcal'] { @include mezcal.tokens-oscuro; }
+  :root[data-paleta='barro'] { @include barro.tokens-oscuro; }
 }
 
 /* Color de acento de cada negocio (lo define la página con --acento).

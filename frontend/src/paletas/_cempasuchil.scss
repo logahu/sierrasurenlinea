@@ -1,0 +1,17 @@
+// Paleta «Cempasúchil»: naranja y oro de la flor de Muertos. Se elige en el panel (Tema del sitio).
+@mixin tokens {
+  --rosa: #c2410c;
+  --rosa-oscuro: #9a3412;
+  --cempasuchil: #f59f00;
+  --follaje: #9a3412;
+  --fondo: #fdf6ec;
+  --fondo-alt: #f7e9d6;
+}
+@mixin tokens-oscuro {
+  --fondo: #1a1412;
+  --fondo-alt: #261d19;
+  --rosa: #fb8c4a;
+  --rosa-oscuro: #fdae7c;
+  --cempasuchil: #fbbf24;
+  --follaje: #f08a4b;
+}

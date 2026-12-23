@@ -1,0 +1,17 @@
+// Paleta «Barro»: terracota y barro negro de San Bartolo Coyotepec. Se elige en el panel (Tema del sitio).
+@mixin tokens {
+  --rosa: #a4432a;
+  --rosa-oscuro: #7c3220;
+  --cempasuchil: #c9891c;
+  --follaje: #3d4a3f;
+  --fondo: #f6f1ec;
+  --fondo-alt: #e9e0d7;
+}
+@mixin tokens-oscuro {
+  --fondo: #171412;
+  --fondo-alt: #231e1b;
+  --rosa: #e08a6f;
+  --rosa-oscuro: #ecab95;
+  --cempasuchil: #e3a94a;
+  --follaje: #9fb3a3;
+}
