@@ -9,8 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=DM+Sans:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f1ea,#16110e);--panel:light-dark(#fffdf9,#211915);--side:light-dark(#efe7dc,#1b1411);--ink:light-dark(#21170f,#f3ece4);--soft:light-dark(#6b5c4f,#b9aa9b);--line:light-dark(#e2d7c9,#3a2e27);--acc:light-dark(#1f7a52,#63b88d);--acc-ink:light-dark(#fff,#0f1f17);--gold:#a77900;--red:light-dark(#c0392b,#ff7a6b);--mint:light-dark(#e3f3ea,#1d3328);--rose:light-dark(#fbe4e1,#3b1f1b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#f6f1ea;--panel:#fffdf9;--side:#efe7dc;--ink:#21170f;--soft:#6b5c4f;--line:#e2d7c9;--acc:#1f7a52;--acc-ink:#fff;--red:#c0392b;--mint:#e3f3ea;--rose:#fbe4e1;--gold:#a77900;--oro-ink:#6b4e00}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#16110e;--panel:#211915;--side:#1b1411;--ink:#f3ece4;--soft:#b9aa9b;--line:#3a2e27;--acc:#63b88d;--acc-ink:#0f1f17;--red:#ff7a6b;--mint:#1d3328;--rose:#3b1f1b;--oro-ink:#f0c95a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#16110e;--panel:#211915;--side:#1b1411;--ink:#f3ece4;--soft:#b9aa9b;--line:#3a2e27;--acc:#63b88d;--acc-ink:#0f1f17;--red:#ff7a6b;--mint:#1d3328;--rose:#3b1f1b;--oro-ink:#f0c95a}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
@@ -87,7 +88,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip{display:inline-block;border-radius:999px;padding:.1rem .6rem;font-size:13px;font-weight:700;background:var(--line);white-space:nowrap}
 .chip.bien{background:var(--mint);color:var(--acc)}
 .chip.mal{background:var(--rose);color:var(--red)}
-.chip.oro{background:color-mix(in srgb,var(--gold) 22%,transparent);color:light-dark(#6b4e00,#f0c95a)}
+.chip.oro{background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--oro-ink)}
 .rojo{color:var(--red);font-weight:700}
 .fila{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
 .fila.entre{justify-content:space-between}
@@ -104,10 +105,18 @@ textarea{width:100%;resize:vertical}
 .cal.baja{color:var(--red);font-weight:700}
 .asis{display:inline-flex;gap:.25rem}
 .asis button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:700}
-.asis button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-.asis button[data-v=F][aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-.asis button[data-v=R][aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#fff}
+.asis button{border-width:2px}
+.asis button[aria-pressed=true]{color:#fff}
+.asis button[data-v=A][aria-pressed=true]{background:#1f7a52;border-color:#1f7a52}
+.asis button[data-v=F][aria-pressed=true]{background:#c62828;border-color:#c62828}
+.asis button[data-v=R][aria-pressed=true]{background:#a15c00;border-color:#a15c00}
+.asis button[data-v=J][aria-pressed=true]{background:#1e5bb8;border-color:#1e5bb8}
 .dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+</style>
+<style>
+dialog.dlg{border:2px solid var(--acc);border-radius:16px;background:var(--panel);color:var(--ink);width:min(440px,calc(100% - 32px));padding:20px 22px;box-shadow:0 24px 60px -20px rgb(0 0 0/.55)}
+dialog.dlg::backdrop{background:rgb(20 14 10/.55)}
+dialog.dlg p{margin:0 0 16px;font-size:17px}
 </style>
 <main class="escena" id="escena" aria-live="polite"></main>
 
@@ -443,7 +452,7 @@ document.addEventListener('input',e=>{if(e.target.id==='busca'){S.busca=e.target
 
 /* Diálogo propio (el visor no permite alert) */
 const dlg=document.createElement('dialog');dlg.innerHTML='<p id="dlgT"></p><form method="dialog" style="text-align:right"><button class="btn pri">Entendido</button></form>';
-dlg.style.cssText='border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);max-width:420px;padding:18px 20px';document.body.append(dlg);
+dlg.className='dlg';document.body.append(dlg);
 function showDialog(t){dlg.querySelector('#dlgT').textContent=t;dlg.showModal()}
 
 const reiniciar=document.createElement('p');reiniciar.style.cssText='max-width:1240px;margin:0 auto 32px;padding:0 max(4vw,16px);text-align:right';reiniciar.innerHTML='<button class="btn" id="reset">Reiniciar la demo</button>';document.body.append(reiniciar);

@@ -39,6 +39,15 @@ interface Proyecto {
 export class ConsultoriaPage {
   protected readonly anual = signal(false);
 
+  /**
+   * Los botones de la portada bajan a su sección. Van con routerLink + fragment (un href="#x" suelto
+   * se resuelve contra <base href="/"> y lleva a la portada del sitio); el scroll a mano cubre el
+   * segundo clic, que el router ignora porque la URL ya es la misma.
+   */
+  protected irA(id: string): void {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   protected readonly planes: Plan[] = [
     {
       id: 'presencia',
