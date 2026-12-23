@@ -19,11 +19,13 @@ import { MiEscuela, codigoLegible, sinLeer } from '../escuela/escuela.model';
     .volver { font-size: .9rem; }
     .hijos { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
     .hijos a { display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem; padding: .8rem 1rem; border: 1px solid var(--linea);
-               border-radius: .85rem; color: var(--tinta); text-decoration: none; }
+               border-radius: .95rem; color: var(--tinta); text-decoration: none; background: var(--fondo); font-weight: 400; }
+    .hijos strong { font-size: 1.05rem; }
     .hijos a:hover, .hijos a:focus-visible { border-color: var(--follaje); }
     .hijos small { color: var(--tinta-suave); }
-    .pendientes { color: #b4235a; font-weight: 600; font-size: .85rem; align-self: center; }
+    .pendientes { color: light-dark(#c0392b, #ff8a7c); font-weight: 700; font-size: .85rem; align-self: center; }
     .codigo input { text-transform: uppercase; letter-spacing: .12em; font-family: ui-monospace, monospace; font-size: 1.1rem; }
+    .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .avisos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
   `,
   template: `
@@ -34,7 +36,7 @@ import { MiEscuela, codigoLegible, sinLeer } from '../escuela/escuela.model';
 
       @if (datos(); as d) {
         @if (d.hijos.length) {
-          <h2>Mis hijos</h2>
+          <h2 class="oculto">Mis hijos</h2>
           <ul class="hijos">
             @for (h of d.hijos; track h.alumnoId) {
               <li><a [routerLink]="['/cuenta/escuela', h.alumnoId]">

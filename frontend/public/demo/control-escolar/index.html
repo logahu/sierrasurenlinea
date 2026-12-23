@@ -212,7 +212,7 @@ const ligado=tel=>hermanos(tel).some(a=>a.portal==='ligado');
 const ROLES=[
   {id:'dir',n:'Dirección',d:'Todo el colegio',menu:[['General',[['resumen','Resumen']]],['Alumnos',[['alumnos','Alumnos'],['importar','Importar desde Excel']]],['Académico',[['calificaciones','Calificaciones'],['asistencia','Asistencia'],['boleta','Boletas']]],['Cobranza',[['cobranza','Cobranza y caja'],['enlinea','Pagos en línea']]],['Comunicación',[['circulares','Circulares']]],['Equipo',[['personal','Personal']]]]},
   {id:'mae',n:'Maestro',d:'Solo sus grupos',menu:[['Mi grupo',[['asistencia','Asistencia'],['calificaciones','Calificaciones'],['circulares','Circulares']]]]},
-  {id:'caja',n:'Caja',d:'Cobros y recibos',menu:[['Caja',[['cobranza','Cobranza y caja'],['enlinea','Pagos en línea']]]]},
+  {id:'caja',n:'Caja',d:'Cobros y recibos',menu:[['Caja',[['cobranza','Cobranza y caja']]]]},
   {id:'padre',n:'Padre de familia',d:'Desde su celular',menu:[]},
 ];
 
@@ -286,7 +286,7 @@ function importar(){
   const filas=[['Brenda','Luna Ríos','LURB170509MOCNSRA4','Primaria 3.º A','Ana Ríos','951 555 0120','Lista'],['Óscar','Vargas León','VALO170812HOCRNSA1','Primaria 3.º A','Mario Vargas','951 555 0121','Lista'],['Iker','Díaz Luna','DILI19O301HOCZNKA0','Primaria 1.º A','Rosa Luna','951 555 0122','CURP con error: la letra O en la fecha']];
   return `<h2>Importar desde Excel</h2>${guia('Para empezar no hay que capturar uno por uno: se sube la lista de alumnos y tutores que ya tiene la escuela. El sistema <b>revisa cada CURP</b>, el grupo y el teléfono, y muestra una vista previa antes de guardar.')}
   <div class="ficha"><h3>Vista previa de «alumnos 2026-2027.csv»</h3><div class="scroll"><table class="stack"><thead><tr><th>Alumno</th><th>CURP</th><th>Grupo</th><th>Tutor</th><th>Resultado</th></tr></thead><tbody>${filas.map(f=>`<tr><td>${f[0]} ${f[1]}</td><td>${f[2]}</td><td>${f[3]}</td><td>${f[4]} · ${f[5]}</td><td>${f[6]==='Lista'?'<span class="chip bien">Lista</span>':`<span class="chip mal">${f[6]}</span>`}</td></tr>`).join('')}</tbody></table></div>
-  <p>2 alumnos listos, 1 con error. Al confirmar se guardan los que están bien y se descarga el detalle de los que faltan.</p><button class="btn pri" data-ok="Se importarían 2 alumnos con sus tutores, inscritos en Primaria 3.º A.">Importar 2 alumnos</button></div>`;
+  <p>2 alumnos listos, 1 con error. Se corrige el renglón en Excel, se vuelve a subir y se guardan todos juntos.</p><button class="btn pri" data-ok="Al volver a subir el archivo corregido se importarían los 3 alumnos con sus tutores, ya inscritos en su grupo.">Subir archivo corregido</button></div>`;
 }
 
 function calificaciones(){
@@ -325,7 +325,7 @@ function tablaBoleta(a){
 function cobranza(){
   const lista=S.alumnos.map(a=>[a,cuenta(a.id)]).filter(x=>x[1].saldo>0).sort((x,y)=>y[1].vencido-x[1].vencido);
   const sel=S.cobroAl?al(S.cobroAl):null;
-  return `<h2>Cobranza y caja</h2>${guia('Colegiaturas con <b>recargo automático</b> después de la fecha límite, becas por porcentaje y recibos con folio. Desde aquí se recuerda el pago por WhatsApp o se cobra en caja.')}
+  return `<h2>Cobranza y caja</h2>${guia('Colegiaturas con <b>recargo automático</b> después de la fecha límite, becas por porcentaje y pagos con folio. Desde aquí se recuerda el pago por WhatsApp o se cobra en caja.')}
   ${S.aviso?`<p class="aviso" role="status">${S.aviso}</p>`:''}
   <div class="scroll"><table class="stack"><thead><tr><th>Alumno</th><th>Tutor</th><th class="n">Vencido</th><th class="n">Saldo</th><th></th></tr></thead><tbody>
   ${lista.map(([a,k])=>`<tr><td>${esc(nombre(a))}<br><small>${grupo(a.g)}</small></td><td>${esc(a.tutor)}</td><td class="n ${k.vencido?'rojo':''}">${pesos(k.vencido)}</td><td class="n">${pesos(k.saldo)}</td><td class="n"><span class="fila" style="justify-content:flex-end"><button class="btn wa" data-ok="Se abriría WhatsApp con ${esc(a.tutor)}: «Le recordamos el pago pendiente de ${esc(a.nom)} por ${pesos(k.vencido||k.saldo)}…»">Recordar</button><button class="btn pri" data-cobrar="${a.id}">Cobrar</button></span></td></tr>`).join('')||'<tr><td colspan="5">Nadie debe. ¡Todo al corriente!</td></tr>'}
@@ -357,7 +357,7 @@ function personal(){
   return `<h2>Personal</h2>${guia('Cada quien entra con su teléfono y contraseña y ve <b>solo lo suyo</b>: el maestro sus grupos, la caja la cobranza. Cambia de rol arriba para verlo.')}
   <table class="stack"><thead><tr><th>Nombre</th><th>Puesto</th><th>Ve</th></tr></thead><tbody>
   ${GRUPOS.map(g=>`<tr><td>${g.maestro}</td><td>Maestro</td><td>${g.n}: asistencia, calificaciones, avisos</td></tr>`).join('')}
-  <tr><td>Martha Hernández</td><td>Caja</td><td>Cobranza, recibos y pagos en línea</td></tr></tbody></table>`;
+  <tr><td>Martha Hernández</td><td>Caja</td><td>Cobranza y pagos en caja</td></tr></tbody></table>`;
 }
 
 /* ---------- Portal de padres ---------- */
@@ -422,7 +422,7 @@ document.addEventListener('click',e=>{
   if(d.invitar){const a=al(+d.invitar);S.invitacion={tel:a.tel,codigo:codigo()};hermanos(a.tel).forEach(x=>{if(x.portal!=='ligado')x.portal='invitado'});render();return}
   if(d.ok){showDialog(d.ok);return}
   if(d.cobrar){S.cobroAl=+d.cobrar;S.aviso=null;render();return}
-  if(d.pagar){const r=registrar(+d.pagar,$('#forma').value,'Caja');S.cobroAl=null;ok(`Recibo folio <b>${r.folio}</b> por <b>${pesos(r.monto)}</b> (${r.forma}) de ${esc(nombre(al(r.al)))}. Listo para imprimir o mandar por WhatsApp.`);return}
+  if(d.pagar){const r=registrar(+d.pagar,$('#forma').value,'Caja');S.cobroAl=null;ok(`Recibo folio <b>${r.folio}</b> por <b>${pesos(r.monto)}</b> (${r.forma}) de ${esc(nombre(al(r.al)))}. Ya quedó en su estado de cuenta.`);return}
   if('todos' in d){S.alumnos.filter(a=>a.g===d.todos).forEach(a=>S.hoy[a.id]='A');render();return}
   if(d.asis){const id=+d.asis,v=d.v,prev=S.hoy[id];if(prev)S.asis[id][prev]--;S.hoy[id]=prev===v?undefined:v;if(S.hoy[id])S.asis[id][v]++;render();return}
   if(d.circ){S.circAbierta=S.circAbierta===+d.circ?null:+d.circ;render();return}

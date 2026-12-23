@@ -20,19 +20,19 @@ import { Dialogo } from '../../compartido/dialogo';
   template: `
     <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-personal" />
     <header class="escolar-cabeza">
-      <h2 class="subtitulo">Personal</h2>
-      <p class="ayuda">Entran a sierrasurenlinea.com.mx/admin con su teléfono y su contraseña. El maestro solo ve sus grupos; caja solo cobra.</p>
+      <h2 class="subtitulo">Maestros y caja</h2>
+      <p class="guia">Entran a sierrasurenlinea.com.mx/admin con su teléfono y su contraseña. El maestro solo ve sus grupos; caja solo cobra.</p>
     </header>
     @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
     @if (aviso(); as a) { <p class="exito" role="status">{{ a }}</p> }
 
     <section class="ficha" aria-labelledby="t-personal">
-      <h3 id="t-personal">Maestros y caja</h3>
+      <h3 id="t-personal">Quién entra y qué ve</h3>
       <ul class="lista personas">
         @for (p of personas.value() ?? []; track p.id) {
           <li [class.apagado]="!p.activo">
             <div class="quien">
-              <div class="nombre"><strong>{{ p.nombre }}</strong> <span class="chip-escolar">{{ p.rol === 'MAESTRO' ? 'Maestro' : 'Caja' }}</span>
+              <div class="nombre"><strong>{{ p.nombre }}</strong> <span class="chip-escolar" [class.bien]="p.rol === 'MAESTRO'" [class.oro]="p.rol !== 'MAESTRO'">{{ p.rol === 'MAESTRO' ? 'Maestro' : 'Caja' }}</span>
                 @if (!p.activo) { <span class="chip-escolar">Sin acceso</span> }</div>
               <small>{{ telefono(p.telefono) }}</small>
               @if (p.rol === 'MAESTRO') {
@@ -102,7 +102,7 @@ import { Dialogo } from '../../compartido/dialogo';
     .nombre { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
     .asignaciones { display: flex; flex-wrap: wrap; gap: .35rem; }
     .quitar { border: 0; background: none; cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 0 0 .3rem; color: var(--tinta-suave); }
-    .alerta-texto { color: #b02a37; }
+    .alerta-texto { color: light-dark(#b02a37, #ff8a7c); }
     .acciones-fila { display: flex; flex-wrap: wrap; gap: .35rem; }
   `],
 })

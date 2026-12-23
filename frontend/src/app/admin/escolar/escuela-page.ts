@@ -29,7 +29,7 @@ export function cicloSugerido(hoy: string): { nombre: string; inicio: string; fi
 
     <header class="escolar-cabeza">
       <h2 class="subtitulo">Niveles, ciclos y grupos</h2>
-      <p class="ayuda">Primero los niveles que imparte la escuela, luego el ciclo escolar y sus grupos. Después ya puedes dar de alta alumnos.</p>
+      <p class="guia">Primero los niveles que imparte la escuela, luego el ciclo escolar y sus grupos. Después ya puedes dar de alta alumnos.</p>
     </header>
     @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
 

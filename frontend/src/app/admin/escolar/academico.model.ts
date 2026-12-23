@@ -32,7 +32,7 @@ export interface Boleta {
 }
 
 export const ESTADOS_ASISTENCIA: { clave: EstadoAsistencia; corto: string; nombre: string }[] = [
-  { clave: 'PRESENTE', corto: 'P', nombre: 'Presente' },
+  { clave: 'PRESENTE', corto: 'A', nombre: 'Asistencia' },
   { clave: 'FALTA', corto: 'F', nombre: 'Falta' },
   { clave: 'RETARDO', corto: 'R', nombre: 'Retardo' },
   { clave: 'JUSTIFICADA', corto: 'J', nombre: 'Falta justificada' },
@@ -50,6 +50,12 @@ export function leerCalificacion(texto: string): number | null {
   const n = Number(t);
   if (Number.isNaN(n) || n < 5 || n > 10 || !/^\d{1,2}(\.\d)?$/.test(t)) return Number.NaN;
   return n;
+}
+
+/** Promedio de lo capturado, truncado a un decimal como en la boleta; null si no hay nada. */
+export function promedioTruncado(valores: (number | null)[]): number | null {
+  const hay = valores.filter((v): v is number => v !== null);
+  return hay.length ? Math.floor(hay.reduce((t, v) => t + Math.round(v * 10), 0) / hay.length) / 10 : null;
 }
 
 /** 8 → "8.0"; null → "—". */

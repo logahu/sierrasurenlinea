@@ -1,12 +1,14 @@
 package mx.sierrasurenlinea.modulos.escolar;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.modulos.escolar.EscolarDtos.AlumnoDetalle;
 import mx.sierrasurenlinea.modulos.escolar.EscolarDtos.AlumnoResumen;
 import mx.sierrasurenlinea.modulos.escolar.EscolarDtos.EdicionAlumno;
 import mx.sierrasurenlinea.modulos.escolar.EscolarDtos.EdicionTutor;
 import mx.sierrasurenlinea.modulos.escolar.EscolarDtos.InscripcionDto;
+import mx.sierrasurenlinea.modulos.escolar.EscolarDtos.ResumenEscolarDto;
 import mx.sierrasurenlinea.modulos.escolar.EscolarDtos.TutorDto;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
@@ -14,10 +16,14 @@ import mx.sierrasurenlinea.plataforma.comun.Telefonos;
 import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import static mx.sierrasurenlinea.modulos.escolar.ConfiguracionEscolar.ENTIDAD;
 
@@ -29,6 +35,9 @@ import static mx.sierrasurenlinea.modulos.escolar.ConfiguracionEscolar.ENTIDAD;
 public class ControlDeAlumnos {
 
     private static final int MAXIMO_LISTA = 200;
+
+    @Inject
+    Cobranza cobranza;
 
     // ---------------------------------------------------------------- Búsqueda y expediente
 
@@ -47,12 +56,42 @@ public class ControlDeAlumnos {
                             + " order by apellidoPaterno, apellidoMaterno, nombre", n, q, "%" + q + "%")
                     .page(0, MAXIMO_LISTA).list();
         }
+        if (alumnos.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, List<AlumnoTutor>> tutores = AlumnoTutor.<AlumnoTutor>list(
+                        "select at from AlumnoTutor at join fetch at.tutor where at.alumno in ?1 order by at.paga desc, at.id", alumnos)
+                .stream().collect(Collectors.groupingBy(at -> at.alumno.id));
+        Map<Long, Cobranza.Saldo> saldos = cobranza.saldos(n);
         return alumnos.stream().map(a -> {
+            List<Tutor> suyos = tutores.getOrDefault(a.id, List.of()).stream().map(at -> at.tutor).toList();
+            Cobranza.Saldo saldo = saldos.getOrDefault(a.id, Cobranza.Saldo.CERO);
             Inscripcion i = actual == null ? null : Inscripcion.de(a, actual)
                     .filter(x -> Inscripcion.INSCRITO.equals(x.estado)).orElse(null);
             return new AlumnoResumen(a.id, a.nombreCompleto(), a.curp, a.estado,
-                    i == null ? null : i.grupo.id, i == null ? null : i.grupo.etiqueta());
+                    i == null ? null : i.grupo.id, i == null ? null : i.grupo.etiqueta(),
+                    suyos.isEmpty() ? null : suyos.get(0).nombre, portal(suyos), saldo.total(), saldo.vencido());
         }).toList();
+    }
+
+    /** El mejor acceso de la familia: basta que un tutor entre al portal. */
+    private static String portal(List<Tutor> tutores) {
+        List<String> accesos = tutores.stream().map(PortalDePadres::estadoDelAcceso).filter(Objects::nonNull).toList();
+        return accesos.contains(PortalDePadres.LIGADO) ? PortalDePadres.LIGADO : accesos.isEmpty() ? null : PortalDePadres.INVITADO;
+    }
+
+    /** Los números de la escuela: inscritos del ciclo actual, lo vencido, lo cobrado en el mes y las familias en el portal. */
+    public ResumenEscolarDto resumen(Negocio n) {
+        List<Inscripcion> inscritos = CicloEscolar.actualDe(n)
+                .map(c -> Inscripcion.<Inscripcion>list("ciclo = ?1 and estado = ?2", c, Inscripcion.INSCRITO)).orElse(List.of());
+        List<BigDecimal> vencidos = cobranza.saldos(n).values().stream().map(Cobranza.Saldo::vencido)
+                .filter(v -> v.signum() > 0).toList();
+        List<Tutor> familias = AlumnoTutor.getEntityManager().createQuery(
+                        "select distinct at.tutor from AlumnoTutor at where at.alumno.negocio = ?1 and at.alumno.estado = ?2", Tutor.class)
+                .setParameter(1, n).setParameter(2, Alumno.ACTIVO).getResultList();
+        return new ResumenEscolarDto(inscritos.size(), inscritos.stream().map(i -> i.grupo.id).distinct().count(),
+                vencidos.size(), ReglasDeCobranza.pesos(vencidos.stream().reduce(BigDecimal.ZERO, BigDecimal::add)),
+                cobranza.cobradoEnElMes(n), familias.size(), familias.stream().filter(t -> t.cliente != null).count());
     }
 
     public AlumnoDetalle detalle(Negocio n, Long id) {

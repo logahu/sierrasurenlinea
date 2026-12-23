@@ -34,13 +34,114 @@ import { Dialogo } from '../../compartido/dialogo';
         <h2 class="subtitulo">{{ al.nombre }} {{ al.apellidoPaterno }} {{ al.apellidoMaterno ?? '' }}
           @if (al.estado !== 'ACTIVO') { <span class="chip-escolar alerta">{{ al.estado === 'BAJA' ? 'Dado de baja' : 'Egresado' }}</span> }
         </h2>
-        <p class="ayuda">CURP <code>{{ al.curp }}</code> · nació el {{ al.fechaNacimiento }} · {{ grupoActual() ?? 'sin grupo en el ciclo actual' }}
-          @if (grupoActual() && !personal()) { · <a [routerLink]="['boleta']">Ver boleta</a> }</p>
+@if (personal()) { <p class="ayuda">{{ grupoActual() ?? 'Sin grupo en el ciclo actual' }} · CURP {{ al.curp }}</p> }
         @if (personal() && tutorQuePaga(); as t) { <p class="ayuda">Paga: {{ t.nombre }} · {{ telefono(t.telefono) }}</p> }
       </header>
 
+      @if (!personal()) {
+      <div class="dos">
+      <section class="ficha" aria-labelledby="t-datos">
+        <h3 id="t-datos">Datos</h3>
+        <p class="datos">CURP <strong>{{ al.curp }}</strong> <span class="chip-escolar bien">Válida</span><br>
+          Nació el <strong>{{ al.fechaNacimiento | date: "d 'de' MMMM 'de' y" }}</strong><br>
+          Grupo: <strong>{{ grupoActual() ?? 'sin grupo en el ciclo actual' }}</strong>
+          @if (beca(); as b) { <br>Beca: <strong>{{ b.porcentaje }} %</strong> en colegiaturas }</p>
+        @if (grupoActual()) { <p><a class="btn" [routerLink]="['boleta']">Ver boleta</a></p> }
+        <details [open]="!grupoActual() && al.estado === 'ACTIVO'">
+          <summary>{{ grupoActual() ? 'Cambiar de grupo' : 'Inscribir en un grupo' }}</summary>
+        @if (al.estado === 'ACTIVO') {
+          <form class="formulario" (submit)="$event.preventDefault(); inscribir()">
+            <label>Grupo del ciclo actual
+              <select [value]="grupoElegido() ?? ''" (change)="grupoElegido.set(+$any($event.target).value || null)">
+                <option value="">Elige…</option>
+                @for (g of grupos.value() ?? []; track g.id) {
+                  @if (g.activo) { <option [value]="g.id">{{ g.etiqueta }} ({{ g.inscritos }}{{ g.cupo ? '/' + g.cupo : '' }})</option> }
+                }
+              </select>
+            </label>
+            <div class="acciones"><button type="submit" class="btn primario" [disabled]="ocupado() || !grupoElegido()">{{ grupoActual() ? 'Cambiar de grupo' : 'Inscribir' }}</button></div>
+          </form>
+        }
+        @if (al.inscripciones.length) {
+          <ul class="lista">
+            @for (i of al.inscripciones; track i.id) {
+              <li [class.apagado]="i.estado === 'BAJA'"><span>{{ i.ciclo }} · {{ i.grupo }}@if (i.estado === 'BAJA') { · baja }</span></li>
+            }
+          </ul>
+        }
+        </details>
+        <details>
+          <summary>Editar datos o dar de baja</summary>
+        <form class="formulario" (submit)="$event.preventDefault(); guardarDatos(al)" novalidate>
+          <label>Nombre(s) <input #n maxlength="60" [value]="al.nombre" /></label>
+          <label>Apellido paterno <input #ap maxlength="40" [value]="al.apellidoPaterno" /></label>
+          <label>Apellido materno <input #am maxlength="40" [value]="al.apellidoMaterno ?? ''" /></label>
+          <label>CURP <input #cu maxlength="18" [value]="al.curp" (input)="cu.value = cu.value.toUpperCase()" /></label>
+          <div class="acciones">
+            @if (al.estado === 'ACTIVO') {
+              <button type="button" class="btn peligro" [disabled]="ocupado()" (click)="baja(al)">Dar de baja</button>
+            } @else {
+              <button type="button" class="btn" [disabled]="ocupado()" (click)="reactivar()">Reactivar</button>
+            }
+            <button type="submit" class="btn primario" [disabled]="ocupado()" (click)="datos = { nombre: n.value, apellidoPaterno: ap.value, apellidoMaterno: am.value, curp: cu.value }">Guardar datos</button>
+          </div>
+        </form>
+        </details>
+      </section>
+
+      <section class="ficha" aria-labelledby="t-tutores">
+        <h3 id="t-tutores">Tutores</h3>
+        <ul class="lista">
+          @for (t of al.tutores; track t.id) {
+            <li>
+              <div><strong>{{ t.nombre }}</strong> · {{ parentesco(t.parentesco) }} @if (t.paga) { <span class="chip-escolar bien">Paga</span> }
+                @if (portal(t.portal); as p) { <span class="chip-escolar" [class.bien]="t.portal === 'LIGADO'" [class.oro]="t.portal === 'INVITADO'">{{ p }}</span> } @else { <span class="chip-escolar">Sin invitar</span> }
+                <small>{{ telefono(t.telefono) }}@if (t.correo) { · {{ t.correo }} }</small></div>
+              <span class="botones-tutor">
+                <button type="button" class="btn" [class.primario]="!t.portal" [disabled]="ocupado()" (click)="invitar(t.id)">
+                  {{ t.portal === 'INVITADO' ? 'Nuevo código' : t.portal === 'LIGADO' ? 'Reenviar invitación' : 'Invitar al portal' }}</button>
+                @if (t.portal) {
+                  <button type="button" class="btn" [disabled]="ocupado()" (click)="quitarAcceso(t.id, t.nombre)">Quitar acceso</button>
+                }
+                <button type="button" class="btn" [disabled]="ocupado()" (click)="quitarTutor(t.id, t.nombre)">Quitar</button>
+              </span>
+              @if (invitacion(); as inv) {
+                @if (inv.tutorId === t.id) {
+                  <div class="invitacion" role="status">
+                    <p>Código para <strong>{{ inv.tutor }}</strong>: <strong class="codigo">{{ inv.codigo }}</strong>
+                      <small>Vence el {{ inv.vence | date: "d 'de' MMMM" }}. Solo se muestra ahora; si se pierde, genera otro.</small></p>
+                    <p class="ayuda">El tutor crea su cuenta en el sitio con el teléfono {{ telefono(inv.telefono) }} y escribe el código
+                      en «Mi cuenta → Mi escuela». Con eso ve calificaciones, asistencia, pagos y circulares de sus hijos en esta escuela.</p>
+                    @if (whatsapp(inv); as url) { <a class="btn wa" [href]="url" target="_blank" rel="noopener">Mandar por WhatsApp</a> }
+                  </div>
+                }
+              }
+            </li>
+          } @empty {
+            <li class="ayuda">Sin tutores. El primero que agregues será el que paga.</li>
+          }
+        </ul>
+        <details [open]="!al.tutores.length">
+          <summary>Agregar tutor</summary>
+        <form class="formulario" (submit)="$event.preventDefault(); agregarTutor()" novalidate>
+          <label>Nombre <input maxlength="80" [value]="tNombre()" (input)="tNombre.set($any($event.target).value)" /></label>
+          <label>Teléfono (WhatsApp) <input type="tel" inputmode="tel" maxlength="15" [value]="tTelefono()" (input)="tTelefono.set($any($event.target).value)" placeholder="951 123 4567" /></label>
+          <label>Correo <small>(opcional)</small> <input type="email" maxlength="120" [value]="tCorreo()" (input)="tCorreo.set($any($event.target).value)" /></label>
+          <label>Parentesco
+            <select [value]="tParentesco()" (change)="tParentesco.set($any($event.target).value)">
+              @for (p of parentescos; track p.clave) { <option [value]="p.clave">{{ p.nombre }}</option> }
+            </select>
+          </label>
+          <label class="en-linea ancho"><input type="checkbox" [checked]="tPaga()" (change)="tPaga.set($any($event.target).checked)" /> Es quien paga (recibe los cobros y, más adelante, las facturas)</label>
+          <div class="acciones"><button type="submit" class="btn" [disabled]="ocupado()">Agregar tutor</button></div>
+        </form>
+        </details>
+      </section>
+      </div>
+      }
+
       <section class="ficha" aria-labelledby="t-cuenta">
-        <h3 id="t-cuenta">Cuenta</h3>
+        <h3 id="t-cuenta">Estado de cuenta</h3>
         @if (cuenta.value(); as c) {
           <div class="cifras">
             <div><strong>{{ pesos(c.saldo) }}</strong><small>Debe en total</small></div>
@@ -48,25 +149,27 @@ import { Dialogo } from '../../compartido/dialogo';
             <div><strong>{{ c.beca ? c.beca.porcentaje + ' %' : 'Sin beca' }}</strong><small>Beca {{ c.beca?.ciclo ?? '' }}</small></div>
           </div>
           <div class="desplazable">
-            <table class="tabla-escolar">
-              <thead><tr><th></th><th>Concepto</th><th>Vence</th><th class="num">Importe</th><th class="num">Pagado</th><th class="num">Saldo</th><th></th></tr></thead>
+            <table class="tabla-escolar apila">
+              <thead><tr><th>Concepto</th><th>Vence</th><th>Estado</th><th class="num">Importe</th><th class="num">Pagado</th><th class="num">Saldo</th>@if (!personal()) { <th></th> }</tr></thead>
               <tbody>
                 @for (g of c.cargos; track g.id) {
-                  <tr [class.vencido]="g.vencido" [class.cerrado]="g.estado !== 'PENDIENTE'">
-                    <td>@if (g.estado === 'PENDIENTE') {
+                  <tr [class.cerrado]="g.estado !== 'PENDIENTE'">
+                    <td><label class="en-linea cargo">@if (g.estado === 'PENDIENTE') {
                       <input type="checkbox" [attr.aria-label]="'Pagar ' + g.descripcion" [checked]="elegidos().has(g.id)" (change)="elegir(g.id)" />
-                    }</td>
-                    <td>{{ g.descripcion }}
+                    }<span>{{ g.descripcion }}
                       @if (g.descuento > 0) { <small>Beca −{{ pesos(g.descuento) }}</small> }
-                      @if (g.recargo > 0) { <small>Recargo +{{ pesos(g.recargo) }}</small> }
-                      @if (g.estado === 'CANCELADO') { <small>Cancelado</small> }</td>
-                    <td class="fecha">{{ g.vence }}</td>
-                    <td class="num">{{ pesos(g.monto) }}</td>
-                    <td class="num">{{ pesos(g.pagado) }}</td>
-                    <td class="num"><strong>{{ pesos(g.saldo) }}</strong></td>
-                    <td class="num">@if (g.estado === 'PENDIENTE' && g.pagado === 0 && !personal()) {
-                      <button type="button" class="btn peligro" [disabled]="ocupado()" (click)="cancelarCargo(g)">Cancelar</button>
-                    }</td>
+                      @if (g.recargo > 0) { <small class="rojo">+ recargo {{ pesos(g.recargo) }}</small> }</span></label></td>
+                    <td class="fecha" data-l="Vence">{{ g.vence | date: 'd MMM y' }}</td>
+                    <td data-l="Estado"><span class="chip-escolar" [class.bien]="g.estado === 'PAGADO'" [class.alerta]="g.vencido">{{
+                      g.estado === 'PAGADO' ? 'Pagado' : g.estado === 'CANCELADO' ? 'Cancelado' : g.vencido ? 'Vencido' : 'Pendiente' }}</span></td>
+                    <td class="num sobra" data-l="Importe">{{ pesos(g.monto) }}</td>
+                    <td class="num" [class.sobra]="!g.pagado || g.estado !== 'PENDIENTE'" data-l="Pagado">{{ pesos(g.pagado) }}</td>
+                    <td class="num" data-l="Saldo"><strong>{{ pesos(g.saldo) }}</strong></td>
+                    @if (!personal()) {
+                      <td class="num">@if (g.estado === 'PENDIENTE' && g.pagado === 0) {
+                        <button type="button" class="btn peligro" [disabled]="ocupado()" (click)="cancelarCargo(g)">Cancelar</button>
+                      }</td>
+                    }
                   </tr>
                 } @empty {
                   <tr><td colspan="7" class="ayuda">Sin cargos todavía.</td></tr>
@@ -140,7 +243,7 @@ import { Dialogo } from '../../compartido/dialogo';
             <ul class="lista">
               @for (p of c.pagos; track p.id) {
                 <li [class.apagado]="p.estado === 'CANCELADO'">
-                  <div><strong>Folio {{ p.folio }}</strong> · {{ pesos(p.monto) }} · {{ forma_(p.forma) }} · {{ p.fecha }}
+                  <div><strong>Folio {{ p.folio }}</strong> · {{ pesos(p.monto) }} · {{ forma_(p.forma) }} · {{ p.fecha | date: 'd MMM y' }}
                     <small>{{ aplicadoA(p) }}@if (p.referencia) { · Ref. {{ p.referencia }} }@if (p.estado === 'CANCELADO') { · Cancelado: {{ p.motivoCancelacion }} }</small></div>
                   @if (p.estado === 'APLICADO' && p.forma !== 'EN_LINEA' && !personal()) {
                     <button type="button" class="btn peligro" [disabled]="ocupado()" (click)="cancelarPago(p)">Cancelar</button>
@@ -154,95 +257,6 @@ import { Dialogo } from '../../compartido/dialogo';
         }
       </section>
 
-      @if (!personal()) {
-      <section class="ficha" aria-labelledby="t-grupo">
-        <h3 id="t-grupo">Grupo</h3>
-        @if (al.estado === 'ACTIVO') {
-          <form class="formulario" (submit)="$event.preventDefault(); inscribir()">
-            <label>Grupo del ciclo actual
-              <select [value]="grupoElegido() ?? ''" (change)="grupoElegido.set(+$any($event.target).value || null)">
-                <option value="">Elige…</option>
-                @for (g of grupos.value() ?? []; track g.id) {
-                  @if (g.activo) { <option [value]="g.id">{{ g.etiqueta }} ({{ g.inscritos }}{{ g.cupo ? '/' + g.cupo : '' }})</option> }
-                }
-              </select>
-            </label>
-            <div class="acciones"><button type="submit" class="btn primario" [disabled]="ocupado() || !grupoElegido()">{{ grupoActual() ? 'Cambiar de grupo' : 'Inscribir' }}</button></div>
-          </form>
-        }
-        @if (al.inscripciones.length) {
-          <ul class="lista">
-            @for (i of al.inscripciones; track i.id) {
-              <li [class.apagado]="i.estado === 'BAJA'"><span>{{ i.ciclo }} · {{ i.grupo }}@if (i.estado === 'BAJA') { · baja }</span></li>
-            }
-          </ul>
-        }
-      </section>
-
-      <section class="ficha" aria-labelledby="t-tutores">
-        <h3 id="t-tutores">Tutores</h3>
-        <ul class="lista">
-          @for (t of al.tutores; track t.id) {
-            <li>
-              <div><strong>{{ t.nombre }}</strong> · {{ parentesco(t.parentesco) }} @if (t.paga) { <span class="chip-escolar bien">Paga</span> }
-                @if (portal(t.portal); as p) { <span class="chip-escolar" [class.bien]="t.portal === 'LIGADO'">{{ p }}</span> }
-                <small>{{ telefono(t.telefono) }}@if (t.correo) { · {{ t.correo }} }</small></div>
-              <span class="botones-tutor">
-                <button type="button" class="btn" [disabled]="ocupado()" (click)="invitar(t.id)">
-                  {{ t.portal === 'INVITADO' ? 'Nuevo código' : t.portal === 'LIGADO' ? 'Reenviar invitación' : 'Invitar al portal' }}</button>
-                @if (t.portal) {
-                  <button type="button" class="btn" [disabled]="ocupado()" (click)="quitarAcceso(t.id, t.nombre)">Quitar acceso</button>
-                }
-                <button type="button" class="btn" [disabled]="ocupado()" (click)="quitarTutor(t.id, t.nombre)">Quitar</button>
-              </span>
-              @if (invitacion(); as inv) {
-                @if (inv.tutorId === t.id) {
-                  <div class="invitacion" role="status">
-                    <p>Código para <strong>{{ inv.tutor }}</strong>: <strong class="codigo">{{ inv.codigo }}</strong>
-                      <small>Vence el {{ inv.vence | date: "d 'de' MMMM" }}. Solo se muestra ahora; si se pierde, genera otro.</small></p>
-                    <p class="ayuda">El tutor crea su cuenta en el sitio con el teléfono {{ telefono(inv.telefono) }} y escribe el código
-                      en «Mi cuenta → Mi escuela». Con eso ve calificaciones, asistencia, pagos y circulares de sus hijos en esta escuela.</p>
-                    @if (whatsapp(inv); as url) { <a class="btn primario" [href]="url" target="_blank" rel="noopener">Mandar por WhatsApp</a> }
-                  </div>
-                }
-              }
-            </li>
-          } @empty {
-            <li class="ayuda">Sin tutores. El primero que agregues será el que paga.</li>
-          }
-        </ul>
-        <form class="formulario" (submit)="$event.preventDefault(); agregarTutor()" novalidate>
-          <label>Nombre <input maxlength="80" [value]="tNombre()" (input)="tNombre.set($any($event.target).value)" /></label>
-          <label>Teléfono (WhatsApp) <input type="tel" inputmode="tel" maxlength="15" [value]="tTelefono()" (input)="tTelefono.set($any($event.target).value)" placeholder="951 123 4567" /></label>
-          <label>Correo <small>(opcional)</small> <input type="email" maxlength="120" [value]="tCorreo()" (input)="tCorreo.set($any($event.target).value)" /></label>
-          <label>Parentesco
-            <select [value]="tParentesco()" (change)="tParentesco.set($any($event.target).value)">
-              @for (p of parentescos; track p.clave) { <option [value]="p.clave">{{ p.nombre }}</option> }
-            </select>
-          </label>
-          <label class="en-linea ancho"><input type="checkbox" [checked]="tPaga()" (change)="tPaga.set($any($event.target).checked)" /> Es quien paga (recibe los cobros y, más adelante, las facturas)</label>
-          <div class="acciones"><button type="submit" class="btn" [disabled]="ocupado()">Agregar tutor</button></div>
-        </form>
-      </section>
-
-      <section class="ficha" aria-labelledby="t-datos">
-        <h3 id="t-datos">Datos del alumno</h3>
-        <form class="formulario" (submit)="$event.preventDefault(); guardarDatos(al)" novalidate>
-          <label>Nombre(s) <input #n maxlength="60" [value]="al.nombre" /></label>
-          <label>Apellido paterno <input #ap maxlength="40" [value]="al.apellidoPaterno" /></label>
-          <label>Apellido materno <input #am maxlength="40" [value]="al.apellidoMaterno ?? ''" /></label>
-          <label>CURP <input #cu maxlength="18" [value]="al.curp" (input)="cu.value = cu.value.toUpperCase()" /></label>
-          <div class="acciones">
-            @if (al.estado === 'ACTIVO') {
-              <button type="button" class="btn peligro" [disabled]="ocupado()" (click)="baja(al)">Dar de baja</button>
-            } @else {
-              <button type="button" class="btn" [disabled]="ocupado()" (click)="reactivar()">Reactivar</button>
-            }
-            <button type="submit" class="btn primario" [disabled]="ocupado()" (click)="datos = { nombre: n.value, apellidoPaterno: ap.value, apellidoMaterno: am.value, curp: cu.value }">Guardar datos</button>
-          </div>
-        </form>
-      </section>
-      }
     } @else {
       <p class="ayuda" role="status">Cargando…</p>
     }
@@ -255,15 +269,11 @@ import { Dialogo } from '../../compartido/dialogo';
     .invitacion a.btn.primario { color: #fff; }
     .invitacion .codigo { font-size: 1.3rem; letter-spacing: .12em; font-family: ui-monospace, monospace; }
     .migas { margin: 0 0 .5rem; }
-    .rojo { color: #b02a37; }
+    .datos { line-height: 1.75; }
+    .cargo { font-weight: 400; font-size: inherit; }
     .pago { margin-top: .9rem; padding-top: .8rem; border-top: 1px dashed var(--linea); }
     .pago p { margin: 0; }
-    details { margin-top: .8rem; }
-    details summary { cursor: pointer; font-weight: 600; }
-    details .formulario { margin-top: .6rem; }
-    h4 { margin: 1rem 0 .5rem; font-size: .95rem; }
-    .tabla-escolar small { display: block; color: var(--tinta-suave); }
-    code { font-size: .85rem; }
+    details .lista { margin-top: .8rem; }
   `],
 })
 export class AlumnoPage {
@@ -309,6 +319,7 @@ export class AlumnoPage {
     const ids = new Set((this.grupos.value() ?? []).map((g) => g.id));
     return inscrito.find((i) => ids.has(i.grupoId))?.grupo ?? null;
   });
+  protected readonly beca = computed(() => (this.cuenta.hasValue() ? this.cuenta.value().beca : null));
   protected readonly tutorQuePaga = computed(() => this.a()?.tutores.find((t) => t.paga) ?? null);
   protected readonly conceptosActivos = computed(() => (this.conceptos.value() ?? []).filter((k) => k.activo));
 

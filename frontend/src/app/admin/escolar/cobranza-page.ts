@@ -10,7 +10,7 @@ import { EscolarApi } from './escolar.api';
 import { ESTILOS_ESCOLAR } from './escolar.estilos';
 import {
   Adeudo, ClaveNivel, Concepto, EdicionConcepto, NIVELES, ReglasCobranza, TIPOS_CONCEPTO, TipoConcepto, hoyEnMexico,
-  nombreNivel, periodoDe, pesos, telefonoLegible,
+  nombreNivel, periodoDe, pesos, telefonoLegible, valorSiHay,
 } from './escolar.model';
 import { Dialogo } from '../../compartido/dialogo';
 
@@ -42,39 +42,43 @@ export function enlaceWhatsApp(telefono: string | null, texto: string): string |
     @if (!personal()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-cobranza" /> }
 
     <header class="escolar-cabeza">
-      <h2 class="subtitulo">{{ personal() ? 'Adeudos' : 'Cobranza' }}</h2>
-      <p class="ayuda">{{ personal() ? 'Toca un alumno para ver su cuenta y cobrar.' : 'Los pagos en caja se registran en el expediente de cada alumno.' }}</p>
+      <h2 class="subtitulo">{{ personal() ? 'Adeudos' : 'Cobranza y caja' }}</h2>
+      <p class="guia">{{ personal() ? 'Recuerda el pago por WhatsApp o toca «Cobrar» para registrar el pago en caja.'
+        : 'Recuerda el pago por WhatsApp o cobra en caja. El recargo se suma solo después de la fecha límite.' }}</p>
     </header>
     @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
     @if (aviso(); as a) { <p class="exito" role="status">{{ a }}</p> }
 
+    @if (lista(); as lista) {
+      <dl class="kpis">
+        <div [class.mal]="lista.length > 0"><dt>vencido en total</dt><dd>{{ pesos(totalVencido()) }}</dd></div>
+        <div><dt>{{ lista.length === 1 ? 'alumno con adeudo vencido' : 'alumnos con adeudo vencido' }}</dt><dd>{{ lista.length }}</dd></div>
+      </dl>
+    }
     <section class="ficha" aria-labelledby="t-adeudos">
-      <h3 id="t-adeudos">Adeudos vencidos @if (adeudos.value()?.length) { <span class="chip-escolar alerta">{{ adeudos.value()!.length }}</span> }</h3>
-      @if (adeudos.value(); as lista) {
+      <h3 id="t-adeudos">Adeudos vencidos</h3>
+      @if (lista(); as lista) {
         @if (lista.length) {
-          <div class="cifras">
-            <div><strong>{{ pesos(totalVencido()) }}</strong><small>Vencido en total</small></div>
-          </div>
-          <div class="desplazable">
-            <table class="tabla-escolar">
-              <thead><tr><th>Alumno</th><th>Grupo</th><th class="num">Vencido</th><th class="num">Debe en total</th><th>Tutor que paga</th></tr></thead>
-              <tbody>
-                @for (a of lista; track a.alumnoId) {
-                  <tr>
-                    <td><a [routerLink]="personal() ? ['/admin/escuela', slug(), 'caja', a.alumnoId] : ['/admin/negocios', slug(), 'escolar', 'alumnos', a.alumnoId]">{{ a.alumno }}</a>
-                      <small>{{ a.cargosVencidos }} {{ a.cargosVencidos === 1 ? 'cargo' : 'cargos' }}</small></td>
-                    <td>{{ a.grupo ?? '—' }}</td>
-                    <td class="num"><strong>{{ pesos(a.saldoVencido) }}</strong></td>
-                    <td class="num">{{ pesos(a.saldo) }}</td>
-                    <td>{{ a.tutor ?? 'Sin tutor' }}@if (a.telefono) { <small>{{ telefono(a.telefono) }}</small> }
-                      @if (whatsapp(a); as url) { <small><a [href]="url" target="_blank" rel="noopener">Recordar por WhatsApp</a></small> }</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+          <table class="tabla-escolar apila">
+            <thead><tr><th>Alumno</th><th>Tutor que paga</th><th class="num">Vencido</th><th class="num">Saldo</th><th></th></tr></thead>
+            <tbody>
+              @for (a of lista; track a.alumnoId) {
+                <tr>
+                  <td><a [routerLink]="cuentaDe(a)">{{ a.alumno }}</a>
+                    <small>{{ a.grupo ?? 'Sin grupo' }} · {{ a.cargosVencidos }} {{ a.cargosVencidos === 1 ? 'cargo vencido' : 'cargos vencidos' }}</small></td>
+                  <td data-l="Tutor">{{ a.tutor ?? 'Sin tutor' }}@if (a.telefono) { <small>{{ telefono(a.telefono) }}</small> }</td>
+                  <td class="num" data-l="Vencido"><strong class="rojo">{{ pesos(a.saldoVencido) }}</strong></td>
+                  <td class="num" data-l="Saldo">{{ pesos(a.saldo) }}</td>
+                  <td class="num"><span class="botones">
+                    @if (whatsapp(a); as url) { <a class="btn wa" [href]="url" target="_blank" rel="noopener" [attr.aria-label]="'Recordar por WhatsApp a ' + a.tutor">Recordar</a> }
+                    <a class="btn primario" [routerLink]="cuentaDe(a)" fragment="t-cuenta" [attr.aria-label]="'Cobrar a ' + a.alumno">Cobrar</a>
+                  </span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
         } @else {
-          <p class="ayuda">Nadie debe nada vencido.</p>
+          <p class="ayuda">Nadie debe nada vencido. ¡Todo al corriente!</p>
         }
       } @else if (adeudos.error(); as e) {
         <p class="error" role="alert">{{ mensaje(e) }}</p>
@@ -84,6 +88,7 @@ export function enlaceWhatsApp(telefono: string | null, texto: string): string |
     </section>
 
     @if (!personal()) {
+    <div class="dos">
     <section class="ficha" aria-labelledby="t-generar">
       <h3 id="t-generar">Generar cargos del mes</h3>
       <p class="ayuda">Crea el cargo a todos los alumnos inscritos en el ciclo actual (del nivel del concepto). Si ya lo tienen, no se repite.
@@ -99,6 +104,23 @@ export function enlaceWhatsApp(telefono: string | null, texto: string): string |
         <div class="acciones"><button type="submit" class="btn primario" [disabled]="ocupado() || !conceptoGenerar()">Generar cargos</button></div>
       </form>
     </section>
+    <section class="ficha" aria-labelledby="t-reglas">
+      <h3 id="t-reglas">Reglas de pago</h3>
+      <form class="formulario" (submit)="$event.preventDefault(); guardarReglas()" novalidate>
+        <label>Día límite de pago
+          <input type="number" min="1" max="28" step="1" [value]="dia()" (input)="dia.set(+$any($event.target).value)" />
+        </label>
+        <label>Recargo fijo (pesos)
+          <input type="number" min="0" step="1" [value]="recargoMonto()" (input)="recargoMonto.set(+$any($event.target).value)" />
+        </label>
+        <label>Recargo (% de lo que se debe)
+          <input type="number" min="0" max="100" step="0.5" [value]="recargoPorcentaje()" (input)="recargoPorcentaje.set(+$any($event.target).value)" />
+        </label>
+        <p class="ayuda ancho">{{ ejemplo() }}</p>
+        <div class="acciones"><button type="submit" class="btn primario" [disabled]="ocupado()">Guardar reglas</button></div>
+      </form>
+    </section>
+    </div>
 
     <section class="ficha" aria-labelledby="t-conceptos">
       <h3 id="t-conceptos">Conceptos de cobro</h3>
@@ -137,25 +159,9 @@ export function enlaceWhatsApp(telefono: string | null, texto: string): string |
       </form>
     </section>
 
-    <section class="ficha" aria-labelledby="t-reglas">
-      <h3 id="t-reglas">Reglas de pago</h3>
-      <form class="formulario" (submit)="$event.preventDefault(); guardarReglas()" novalidate>
-        <label>Día límite de pago
-          <input type="number" min="1" max="28" step="1" [value]="dia()" (input)="dia.set(+$any($event.target).value)" />
-        </label>
-        <label>Recargo fijo (pesos)
-          <input type="number" min="0" step="1" [value]="recargoMonto()" (input)="recargoMonto.set(+$any($event.target).value)" />
-        </label>
-        <label>Recargo (% de lo que se debe)
-          <input type="number" min="0" max="100" step="0.5" [value]="recargoPorcentaje()" (input)="recargoPorcentaje.set(+$any($event.target).value)" />
-        </label>
-        <p class="ayuda ancho">{{ ejemplo() }}</p>
-        <div class="acciones"><button type="submit" class="btn primario" [disabled]="ocupado()">Guardar reglas</button></div>
-      </form>
-    </section>
     }
   `,
-  styles: [ESTILOS_ESCOLAR, `.tabla-escolar small { display: block; color: var(--tinta-suave); }`],
+  styles: [ESTILOS_ESCOLAR],
 })
 export class CobranzaPage {
   readonly slug = input.required<string>();
@@ -198,7 +204,12 @@ export class CobranzaPage {
   });
 
   protected readonly activos = computed(() => (this.conceptos.value() ?? []).filter((k) => k.activo));
-  protected readonly totalVencido = computed(() => (this.adeudos.value() ?? []).reduce((s, a) => s + a.saldoVencido, 0));
+  protected readonly lista = computed(() => valorSiHay(this.adeudos));
+  protected cuentaDe(a: Adeudo): (string | number)[] {
+    return this.personal() ? ['/admin/escuela', this.slug(), 'caja', a.alumnoId]
+      : ['/admin/negocios', this.slug(), 'escolar', 'alumnos', a.alumnoId];
+  }
+  protected readonly totalVencido = computed(() => (this.lista() ?? []).reduce((s, a) => s + a.saldoVencido, 0));
 
   protected readonly conceptoGenerar = signal<number | null>(null);
   protected readonly periodo = signal(periodoDe(hoyEnMexico()));

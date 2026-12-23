@@ -1,4 +1,4 @@
-import { codigoLegible, porcentajeAsistencia, sinLeer, totalElegido } from './escuela.model';
+import { codigoLegible, periodosCortos, porcentajeAsistencia, sinLeer, totalElegido } from './escuela.model';
 
 describe('portal de padres', () => {
   it('acomoda el código como lo da la escuela', () => {
@@ -17,6 +17,11 @@ describe('portal de padres', () => {
     expect(porcentajeAsistencia({ asistencias: 0, faltas: 0, retardos: 0, justificadas: 0 })).toBeNull();
     expect(porcentajeAsistencia({ asistencias: 17, faltas: 2, retardos: 1, justificadas: 0 })).toBe(90);
     expect(porcentajeAsistencia({ asistencias: 18, faltas: 0, retardos: 0, justificadas: 2 })).toBe(100);
+  });
+
+  it('acorta los periodos solo si no se confunden', () => {
+    expect(periodosCortos(['1er trimestre', '2.º trimestre'])).toEqual(['1er', '2.º']);
+    expect(periodosCortos(['Parcial 1', 'Parcial 2'])).toEqual(['Parcial 1', 'Parcial 2']);
   });
 
   it('suma solo los cargos elegidos', () => {

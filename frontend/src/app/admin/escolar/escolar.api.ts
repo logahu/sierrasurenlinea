@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import {
   Adeudo, AlumnoDetalle, AlumnoResumen, Beca, Ciclo, Concepto, EdicionAlumno, EdicionCiclo, EdicionConcepto,
   EdicionTutor, EstadoDeCuenta, Grupo, NivelEscolar, NuevoGrupo, NuevoPago, PagoEscolar, ReglasCobranza,
-  ResultadoImportacion,
+  ResultadoImportacion, ResumenDeEscuela,
 } from './escolar.model';
 import {
   Boleta, CapturaCalificaciones, EdicionMateria, EdicionPeriodo, EstadoAsistencia, Falta, Materia, PaseDeLista, Periodo,
@@ -23,6 +23,11 @@ export class EscolarApi {
   }
 
   // ---------------------------------------------------------------- Escuela
+
+  /** Los números para el resumen de la dirección. */
+  resumen(slug: string): Observable<ResumenDeEscuela> {
+    return this.http.get<ResumenDeEscuela>(this.url(slug, '/resumen'));
+  }
 
   niveles(slug: string): Observable<NivelEscolar[]> {
     return this.http.get<NivelEscolar[]>(this.url(slug, '/niveles'));

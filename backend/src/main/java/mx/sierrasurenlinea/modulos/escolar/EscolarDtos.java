@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -67,8 +68,14 @@ public final class EscolarDtos {
 
     // ---------------------------------------------------------------- Alumnos y tutores
 
+    /** tutor: el que paga (o el primero); portal: LIGADO si algún tutor ya entra, INVITADO si hay un código vigente, o null. */
     public record AlumnoResumen(Long id, String nombreCompleto, String curp, String estado, Long grupoId,
-                                String grupo) {
+                                String grupo, String tutor, String portal, BigDecimal saldo, BigDecimal saldoVencido) {
+    }
+
+    /** Los números de la escuela para el resumen del panel. cobradoMes: recibos aplicados del mes en curso. */
+    public record ResumenEscolarDto(long alumnos, long grupos, long alumnosConAdeudo, BigDecimal vencido,
+                                    BigDecimal cobradoMes, long familias, long familiasConPortal) {
     }
 
     /** portal: LIGADO (ya entra al portal de padres), INVITADO (tiene un código vigente) o null. */

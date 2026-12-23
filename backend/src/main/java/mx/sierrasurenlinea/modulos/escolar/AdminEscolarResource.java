@@ -29,6 +29,7 @@ import mx.sierrasurenlinea.modulos.escolar.EscolarDtos.GrupoDto;
 import mx.sierrasurenlinea.modulos.escolar.EscolarDtos.NivelDto;
 import mx.sierrasurenlinea.modulos.escolar.EscolarDtos.NuevaInscripcion;
 import mx.sierrasurenlinea.modulos.escolar.EscolarDtos.NuevoGrupo;
+import mx.sierrasurenlinea.modulos.escolar.EscolarDtos.ResumenEscolarDto;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.seguridad.Rol;
 import mx.sierrasurenlinea.plataforma.seguridad.SesionActual;
@@ -64,6 +65,15 @@ public class AdminEscolarResource {
 
     private Negocio escuela(String slug) {
         return ConfiguracionEscolar.exigirModulo(sesion.negocioEditable(slug));
+    }
+
+    // ---------------------------------------------------------------- Resumen
+
+    @GET
+    @Path("/resumen")
+    @Transactional
+    public ResumenEscolarDto resumen(@PathParam("slug") String slug) {
+        return alumnos.resumen(escuela(slug));
     }
 
     // ---------------------------------------------------------------- Niveles

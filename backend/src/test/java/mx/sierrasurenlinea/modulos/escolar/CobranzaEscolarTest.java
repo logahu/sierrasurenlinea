@@ -153,12 +153,26 @@ class CobranzaEscolarTest {
                 .body("[0].alumno", equalTo("Juan Pérez")).body("[0].saldoVencido", pesos("1100"))
                 .body("[0].tutor", equalTo("Rosa Pérez")).body("[0].grupo", equalTo("Primaria 3.º A"));
 
+        // La lista de alumnos y el resumen del panel dicen lo mismo que la cobranza.
+        como(dueno).when().get(base + "/alumnos").then().statusCode(200)
+                .body("find { it.id == " + ana + " }.saldo", pesos("1950"))
+                .body("find { it.id == " + ana + " }.saldoVencido", pesos("0"))
+                .body("find { it.id == " + ana + " }.tutor", org.hamcrest.Matchers.nullValue())
+                .body("find { it.id == " + juan + " }.saldoVencido", pesos("1100"))
+                .body("find { it.id == " + juan + " }.tutor", equalTo("Rosa Pérez"))
+                .body("find { it.id == " + juan + " }.portal", org.hamcrest.Matchers.nullValue());
+        como(dueno).when().get(base + "/resumen").then().statusCode(200)
+                .body("alumnos", equalTo(2)).body("grupos", equalTo(1))
+                .body("alumnosConAdeudo", equalTo(1)).body("vencido", pesos("1100")).body("cobradoMes", pesos("2500"))
+                .body("familias", equalTo(1)).body("familiasConPortal", equalTo(0));
+
         // Un cargo con pagos no se cancela; se cancela el pago, todo vuelve a deberse y el folio no se reusa.
         int uniformeAna = como(dueno).when().get(cob + "/alumnos/" + ana).then()
                 .extract().path("cargos.find { it.concepto == 'Uniforme' }.id");
         como(dueno).when().post(cob + "/alumnos/" + ana + "/cargos/" + uniformeAna + "/cancelar").then().statusCode(409);
         como(dueno).body(Map.of("motivo", "Transferencia rebotada")).when().post(cob + "/pagos/" + folio1 + "/cancelar")
                 .then().statusCode(200).body("estado", equalTo("CANCELADO"));
+        como(dueno).when().get(base + "/resumen").then().statusCode(200).body("cobradoMes", pesos("0"));
         como(dueno).body(Map.of("motivo", "otra vez")).when().post(cob + "/pagos/" + folio1 + "/cancelar").then().statusCode(409);
         como(dueno).when().post(cob + "/alumnos/" + ana + "/cargos/" + uniformeAna + "/cancelar").then().statusCode(200)
                 .body("saldo", pesos("4100"));

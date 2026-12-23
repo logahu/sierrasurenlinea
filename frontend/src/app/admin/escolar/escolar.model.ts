@@ -24,6 +24,13 @@ export interface NuevoGrupo { cicloId: number; nivel: ClaveNivel; grado: number;
 export interface AlumnoResumen {
   id: number; nombreCompleto: string; curp: string; estado: 'ACTIVO' | 'BAJA' | 'EGRESADO';
   grupoId: number | null; grupo: string | null;
+  /** El tutor que paga (o el primero) y el acceso de la familia al portal. */
+  tutor: string | null; portal: 'LIGADO' | 'INVITADO' | null; saldo: number; saldoVencido: number;
+}
+/** Los números de la escuela en el resumen del panel. */
+export interface ResumenDeEscuela {
+  alumnos: number; grupos: number; alumnosConAdeudo: number; vencido: number; cobradoMes: number;
+  familias: number; familiasConPortal: number;
 }
 export interface TutorAlumno {
   id: number; nombre: string; telefono: string; correo: string | null; parentesco: Parentesco; paga: boolean;
@@ -108,6 +115,11 @@ export const TIPOS_CONCEPTO: { clave: TipoConcepto; nombre: string }[] = [
 export const PLANTILLA_CSV =
   'nombre,apellido_paterno,apellido_materno,curp,nivel,grado,grupo,tutor_nombre,tutor_telefono,tutor_correo,parentesco\n'
   + 'Ana,Pérez,López,LOSE150612MOCPNSA8,PRIMARIA,3,A,María López,9511234567,,MADRE\n';
+
+/** El valor de un recurso, o undefined mientras carga o si falló (leer value() tras un error lanza otro). */
+export function valorSiHay<T>(r: { hasValue(): boolean; value(): T }): T | undefined {
+  return r.hasValue() ? r.value() : undefined;
+}
 
 const PESOS = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 
