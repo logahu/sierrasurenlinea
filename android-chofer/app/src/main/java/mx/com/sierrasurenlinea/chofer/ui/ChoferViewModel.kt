@@ -65,7 +65,12 @@ class ChoferViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Vuelve a leer el turno (al abrir la app y al tocar "Actualizar"). */
     fun refrescar() = trabajo {
-        val s = store.actual() ?: return@trabajo
+        val s = store.actual()
+        if (s == null) {
+            // El servicio cerró la sesión (venció o el chofer entró en otro celular): a la entrada.
+            _ui.value = UiEstado(iniciando = false, error = ServicioUbicacion.estado.value.error)
+            return@trabajo
+        }
         cargarTurno(s.token)
     }
 

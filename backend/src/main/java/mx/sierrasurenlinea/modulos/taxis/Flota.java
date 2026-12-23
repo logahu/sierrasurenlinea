@@ -169,6 +169,7 @@ public class Flota {
         u.contrasenaHash = Contrasenas.cifrar(contrasena);
         u.intentosFallidos = 0;
         u.bloqueadoHasta = null;
+        u.nuevaSesion(); // cierra la sesión del celular donde estaba (pudo ser un celular perdido)
         Bitacora.anotar(quien, n, CHOFER, u.id, "Le dio contraseña nueva al chofer " + u.nombre, null);
         return new ChoferNuevo(choferDto(n, u), contrasena);
     }
