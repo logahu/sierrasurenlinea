@@ -8,17 +8,17 @@
   border-radius: var(--panel-radio);
   overflow: hidden;
   background: var(--superficie);
+  box-shadow: var(--panel-sombra);
   th {
     text-align: left;
-    font-size: .72rem;
-    text-transform: uppercase;
-    letter-spacing: .04em;
+    font-size: .85rem;
     color: var(--tinta-suave);
-    padding: .55rem .7rem;
+    padding: .75rem .9rem;
     border-bottom: 1px solid var(--linea);
-    background: var(--fondo-alt);
+    background: var(--fondo);
   }
-  td { padding: .5rem .7rem; border-bottom: 1px solid var(--linea); vertical-align: middle; }
+  th.con-mayuscula::first-letter { text-transform: uppercase; }
+  td { padding: .7rem .9rem; border-bottom: 1px solid var(--linea); vertical-align: middle; }
   tbody tr:last-child td { border-bottom: 0; }
   tr.abierta td { background: color-mix(in srgb, var(--follaje) 6%, var(--superficie)); }
   tr.detalle td { padding: .75rem .9rem 1rem; }

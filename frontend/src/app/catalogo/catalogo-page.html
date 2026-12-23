@@ -18,6 +18,9 @@
   @let n = negocio.value();
 
   @if (n?.estado === 'PRUEBAS') { <p class="franja-prueba" role="note">🧪 <strong>Vista de prueba:</strong> este negocio aún no es visible para el público. Tus pedidos se marcan como prueba.</p> }
+  @if (n && aparta()) {
+    <app-portada-negocio [negocio]="n" />
+  } @else {
   <section class="encabezado">
     <!-- Decoración propia de cada negocio (banderines, papel kraft...), dibujada en CSS. -->
     <div class="adorno" aria-hidden="true"></div>
@@ -45,6 +48,7 @@
       <h1 class="placeholder">Cargando…</h1>
     }
   </section>
+  }
 
   @if (n) { <app-aviso-lealtad [slug]="n.slug" /> }
 
@@ -73,6 +77,7 @@
   @if (n?.videosInstagram?.length && !categoria()) {
     <app-videos-instagram [codigos]="n!.videosInstagram" [usuario]="n!.instagram" [nombre]="n!.nombre" [portada]="n!.portadaUrl" />
   }
+  <ng-template #filtros>
   @if (n && n.categorias.length > 1) {
     <nav class="chips" aria-label="Categorías">
       <a class="chip" [routerLink]="['/', n.slug]" [class.active]="!categoria()">Todo</a>
@@ -82,7 +87,13 @@
       }
     </nav>
   }
+  </ng-template>
 
+  @if (n && aparta() && servicios(); as lista) {
+    <!-- Citas con el diseño nuevo: servicio y horario en la misma pantalla. -->
+    <app-apartar-cita [negocio]="n" [productos]="lista"><ng-container [ngTemplateOutlet]="filtros" /></app-apartar-cita>
+  } @else {
+  <ng-container [ngTemplateOutlet]="filtros" />
   <h2 class="section-title">{{ titulo() }}</h2>
 
   @if (productos.isLoading() && !productos.hasValue()) {
@@ -125,9 +136,10 @@
       </ul>
     }
   }
+  }
 
   }
 
   @if (n) { <app-contacto-negocio [negocio]="n" /> }
-  @if (n && modo(); as m) { <app-barra-carrito [slug]="n.slug" [modo]="m" [agenda]="!!n.agendaActiva" /> }
+  @if (n && !aparta() && modo(); as m) { <app-barra-carrito [slug]="n.slug" [modo]="m" [agenda]="!!n.agendaActiva" /> }
 }

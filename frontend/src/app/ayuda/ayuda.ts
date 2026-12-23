@@ -1,3 +1,4 @@
+import { apartaEnPagina } from '../catalogo/apartado-en-pagina';
 import { Negocio } from '../catalogo/catalogo.model';
 import { esTaxi } from '../catalogo/taxi';
 import { modoDe } from '../catalogo/carrito';
@@ -259,7 +260,9 @@ export function guiaDe(
       ...base,
       resumen: 'Servicios por paquete con agenda en línea: eliges con quién, el día y la hora, y tu lugar queda apartado.',
       pasos: [
-        { titulo: 'Elige tus paquetes', detalle: 'Abre cada paquete para ver qué incluye y su precio. Toca "Agregar a mi cita"; puedes juntar varios.' },
+        { titulo: 'Elige tus paquetes', detalle: apartaEnPagina(n)
+          ? 'Tócalos en la página del negocio; puedes juntar varios. En "Ver detalles" está qué incluye cada uno.'
+          : 'Abre cada paquete para ver qué incluye y su precio. Toca "Agregar a mi cita"; puedes juntar varios.' },
         { titulo: 'Elige con quién', detalle: 'Toca "Quien esté disponible" o la persona que prefieras.' },
         { titulo: 'Elige día y hora', detalle: 'Solo aparecen los horarios libres, hasta 30 días adelante. Si elegiste varios paquetes, se atienden seguidos con la misma persona.' },
         { titulo: 'Inicia sesión y aparta', detalle: 'Toca "Apartar mi cita". Tu horario queda apartado al momento, recibes un folio y se abre WhatsApp con tu cita ya escrita: solo envía el mensaje.' },

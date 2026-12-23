@@ -1,4 +1,3 @@
-import { esTaxi } from '../../catalogo/taxi';
 import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -9,7 +8,7 @@ import { FormaNegocio } from './forma-negocio';
 import { ModulosNegocio } from './modulos-negocio';
 import { NegocioTabs } from './negocio-tabs';
 import { SesionService } from '../sesion';
-import { textosCatalogo } from '../catalogo/textos';
+import { textosDeNegocio } from '../catalogo/textos';
 
 /** Resumen de un negocio: qué le falta para quedar completo (cada paso lleva a donde se resuelve) y atajos. */
 @Component({
@@ -77,7 +76,7 @@ import { textosCatalogo } from '../catalogo/textos';
       flex: none; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%;
       border: 2px solid #c27a00; box-sizing: border-box; font-size: .75rem; font-weight: 800;
     }
-    .listo .paso-marca { background: var(--follaje); border-color: var(--follaje); color: #fff; }
+    .listo .paso-marca { background: var(--panel-acento); border-color: var(--panel-acento); color: #fff; }
     .paso-texto { flex: 1; min-width: 0; }
     .pasos a { color: var(--acento-texto); font-size: .92rem; white-space: nowrap; }
     .pasos a.fuerte { font-weight: 700; }
@@ -96,7 +95,7 @@ export class ResumenNegocio {
     return n ? pasosDe(n) : [];
   });
   protected readonly listos = computed(() => this.pasos().filter((p) => p.listo).length);
-  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value()), this.negocio.value()?.modoPedido === 'COTIZA', this.negocio.value()?.modoPedido === 'INFORMES'));
+  protected readonly textos = computed(() => textosDeNegocio(this.negocio.value()));
 
   protected puede(p: PasoConfiguracion): boolean {
     return !p.soloDueno || this.sesion.esDueno();

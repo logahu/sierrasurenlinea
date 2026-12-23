@@ -1,4 +1,5 @@
 import { TipoNegocio } from '../../catalogo/catalogo.model';
+import { esTaxi } from '../../catalogo/taxi';
 
 /** Cómo se llama el catálogo según el tipo de negocio (en Encarguitos son tarifas por zona). */
 export interface TextosCatalogo {
@@ -59,6 +60,14 @@ export function textosCatalogo(tipo: TipoNegocio | undefined, taxi = false, coti
         ayudaUnidad: 'Déjalo vacío si es un precio de venta normal.',
       };
   }
+}
+
+/** Los textos de un negocio. Si aparta citas en línea (salón, consultorio…), lo que ofrece son servicios. */
+export function textosDeNegocio(
+  n: { tipo: TipoNegocio; modoPedido?: string | null; agendaActiva?: boolean; modulos?: string[] } | null | undefined,
+): TextosCatalogo {
+  const t = textosCatalogo(n?.tipo, esTaxi(n ?? undefined), n?.modoPedido === 'COTIZA', n?.modoPedido === 'INFORMES');
+  return n?.modoPedido === 'CITA' && n.agendaActiva ? { ...t, plural: 'Servicios', singular: 'servicio' } : t;
 }
 
 /** Características: una por renglón en pantalla, lista en la API. */

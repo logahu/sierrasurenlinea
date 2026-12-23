@@ -1,15 +1,18 @@
 // Estilos del panel (sin encapsulación, todo dentro de .panel). Sobrio y para el celular:
 // campos grandes, una columna, el color de cada negocio solo como acento.
 .panel {
-  --panel-radio: .75rem;
-  max-width: 44rem;
-  margin: 0 auto;
+  --panel-radio: .9rem;
+  --panel-sombra: 0 1px 2px rgb(42 31 26 / .06), 0 6px 20px rgb(42 31 26 / .07);
+  max-width: 46rem;
+  margin: 0;
   padding: 1rem 0 2rem;
 
   h1 {
     font-family: var(--font-display);
-    font-weight: 600;
-    font-size: clamp(1.5rem, 4vw, 2rem);
+    font-weight: 700;
+    font-size: clamp(1.6rem, 4vw, 2rem);
+    line-height: 1.12;
+    letter-spacing: -.01em;
     margin: 0 0 .25rem;
   }
 
@@ -28,15 +31,20 @@
   .exito { background: color-mix(in srgb, var(--follaje) 14%, var(--superficie)); border-left: 4px solid var(--follaje); }
   .aviso { background: color-mix(in srgb, var(--cempasuchil) 18%, var(--superficie)); border-left: 4px solid var(--cempasuchil); display: block; }
 
-  .btn.primario { background: var(--follaje); color: #fff; }
+  .btn { min-height: 2.6rem; box-sizing: border-box; }
+  .btn.primario { background: var(--panel-acento); color: #fff; }
+  .btn.secundario { background: var(--superficie); &:hover { background: var(--fondo-alt); filter: none; } }
   .btn:disabled { opacity: .55; cursor: default; filter: none; }
 }
 
 // ---- Marco: menú lateral agrupado (escritorio) o barra de abajo + «Más» (celular)
 .panel-marco {
   --barra-alto: 4.25rem;
-  // Los enlaces del panel van en el verde de la plaza; cada negocio usa su color en su encabezado.
+  // El acento es el verde de la plaza; dentro de un negocio, el color de ese negocio (PanelLayout).
+  // --panel-acento es para fondos con texto blanco; --follaje, para textos y bordes.
+  --panel-acento: #2f6b4f;
   --acento: var(--follaje);
+  &.con-negocio { --acento: var(--panel-acento); --follaje: var(--acento-texto); }
   display: flex;
   align-items: flex-start;
   gap: 2rem;
@@ -52,40 +60,62 @@
   overflow-y: auto;
   box-sizing: border-box;
   margin-top: 1rem;
-  padding: .9rem .6rem;
+  padding: .8rem .6rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: .7rem;
+  scrollbar-width: thin;
   background: var(--superficie);
   border: 1px solid var(--linea);
   border-radius: 1rem;
+  box-shadow: 0 1px 2px rgb(42 31 26 / .06), 0 6px 20px rgb(42 31 26 / .07);
 
   a {
     display: flex;
     align-items: center;
     gap: .6rem;
-    min-height: 2.5rem;
-    padding: .35rem .6rem;
-    border-radius: .6rem;
+    min-height: 2.3rem;
+    padding: .3rem .7rem;
+    border-radius: .65rem;
     color: var(--tinta);
     text-decoration: none;
     font-weight: 500;
     font-size: .95rem;
     &:hover { background: var(--fondo-alt); }
-    &.activo { background: color-mix(in srgb, var(--follaje) 14%, var(--superficie)); color: var(--tinta); font-weight: 700; }
-    &.activo app-icono-panel { color: var(--follaje); }
+    &.activo { background: color-mix(in srgb, var(--follaje) 14%, var(--superficie)); color: var(--follaje); font-weight: 700; }
     &:focus-visible { outline: 3px solid var(--follaje); outline-offset: 1px; }
     .marca-nuevos { margin-left: auto; }
   }
 }
 .panel-grupo { display: flex; flex-direction: column; gap: 1px; }
 .panel-grupo-titulo {
-  margin: 0 .6rem .3rem;
-  font-size: .72rem;
+  margin: 0 .7rem .2rem;
+  font-size: .8rem;
   font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
   color: var(--tinta-suave);
+}
+.panel-lateral .panel-negocio {
+  min-height: 3.2rem;
+  padding: .3rem .5rem .7rem;
+  border-bottom: 1px solid var(--linea);
+  border-radius: 0;
+  &:hover { background: none; strong { text-decoration: underline; } }
+  > span:last-child { display: grid; min-width: 0; line-height: 1.25; }
+  strong { font-family: var(--font-display); font-size: 1.05rem; }
+  small { color: var(--tinta-suave); font-size: .82rem; font-weight: 400; }
+}
+.panel-sello {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: .7rem;
+  background: var(--panel-acento);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
 }
 .panel-yo {
   margin-top: auto;
@@ -246,6 +276,7 @@
     border: 1px solid var(--linea);
     border-radius: var(--panel-radio);
     background: var(--superficie);
+    box-shadow: var(--panel-sombra);
   }
   legend { font-weight: 700; padding: 0 .35rem; }
   .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
@@ -323,7 +354,7 @@
     &.activo { background: var(--tinta); border-color: var(--tinta); color: var(--fondo); }
   }
 }
-.panel .subtitulo { font-size: 1.15rem; margin: 0 0 .75rem; }
+.panel .subtitulo { font-family: var(--font-display); font-size: 1.35rem; margin: 0 0 .75rem; }
 
 // Lista de productos
 .barra-lista {
@@ -344,14 +375,14 @@
   button {
     flex: none;
     font: inherit;
-    font-size: .85rem;
-    padding: .3rem .8rem;
+    font-size: .9rem;
+    padding: .5rem .95rem;
     border-radius: 999px;
     border: 1px solid var(--linea);
     background: var(--superficie);
     color: var(--tinta);
     cursor: pointer;
-    &.activo { border-color: var(--follaje); background: color-mix(in srgb, var(--follaje) 14%, var(--superficie)); font-weight: 600; }
+    &.activo { border-color: var(--tinta); background: var(--tinta); color: var(--fondo); font-weight: 600; }
   }
 }
 .estrella { color: var(--cempasuchil); }
@@ -384,7 +415,7 @@
       box-shadow: 0 1px 3px rgb(0 0 0 / .25);
       transition: transform .15s;
     }
-    &:checked { background: var(--follaje); }
+  &:checked { background: var(--panel-acento); }
     &:checked::after { transform: translateX(1.1rem); }
     &:focus-visible { outline: 2px solid var(--follaje); outline-offset: 2px; }
   }
@@ -635,14 +666,19 @@
 .pedido-lineas .linea-detalle { display: block; color: var(--tinta-suave); font-size: .8rem; }
 
 // La agenda en tablero necesita más ancho que las demás pantallas del panel.
-.panel:has(app-agenda-page) { max-width: 68rem; }
+.panel:has(app-agenda-page) { max-width: 76rem; }
+
+// El panel aprovecha pantallas anchas (el sitio público conserva su ancho).
+main.contenedor:has(> app-panel-layout),
+body:has(app-panel-layout) :is(.barra, .pie) > .contenedor { max-width: 90rem; }
 
 // En la app del celular no hay barra de direcciones: siempre hay forma de regresar al sitio.
 .volver-sitio { display: inline-block; margin-top: 1.25rem; color: var(--tinta-suave); font-size: .9rem; }
 
 
-// ---- Un negocio: encabezado con su visibilidad y menú agrupado a la izquierda del contenido.
-.panel:has(app-negocio-tabs) { max-width: 64rem; }
+// ---- Un negocio: encabezado con su visibilidad; sus secciones van en el menú lateral
+// (en celular y tableta, en una tira arriba del contenido).
+.panel:has(app-negocio-tabs) { max-width: 68rem; }
 .negocio-cabeza {
   display: flex;
   flex-wrap: wrap;
@@ -727,43 +763,8 @@
 .negocio-grupo { display: contents; }
 .negocio-grupo-titulo { display: none; }
 
-// Escritorio: el menú del negocio en columna, con sus grupos, a la izquierda del contenido.
-@media (min-width: 52rem) {
-  .panel :has(> app-negocio-tabs),
-  .panel *:has(> app-negocio-tabs) {
-    display: grid;
-    grid-template-columns: 13.5rem minmax(0, 1fr);
-    column-gap: 1.75rem;
-    align-items: start;
-    > * { grid-column: 2; min-width: 0; }
-    > app-negocio-tabs { display: contents; }
-  }
-  .negocio-migas, .negocio-cabeza { grid-column: 1 / -1; }
-  .negocio-menu {
-    grid-column: 1;
-    grid-row: 3 / span 60;
-    align-self: start;
-    position: sticky;
-    top: 1rem;
-    flex-direction: column;
-    gap: .9rem;
-    overflow: visible;
-    margin: 0;
-    a { border: 0; border-radius: .6rem; padding: .5rem .7rem; font-weight: 500; }
-    a:hover { background: var(--fondo-alt); }
-    a.activo { background: var(--follaje); color: #fff; font-weight: 700; }
-  }
-  .negocio-grupo { display: flex; flex-direction: column; gap: 1px; }
-  .negocio-grupo-titulo {
-    display: block;
-    margin: 0 .7rem .25rem;
-    font-size: .72rem;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--tinta-suave);
-  }
-}
+// Escritorio: las secciones ya están en el menú lateral del panel.
+@media (min-width: 62rem) { .negocio-menu { display: none; } }
 
 // ---- Inicio y Mis negocios
 .panel:has(app-inicio-panel), .panel:has(app-negocios-page) { max-width: 60rem; }
@@ -776,6 +777,7 @@
   background: var(--superficie);
   border: 1px solid var(--linea);
   border-radius: 1rem;
+  box-shadow: var(--panel-sombra);
   color: var(--tinta);
   text-decoration: none;
   strong { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; color: var(--tinta-suave); }
@@ -791,6 +793,7 @@
   border: 1px solid var(--linea);
   border-radius: 1rem;
   overflow: hidden;
+  box-shadow: var(--panel-sombra);
 }
 .fila-negocio {
   display: grid;
@@ -802,10 +805,9 @@
   font-size: .92rem;
   &.encabezado {
     border-top: 0;
-    font-size: .72rem;
+    font-size: .85rem;
     font-weight: 700;
-    letter-spacing: .06em;
-    text-transform: uppercase;
+    background: var(--fondo);
     color: var(--tinta-suave);
   }
 }

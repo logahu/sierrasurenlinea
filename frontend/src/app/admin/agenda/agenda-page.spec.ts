@@ -2,8 +2,7 @@ import { CitaAgenda } from '../admin.model';
 import {
   citasPorDia, colorDeCategoria, diaDeLaSemana, hora, huecosLibres, iniciales, minutos, nombreDelDia, rangoDelDia,
   siguientePasoCita, sumarDias,
-  respuestaCliente,
-} from './agenda-page';
+  respuestaCliente, indicadoresDelDia } from './agenda-page';
 import { diasDesde, horarioDesde } from './equipo-page';
 
 const c = (inicio: string, fin = inicio): CitaAgenda => ({
@@ -66,5 +65,16 @@ describe('agenda del panel', () => {
     expect(respuestaCliente({ estado: 'ACEPTADO', respuestaCliente: 'CAMBIO' })?.corto).toBe('Cambió');
     expect(respuestaCliente({ estado: 'NUEVO', respuestaCliente: null })).toBeNull();
     expect(respuestaCliente({ estado: 'ENTREGADO', respuestaCliente: 'CONFIRMADA' })).toBeNull();
+  });
+});
+
+describe('indicadores del día', () => {
+  it('cuenta citas, por confirmar, realizadas y espacios libres sin las canceladas', () => {
+    expect(
+      indicadoresDelDia([
+        { citas: [{ estado: 'NUEVO' }, { estado: 'ENTREGADO' }, { estado: 'CANCELADO' }], libres: [600, 660] },
+        { citas: [{ estado: 'ACEPTADO' }], libres: [600] },
+      ]),
+    ).toEqual({ citas: 3, porConfirmar: 1, realizadas: 1, libres: 3 });
   });
 });

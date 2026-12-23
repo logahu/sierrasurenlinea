@@ -145,7 +145,7 @@ const AVISOS: Record<string, { texto: string; ok: boolean }> = {
     .cobros-cuenta p { margin: .2rem 0 0; }
     .cobros-cuenta-texto { flex: 1 1 16rem; min-width: 0; }
     .cobros-marca { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--linea); font-weight: 800; }
-    .cobros-marca.ok { background: var(--follaje); color: #fff; }
+    .cobros-marca.ok { background: var(--panel-acento); color: #fff; }
     .cobros-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .9rem; align-items: start; }
     .cobros-plazos { display: grid; gap: .35rem; }
     .cobros-plazos > div { display: flex; flex-wrap: wrap; gap: .5rem; }

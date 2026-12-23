@@ -188,6 +188,17 @@ interface Columna {
   franjas: FranjaSinServicio[];
 }
 
+/** Los números de arriba en la vista Día. Las canceladas no cuentan. */
+export function indicadoresDelDia(columnas: { citas: Pick<CitaAgenda, 'estado'>[]; libres: number[] }[]) {
+  const citas = columnas.flatMap((c) => c.citas).filter((c) => c.estado !== 'CANCELADO');
+  return {
+    citas: citas.length,
+    porConfirmar: citas.filter((c) => c.estado === 'NUEVO').length,
+    realizadas: citas.filter((c) => c.estado === 'ENTREGADO').length,
+    libres: columnas.reduce((s, c) => s + c.libres.length, 0),
+  };
+}
+
 /** Lo que contestó el cliente a su recordatorio, para marcar la cita. */
 export interface RespuestaCliente {
   icono: string;
@@ -215,12 +226,13 @@ export function respuestaCliente(c: Pick<CitaAgenda, 'respuestaCliente' | 'estad
   selector: 'app-agenda-page',
   imports: [RouterLink, Avatar],
   template: `
-    <header class="panel-titulo">
-      <h1>{{ sesion.esEmpleado() ? 'Mi agenda' : 'Agenda' }}</h1>
+    <header class="cabecera">
+      <div>
+        <h1>{{ sesion.esEmpleado() ? 'Mi agenda' : 'Agenda' }}</h1>
+        <p class="ayuda">{{ sesion.esEmpleado() ? 'Toca una cita para ver sus datos.' : 'Toca una cita para confirmarla, cambiarla de horario o escribirle al cliente.' }}</p>
+      </div>
       @if (datos(); as a) {
-        <p class="ayuda">{{ a.negocioNombre }}
-          @if (!a.soloMias) { · <a [routerLink]="['/admin/negocios', a.negocioSlug, 'equipo']" fragment="sin-servicio">⛔ Días y horas sin servicio</a> }
-        </p>
+        @if (!a.soloMias) { <a class="btn secundario" [routerLink]="['/admin/negocios', a.negocioSlug, 'equipo']" fragment="sin-servicio">Días y horas sin servicio</a> }
       }
     </header>
 
@@ -232,6 +244,15 @@ export function respuestaCliente(c: Pick<CitaAgenda, 'respuestaCliente' | 'estad
           }
         </select>
       </label>
+    }
+
+    @if (vista() === 'dia' && datos()) {
+      <dl class="indicadores">
+        <div><dt>{{ enHoy() ? 'Citas de hoy' : 'Citas del día' }}</dt><dd>{{ indicadores().citas }}</dd></div>
+        <div [class.atender]="indicadores().porConfirmar"><dt>Por confirmar</dt><dd>{{ indicadores().porConfirmar }}</dd></div>
+        <div><dt>Realizadas</dt><dd>{{ indicadores().realizadas }}</dd></div>
+        <div class="libres"><dt>Espacios libres</dt><dd>{{ indicadores().libres }}</dd></div>
+      </dl>
     }
 
     <div class="controles">
@@ -638,6 +659,7 @@ export class AgendaPage {
     }
     return cols;
   });
+  protected readonly indicadores = computed(() => indicadoresDelDia(this.columnas()));
   /** La persona que se ve en el celular (la primera, hasta que se elija otra). */
   protected readonly enCelular = linkedSignal<Columna[], number | null>({
     source: this.columnas,
