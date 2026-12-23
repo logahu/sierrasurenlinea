@@ -1,0 +1,101 @@
+name: Android clientes (TWA)
+
+# App de clientes: el sitio empaquetado como Trusted Web Activity con Bubblewrap.
+# Genera el APK (para instalar directo) y el AAB (para Google Play).
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'android-clientes/**'
+      - '.github/workflows/android-clientes.yml'
+  pull_request:
+    paths:
+      - 'android-clientes/**'
+      - '.github/workflows/android-clientes.yml'
+  workflow_dispatch:
+
+env:
+  BUBBLEWRAP_VERSION: '1.28.1'
+  # Las que pide Bubblewrap 1.28 (core/dist/lib/androidSdk/AndroidSdkTools.js).
+  BUILD_TOOLS: '36.1.0'
+
+jobs:
+  twa:
+    name: Generar APK y AAB
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-clientes
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Instalar Bubblewrap y build-tools
+        run: |
+          npm install -g "@bubblewrap/cli@${BUBBLEWRAP_VERSION}"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;${BUILD_TOOLS}" > /dev/null
+          mkdir -p ~/.bubblewrap
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+
+      # Llave de firma: la de los secretos del repo. Sin ellos (p. ej. en un fork), se crea una
+      # temporal: el APK instala y funciona, pero abre con la barra del navegador porque su
+      # huella no está en assetlinks.json.
+      - name: Llave de firma
+        env:
+          KEYSTORE_B64: ${{ secrets.TWA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.TWA_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.TWA_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > sierrasur.keystore
+            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "BUBBLEWRAP_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "LLAVE=fija" >> "$GITHUB_ENV"
+          else
+            TEMP=$(openssl rand -hex 16)
+            echo "::add-mask::$TEMP"
+            keytool -genkeypair -keystore sierrasur.keystore -alias sierrasur -keyalg RSA -keysize 2048 \
+              -validity 30 -storepass "$TEMP" -keypass "$TEMP" -dname "CN=Prueba temporal" -noprompt
+            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$TEMP" >> "$GITHUB_ENV"
+            echo "BUBBLEWRAP_KEY_PASSWORD=$TEMP" >> "$GITHUB_ENV"
+            echo "LLAVE=temporal" >> "$GITHUB_ENV"
+          fi
+
+      - name: Generar el proyecto Android (bubblewrap update)
+        run: bubblewrap update --skipVersionUpgrade
+
+      - name: Compilar y firmar (bubblewrap build)
+        run: bubblewrap build --skipPwaValidation
+
+      - name: Huella SHA-256 para assetlinks.json
+        run: |
+          HUELLA=$(keytool -list -v -keystore sierrasur.keystore -alias sierrasur -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" \
+            | sed -n 's/.*SHA256: *//p' | head -1)
+          {
+            echo "### App de clientes ($LLAVE)"
+            echo ""
+            echo "Huella SHA-256 de la llave con que se firmó este APK:"
+            echo ""
+            echo '```'
+            echo "$HUELLA"
+            echo '```'
+            if [ "$LLAVE" = "temporal" ]; then
+              echo ""
+              echo "⚠️ Llave **temporal**: faltan los secretos TWA_KEYSTORE_*. El APK abre con la barra del navegador."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -f sierrasur.keystore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sierrasur-clientes
+          path: |
+            android-clientes/app-release-signed.apk
+            android-clientes/app-release-bundle.aab
+          retention-days: 14
