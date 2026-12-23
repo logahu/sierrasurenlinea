@@ -57,7 +57,7 @@ class AdminGirosTest {
     void elAdministradorManejaLosGiros() {
         String dueno = Sesiones.dueno();
         como(dueno).when().get("/api/admin/giros").then().statusCode(200)
-                .body("iconos", hasItem("escuela"))
+                .body("iconos", hasItem("escuela")).body("iconos", hasItem("salud"))
                 .body("giros.find { it.slug == 'flores' }.nombres", hasItem("TuRamoHoy"));
 
         // Alta: la dirección se arma con el nombre y va al final.

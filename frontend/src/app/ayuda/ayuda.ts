@@ -148,6 +148,10 @@ const CONSEJOS: Record<string, string[]> = {
     'Cada paquete dura una hora. Atendemos de lunes a sábado de 10:00 a 19:00; los domingos está cerrado.',
     'Si buscas un corte o peinado en particular, escríbelo en "Notas" o trae una foto de referencia.',
   ],
+  'consultorio-dental': [
+    'Si es tu primera visita, aparta una valoración: ahí te dicen qué tratamiento necesitas y cuánto cuesta.',
+    'No escribas datos de salud en "Notas": coméntalos directamente en el consultorio.',
+  ],
   'super-tapiceria': [
     'Atendemos de lunes a sábado de 8:00 a 19:00. Para muebles grandes pregunta si pasamos por ellos.',
   ],

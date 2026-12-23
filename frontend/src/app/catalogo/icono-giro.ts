@@ -58,6 +58,9 @@ import { Component, input } from '@angular/core';
         @case ('escuela') {
           <path d="M2 9 12 4l10 5-10 5L2 9Z" /><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M21 9.5V15" />
         }
+        @case ('salud') {
+          <path d="M12 20.5C7 17 3 13.3 3 9a4.5 4.5 0 0 1 9-1.5A4.5 4.5 0 0 1 21 9c0 4.3-4 8-9 11.5Z" /><path d="M12 9.5v5M9.5 12h5" />
+        }
         @case ('caja') {
           <path d="M3 8 12 4l9 4-9 4-9-4Z" /><path d="M3 8v8l9 4 9-4V8M12 12v8" />
         }
