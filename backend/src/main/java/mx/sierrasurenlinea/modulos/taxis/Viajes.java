@@ -61,6 +61,9 @@ public class Viajes {
     @Inject
     Event<Aviso> avisos;
 
+    @Inject
+    RolDeTurnos rolDeTurnos;
+
     // ------------------------------------------------------------------ DTO
 
     public record Solicitud(
@@ -123,7 +126,15 @@ public class Viajes {
                            TaxiDtos.UnidadDto unidad, PasajeroDto pasajero, String asignadoPor,
                            Instant creado, Instant asignado, Instant llego, Instant aBordo, Instant terminado,
                            Instant cancelado, String canceladoPor, String motivoCancelacion, boolean prueba,
-                           List<MensajeDto> mensajes, Instant programadoPara, boolean cancelacionTardia) {
+                           List<MensajeDto> mensajes, Instant programadoPara, boolean cancelacionTardia,
+                           Oferta oferta) {
+    }
+
+    /**
+     * Rol de turnos, mientras espera chofer (el pasajero no lo ve): a quién se le ofrece y cuánto le queda,
+     * o {@code abierto} si nadie de la fila lo tomó.
+     */
+    public record Oferta(TaxiDtos.ChoferBreve chofer, Integer restan, boolean abierto) {
     }
 
     /** Aviso push a un usuario del panel (chofer) o a un cliente, después de guardar. */
@@ -165,7 +176,10 @@ public class Viajes {
                 new PasajeroDto(p.clienteNombre, p.clienteTelefono),
                 v.asignadoPor == null ? null : v.asignadoPor.nombre, v.creado, v.asignado, v.llego, v.aBordo,
                 v.terminado, v.cancelado, v.canceladoPor, v.motivoCancelacion, p.prueba, mensajes, v.programadoPara,
-                v.cancelacionTardia);
+                v.cancelacionTardia,
+                paraPasajero || !Viaje.SOLICITADO.equals(v.estado) || (v.ofertaChofer == null && !v.rolAbierto) ? null
+                        : new Oferta(TaxiDtos.ChoferBreve.de(v.ofertaChofer),
+                                v.ofertaChofer == null ? null : RolDeTurnos.restan(v, Instant.now()), v.rolAbierto));
     }
 
     // ------------------------------------------------------------------ Pedir
@@ -240,19 +254,27 @@ public class Viajes {
         v.persist();
         Bitacora.anotar(c, n, ENTIDAD, p.id, programado == null ? "Pidió el viaje " + p.folio
                 : "Programó el viaje " + p.folio + " para " + cuando(programado), origen + " → " + destino);
-        nuevo.fire(new ViajeNuevo(p.id));
+        nuevo.fire(new ViajeNuevo(p.id, n.id, RolDeTurnos.activo(n)));
         return v;
     }
 
     @Inject
     Event<ViajeNuevo> nuevo;
 
-    public record ViajeNuevo(Long id) {
+    @Inject
+    Event<RolDeTurnos.Revisar> rol;
+
+    /** {@code conRol}: el sitio ofrece los viajes por turno. */
+    public record ViajeNuevo(Long id, Long negocioId, boolean conRol) {
     }
 
-    /** Ya guardado: avisa a la base y a los choferes del sitio que hay un viaje nuevo. */
+    /**
+     * Ya guardado: avisa a la base y a los choferes del sitio que hay un viaje nuevo. Con rol de turnos
+     * a los choferes no: {@link RolDeTurnos} le avisa solo al que le toca.
+     */
     void alPedir(@Observes(during = TransactionPhase.AFTER_SUCCESS) ViajeNuevo e) {
-        CompletableFuture.runAsync(() -> notificador.pedidoNuevo(e.id()));
+        CompletableFuture.runAsync(() -> notificador.pedidoNuevo(e.id(), !e.conRol()));
+        rolDeTurnos.alCambiar(new RolDeTurnos.Revisar(e.negocioId()));
     }
 
     void alAvisar(@Observes(during = TransactionPhase.AFTER_SUCCESS) Aviso a) {
@@ -382,7 +404,7 @@ public class Viajes {
                 Bitacora.delSistema(v.negocio, ENTIDAD, v.id, "Se activó el viaje programado " + folio,
                         cuando(v.programadoPara) + " · espera chofer");
             }
-            nuevo.fire(new ViajeNuevo(v.id));
+            nuevo.fire(new ViajeNuevo(v.id, v.negocio.id, RolDeTurnos.activo(v.negocio)));
         }
     }
 
@@ -463,6 +485,17 @@ public class Viajes {
         ChoferDia hoy = ChoferDia.<ChoferDia>find("chofer = ?1 and llave.fecha = ?2", chofer, mx.sierrasurenlinea.plataforma.comun.Hora.hoy())
                 .firstResultOptional()
                 .orElseThrow(() -> Errores.de(Status.CONFLICT, chofer.nombre + " no tiene unidad hoy."));
+        if (!porBase && !sistema) {
+            RolDeTurnos.puedeTomar(v, chofer);
+        }
+        Usuario leTocaba = v.ofertaChofer;
+        v.quitarOferta();
+        v.rolAbierto = false;
+        rol.fire(new RolDeTurnos.Revisar(v.negocio.id));
+        if (leTocaba != null && !leTocaba.id.equals(chofer.id)) {
+            avisos.fire(new Aviso(leTocaba.id, null, "Viaje " + v.pedido.folio + " asignado a otro chofer",
+                    "La base se lo dio a " + chofer.nombre + ". Conservas tu lugar en el rol.", "viaje-" + v.id, "/admin/mi-turno"));
+        }
         Usuario anterior = v.chofer;
         v.chofer = chofer;
         v.unidad = hoy.unidad;
@@ -542,6 +575,9 @@ public class Viajes {
         v.estado = nuevo;
         p.actualizado = ahora;
         Bitacora.anotar(chofer, v.negocio, ENTIDAD, v.id, "Viaje " + p.folio + ": " + texto(nuevo), detalle);
+        if (Viaje.TERMINADO.equals(nuevo)) {
+            rol.fire(new RolDeTurnos.Revisar(v.negocio.id));
+        }
         // Al terminar (ENTREGADO), lealtad suma el viaje al programa del sitio.
         cambios.fire(new PedidoCambioDeEstado(p, antes, p.estado));
         if (!Viaje.A_BORDO.equals(nuevo)) {
@@ -559,6 +595,7 @@ public class Viajes {
         if (m == null) {
             throw Errores.de(Status.BAD_REQUEST, "Escribe por qué lo sueltas.");
         }
+        OfertaDeViaje.anotar(v.id, chofer.id, OfertaDeViaje.SOLTO);
         v.chofer = null;
         v.unidad = null;
         v.asignadoPor = null;
@@ -571,7 +608,7 @@ public class Viajes {
         v.pedido.actualizado = Instant.now();
         cambios.fire(new PedidoCambioDeEstado(v.pedido, antesSoltar, v.pedido.estado));
         Bitacora.anotar(chofer, v.negocio, ENTIDAD, v.id, chofer.nombre + " soltó el viaje " + v.pedido.folio, m);
-        nuevo.fire(new ViajeNuevo(v.id));
+        nuevo.fire(new ViajeNuevo(v.id, v.negocio.id, RolDeTurnos.activo(v.negocio)));
     }
 
     // ------------------------------------------------------------------ Cancelar
@@ -602,6 +639,13 @@ public class Viajes {
             m = (m == null ? "" : m + " · ") + "cancelación tardía (menos de 15 min antes)";
         }
         Usuario reservado = Viaje.PROGRAMADO.equals(v.estado) ? v.chofer : null;
+        Usuario leTocaba = v.ofertaChofer;
+        v.quitarOferta();
+        rol.fire(new RolDeTurnos.Revisar(v.negocio.id));
+        if (leTocaba != null) {
+            avisos.fire(new Aviso(leTocaba.id, null, "Viaje " + v.pedido.folio + " cancelado",
+                    "Conservas tu lugar en el rol.", "viaje-" + v.id, "/admin/mi-turno"));
+        }
         v.estado = Viaje.CANCELADO;
         v.cancelado = ahoraC;
         v.canceladoPor = quien;
@@ -756,7 +800,7 @@ public class Viajes {
                 n, Viaje.ACTIVOS, inicio).stream().map(v -> dto(v, false)).toList();
         List<ViajeDto> programados = Viaje.<Viaje>list("negocio = ?1 and estado = ?2 order by programadoPara",
                 n, Viaje.PROGRAMADO).stream().map(v -> dto(v, false)).toList();
-        return new TaxiDtos.ViajesSitio(activos, programados, deHoy);
+        return new TaxiDtos.ViajesSitio(activos, programados, deHoy, RolDeTurnos.de(n));
     }
 
     /** Un viaje del sitio para cambiarlo (bloqueado), o 404 si es de otro sitio. */

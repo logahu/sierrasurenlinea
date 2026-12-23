@@ -23,7 +23,8 @@ public final class TaxiDtos {
 
     public record Resumen(String slug, String nombre, String color, String turnoInicio, String turnoFin,
                           LocalDate hoy, boolean enTurno, boolean esPresidente, long unidades, long choferes,
-                          long conChoferHoy, List<UnidadHoy> unidadesHoy, boolean mapaPasajero) {
+                          long conChoferHoy, List<UnidadHoy> unidadesHoy, boolean mapaPasajero,
+                          boolean rolTurnos, int rolSegundos) {
     }
 
     /** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o vacío. */
@@ -61,7 +62,22 @@ public final class TaxiDtos {
 
     /** Viajes del sitio: los que están en curso y los que terminaron o se cancelaron hoy. */
     public record ViajesSitio(List<Viajes.ViajeDto> activos, List<Viajes.ViajeDto> programados,
-                              List<Viajes.ViajeDto> deHoy) {
+                              List<Viajes.ViajeDto> deHoy, RolDto rol) {
+    }
+
+    /** El rol de turnos del sitio; apagado, la fila va vacía. {@code segundos}: para contestar un viaje. */
+    public record RolDto(boolean activo, int segundos, List<LugarDto> fila) {
+    }
+
+    /** Un lugar del rol. {@code ofrecido}: folio del viaje que está contestando y los segundos que le quedan. */
+    public record LugarDto(int lugar, ChoferBreve chofer, String unidad, Instant desde, String ofrecido, Integer restan) {
+    }
+
+    /**
+     * El rol para el chofer: su lugar (null si no está en la fila) entre {@code total} y, si le toca, el
+     * viaje que se le ofrece y los segundos que le quedan para contestar.
+     */
+    public record MiRol(boolean activo, int segundos, Integer lugar, int total, Long ofrecido, Integer restan) {
     }
 
     /**
@@ -99,6 +115,12 @@ public final class TaxiDtos {
             LocalDate licenciaVence,
             @Size(max = 300) String notas,
             Boolean activo) {
+    }
+
+    public record EdicionRol(boolean activo, int segundos) {
+    }
+
+    public record CambioDeLugar(int lugar) {
     }
 
     public record AsignacionHoy(Long choferId) {

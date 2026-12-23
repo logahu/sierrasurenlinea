@@ -114,8 +114,13 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
           <div class="despacho">
           <section class="ficha">
             <h2>Solicitudes y viajes</h2>
-            <p class="ayuda">Los pasajeros piden desde la app. Asigna cada viaje a un chofer en servicio y libre, o deja que
-              un chofer lo tome desde su celular. Esta pantalla se actualiza sola.</p>
+            @if (rol(); as rs) {
+              <p class="ayuda">Los pasajeros piden desde la app y cada viaje se le ofrece al primero del rol, con {{ rs.segundos }}
+                segundos para contestar. También puedes asignarlo tú. Esta pantalla se actualiza sola.</p>
+            } @else {
+              <p class="ayuda">Los pasajeros piden desde la app. Asigna cada viaje a un chofer en servicio y libre, o deja que
+                un chofer lo tome desde su celular. Esta pantalla se actualiza sola.</p>
+            }
             @if (viajes.value(); as vs) {
               <ul class="lista viajes">
                 @for (v of vs.activos; track v.id) {
@@ -128,6 +133,10 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                     </div>
                     <p class="ruta-b"><b>{{ v.origen }}</b>@if (v.origenReferencia) { ({{ v.origenReferencia }}) } → <b>{{ v.destino }}</b>
                       · {{ v.pasajeros }} pas.@if (v.estimado != null) { · aprox. {{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }</p>
+                    @if (v.oferta; as o) {
+                      <p class="turno-de">{{ o.abierto ? 'Nadie del rol lo tomó: asígnalo o espera a que alguien lo tome.'
+                        : 'Le toca a ' + o.chofer?.nombre + ' · le quedan ' + o.restan + ' s para contestar' }}</p>
+                    }
                     @if (v.chofer; as c) {
                       <div class="quien"><app-avatar [avatar]="c.avatar" [nombre]="c.nombre" />
                         <span>{{ c.nombre }} · Unidad {{ v.unidad?.numero }}@if (v.asignadoPor) { · asignó {{ v.asignadoPor }} } @else { · lo tomó él }</span></div>
@@ -214,6 +223,28 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
               <h2>Mapa en vivo</h2>
               <ng-container [ngTemplateOutlet]="mapaSitio" [ngTemplateOutletContext]="{ alto: '19rem' }" />
             </section>
+            @if (rol(); as rs) {
+              <section class="ficha">
+                <h2>Rol de turnos</h2>
+                <p class="ayuda">El primero toma el siguiente viaje. Si mueves a alguien, queda en el historial.</p>
+                <ol class="lista rol">
+                  @for (l of rs.fila; track l.chofer.id) {
+                    <li [class.toca]="l.ofrecido">
+                      <div class="quien"><b class="puesto">{{ l.lugar }}</b>
+                        <span class="unidad" [style.background]="r.color">{{ l.unidad ?? '–' }}</span>
+                        <div><strong>{{ l.chofer.nombre }}</strong>
+                          <small>{{ l.ofrecido ? 'Contestando ' + l.ofrecido + ' · ' + l.restan + ' s' : 'Libre desde las ' + (l.desde | date: 'HH:mm') }}</small></div></div>
+                      <div class="mover">
+                        <button type="button" class="btn" (click)="moverEnRol(l.chofer.id, l.lugar - 1)" [disabled]="ocupado() || $first"
+                                [attr.aria-label]="'Subir a ' + l.chofer.nombre + ' en el rol'">↑</button>
+                        <button type="button" class="btn" (click)="moverEnRol(l.chofer.id, l.lugar + 1)" [disabled]="ocupado() || $last"
+                                [attr.aria-label]="'Bajar a ' + l.chofer.nombre + ' en el rol'">↓</button>
+                      </div>
+                    </li>
+                  } @empty { <li class="vacio">Nadie en el rol por ahora. Pasa lista para ponerlos en servicio.</li> }
+                </ol>
+              </section>
+            } @else {
             <section class="ficha">
               <h2>Choferes libres</h2>
               <ul class="lista">
@@ -223,6 +254,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                 } @empty { <li class="vacio">Nadie libre por ahora. Pasa lista para ponerlos en servicio.</li> }
               </ul>
             </section>
+            }
           </div>
           </div>
         }
@@ -437,6 +469,17 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
               <div class="acciones ancho"><button type="submit" class="btn primario" [disabled]="ocupado()">Guardar turno</button></div>
             </form>
           </section>
+          <section class="ficha">
+            <h2>Rol de turnos</h2>
+            <p class="ayuda">Con el rol activo, cada viaje se le ofrece al primero de la fila. Si lo rechaza o no contesta a tiempo,
+              pasa al final y se le ofrece al que sigue. Apagado, cualquier chofer libre puede tomar cualquier viaje.</p>
+            <form class="form" (submit)="$event.preventDefault(); guardarRol()">
+              <label class="marca"><input type="checkbox" [checked]="rolActivo() ?? r.rolTurnos" (change)="rolActivo.set($any($event.target).checked)" /> Usar el rol de turnos</label>
+              <label>Segundos para contestar
+                <input type="number" min="15" max="120" step="5" inputmode="numeric" [value]="rolSegundos() ?? r.rolSegundos" (input)="rolSegundos.set(+$any($event.target).value)" /></label>
+              <div class="acciones ancho"><button type="submit" class="btn primario" [disabled]="ocupado()">Guardar rol</button></div>
+            </form>
+          </section>
         }
       }
     } @else {
@@ -465,6 +508,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
 
     .despacho { display: grid; gap: 1.1rem; align-items: start; }
     .lado { display: grid; gap: 1.1rem; min-width: 0; }
+    .ficha + .ficha { margin-top: 1.1rem; } .lado .ficha { margin-top: 0; }
     .ficha { min-width: 0; padding: 1.15rem; background: var(--superficie); border: 1px solid var(--linea); border-radius: 1rem;
       box-shadow: 0 1px 2px rgb(42 31 26 / .06), 0 6px 20px rgb(42 31 26 / .07); }
     .ficha h2 { margin: 0 0 .5rem; font-family: var(--font-display); font-size: 1.3rem; }
@@ -515,6 +559,13 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
     .ruta-b { margin: 0; }
     .viaje .quien span { color: var(--tinta-suave); }
     .viaje .chat { max-width: 34rem; }
+    .turno-de { margin: 0; font-weight: 600; color: #8a4b00; }
+    @media (prefers-color-scheme: dark) { .turno-de { color: #ffc078; } }
+    .rol .toca { border-color: #e08a00; background: color-mix(in srgb, #e08a00 8%, var(--superficie)); }
+    .rol li { flex-wrap: nowrap; }
+    .puesto { flex: none; min-width: 1.4rem; text-align: center; font-family: var(--font-display); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+    .mover { flex: none; display: flex; gap: .3rem; } .mover .btn { min-width: 2.75rem; min-height: 2.75rem; padding: 0; justify-content: center; }
+    .form .marca { display: flex; flex-direction: row; align-items: center; gap: .55rem; min-height: 2.75rem; } .marca input { width: 1.25rem; height: 1.25rem; }
     .compacta li { justify-content: flex-start; padding: .55rem .8rem; font-size: .92rem; }
     .leyenda { display: flex; flex-wrap: wrap; gap: .35rem; margin: .7rem 0 0; }
     app-mapa-viaje { display: block; border-radius: .9rem; overflow: hidden; }
@@ -563,6 +614,13 @@ export class TaxisPage {
   /** Choferes en servicio y sin viaje: a quienes se les puede asignar. */
   protected readonly libres = computed(() =>
     (this.lista.value() ?? []).filter((f) => f.chofer && f.dia?.estado === 'EN_SERVICIO' && !f.enViaje));
+  /** El rol de turnos, si el sitio lo usa. */
+  protected readonly rol = computed(() => {
+    const r = this.viajes.value()?.rol;
+    return r?.activo ? r : null;
+  });
+  protected readonly rolActivo = signal<boolean | null>(null);
+  protected readonly rolSegundos = signal<number | null>(null);
   protected readonly lista = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.lista(params) });
   /** Pase de lista: null = todos. */
   protected readonly filtroLista = signal<EstadoChofer | null>(null);
@@ -621,13 +679,18 @@ export class TaxisPage {
       this.ahora.set(Date.now());
       if (this.ocupado() || this.chatEscribiendo()) return;
       vueltas++;
+      if (vueltas % 3 !== 0) {
+        // Con rol de turnos las ofertas duran segundos: los viajes y la fila se ven cada 5 s.
+        if (this.vista() === 'viajes' && this.rol()) this.viajes.reload();
+        return;
+      }
       // Viajes: cada 15 s (la lista también, para saber quién está libre); el resto, cada minuto.
-      if (this.vista() === 'viajes' || this.vista() === 'mapa' || vueltas % 4 === 0) {
+      if (this.vista() === 'viajes' || this.vista() === 'mapa' || vueltas % 12 === 0) {
         this.viajes.reload();
         this.lista.reload();
         this.mapa.reload();
       }
-    }, 15_000);
+    }, 5_000);
     inject(DestroyRef).onDestroy(() => clearInterval(reloj));
   }
 
@@ -668,19 +731,21 @@ export class TaxisPage {
     return !!a && a.tagName === 'INPUT' && !!a.closest('app-chat-viaje');
   }
 
-  /** Choferes libres para el viaje, del más cercano al punto de recogida al más lejano. */
+  /** Choferes libres para el viaje: por su lugar en el rol o, sin rol, del más cercano al más lejano. */
   protected opcionesPara(v: ViajeTaxi): { id: number; texto: string }[] {
     const donde = new Map((this.mapa.value() ?? []).filter((t) => t.vigente).map((t) => [t.chofer.id, { lat: +t.lat, lng: +t.lng }]));
     const origen = v.origenLat != null && v.origenLng != null ? { lat: +v.origenLat, lng: +v.origenLng } : null;
+    const lugares = new Map((this.rol()?.fila ?? []).map((l) => [l.chofer.id, l.lugar]));
     return this.libres().map((f) => {
+      const lugar = lugares.get(f.chofer!.id);
       const p = donde.get(f.chofer!.id);
       const d = p && origen ? km(p, origen) : null;
       return {
-        id: f.chofer!.id, d,
-        texto: `Unidad ${f.unidad?.numero ?? '?'} · ${f.chofer!.nombre}` +
+        id: f.chofer!.id, d, lugar,
+        texto: (lugar ? `${lugar}.º del rol · ` : '') + `Unidad ${f.unidad?.numero ?? '?'} · ${f.chofer!.nombre}` +
           (d != null ? ` · ${d.toFixed(1)} km (~${minutosEnTaxi(d)} min)` : p ? '' : ' · sin ubicación'),
       };
-    }).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
+    }).sort((a, b) => (a.lugar ?? 1e9) - (b.lugar ?? 1e9) || (a.d ?? 1e9) - (b.d ?? 1e9));
   }
 
   protected minutos(iso: string): number {
@@ -927,6 +992,34 @@ export class TaxisPage {
         this.aviso.set(activo ? 'Los pasajeros ya ven en el mapa los taxis libres de este sitio.' : 'El mapa de taxis libres quedó apagado para este sitio.');
       },
       error: this.fallo,
+    });
+  }
+
+  protected guardarRol(): void {
+    const r = this.resumen.value();
+    if (!r) return;
+    this.empezar();
+    this.api.configurarRol(this.slug(), this.rolActivo() ?? r.rolTurnos, this.rolSegundos() ?? r.rolSegundos).subscribe({
+      next: (n) => {
+        this.ocupado.set(false);
+        this.resumen.set(n);
+        this.rolActivo.set(null);
+        this.rolSegundos.set(null);
+        this.viajes.reload();
+        this.aviso.set(n.rolTurnos ? `Rol de turnos activo: ${n.rolSegundos} segundos para contestar.` : 'Rol de turnos apagado.');
+      },
+      error: this.fallo,
+    });
+  }
+
+  protected moverEnRol(choferId: number, lugar: number): void {
+    this.empezar();
+    this.api.moverEnRol(this.slug(), choferId, lugar).subscribe({
+      next: this.alViajes,
+      error: (e) => {
+        this.fallo(e);
+        this.viajes.reload();
+      },
     });
   }
 

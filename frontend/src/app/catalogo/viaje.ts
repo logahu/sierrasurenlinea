@@ -53,6 +53,8 @@ export interface ViajeTaxi {
   programadoPara: string | null;
   /** El pasajero lo canceló a menos de 15 min de la hora. */
   cancelacionTardia: boolean;
+  /** Rol de turnos (solo base y chofer): a quién se le ofrece y los segundos que le quedan, o si quedó abierto. */
+  oferta?: { chofer: ChoferBreve | null; restan: number | null; abierto: boolean } | null;
 }
 
 export interface SolicitudViaje {

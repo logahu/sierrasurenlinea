@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, DestroyRef, inject, output, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { ChatViaje } from '../../catalogo/chat-viaje';
@@ -9,6 +9,12 @@ import { ESTADOS_VIAJE, RAPIDOS_CHOFER, ViajeTaxi, cuandoTexto, enlacesNavegacio
 import { mensajeDeError } from '../autorizacion';
 import { MisViajes, TaxisApi } from './taxis.api';
 import { Dialogo } from '../../compartido/dialogo';
+
+/** Qué significa su lugar en el rol: «Te toca el siguiente viaje» o cuántos van antes. */
+export function textoLugar(lugar: number): string {
+  if (lugar === 1) return 'Te toca el siguiente viaje.';
+  return lugar === 2 ? 'Falta 1 antes que tú.' : `Faltan ${lugar - 1} antes que tú.`;
+}
 
 /**
  * Los viajes del chofer: el que trae en curso (cómo llegar, llamar al pasajero, mensajes, llegué,
@@ -73,6 +79,46 @@ import { Dialogo } from '../../compartido/dialogo';
             </div>
           }
         </section>
+      } @else if (d.rol?.activo && d.puedeTomar) {
+        @if (oferta(); as o) {
+          <section class="viaje en-curso oferta" aria-live="assertive">
+            <header><span class="chip ambar">Te toca este viaje</span>
+              <strong class="cuenta" [class.urge]="o.restan <= 10" role="timer">{{ o.restan }} s</strong></header>
+            <div class="barra" aria-hidden="true"><i [style.width.%]="o.avance"></i></div>
+            <h2>{{ o.viaje.origen }} → {{ o.viaje.destino }}</h2>
+            <p class="nota">{{ o.viaje.pasajero.nombre }} · {{ o.viaje.pasajeros }} pas.
+              @if (o.viaje.estimado != null) { · aprox. {{ o.viaje.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }
+              @if (o.viaje.origenReferencia) { <br />{{ o.viaje.origenReferencia }} }</p>
+            <div class="botones grandes">
+              <button type="button" class="btn primario" (click)="tomar(o.viaje)" [disabled]="ocupado()">Aceptar viaje</button>
+              <button type="button" class="btn" (click)="rechazar(o.viaje)" [disabled]="ocupado()">Rechazar</button>
+            </div>
+            <p class="nota">Si lo rechazas o se acaba el tiempo, pasas al final del rol.</p>
+          </section>
+        } @else {
+          <section class="viaje lugar" aria-live="polite">
+            <h2>Tu lugar en el rol</h2>
+            @if (d.rol?.lugar; as l) {
+              <p class="numero">{{ l }}<small> de {{ d.rol?.total }}</small></p>
+              <p class="nota">{{ textoLugar(l) }}</p>
+            } @else {
+              <p class="nota">Entrando al rol…</p>
+            }
+          </section>
+        }
+        @if (abiertos().length) {
+          <section class="viaje">
+            <h2>Viajes abiertos</h2>
+            <p class="nota">Nadie del rol los tomó. Los puede tomar cualquiera.</p>
+            <ul class="disponibles">
+              @for (v of abiertos(); track v.id) {
+                <li><div><strong>{{ v.origen }} → {{ v.destino }}</strong>
+                  <small>{{ v.pasajero.nombre }} · {{ v.pasajeros }} pas. · hace {{ minutos(v.creado) }} min</small></div>
+                  <button type="button" class="btn primario" (click)="tomar(v)" [disabled]="ocupado()">Tomar viaje</button></li>
+              }
+            </ul>
+          </section>
+        }
       } @else {
         <section class="viaje">
           <h2>Viajes por tomar</h2>
@@ -137,6 +183,13 @@ import { Dialogo } from '../../compartido/dialogo';
     .otras { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
     .link { font: inherit; background: none; border: 0; padding: .5rem 0; color: var(--tinta-suave); text-decoration: underline; cursor: pointer; }
     .link.rojo { color: #c92a2a; }
+    .lugar { justify-items: center; text-align: center; gap: .3rem; }
+    .numero { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 3.4rem; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .numero small { font-size: 1.1rem; color: var(--tinta-suave); }
+    .cuenta { font-size: 1.5rem; font-variant-numeric: tabular-nums; } .cuenta.urge { color: #c92a2a; }
+    .barra { height: .45rem; border-radius: 999px; background: var(--fondo-alt); overflow: hidden; }
+    .barra i { display: block; height: 100%; background: var(--panel-acento); }
+    @media (prefers-reduced-motion: no-preference) { .barra i { transition: width 1s linear; } }
     .nota { margin: 0; color: var(--tinta-suave); }
     .disponibles { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
     .disponibles li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .7rem; padding: .85rem .95rem; border: 1px solid var(--linea); border-radius: .85rem; }
@@ -151,6 +204,8 @@ export class ViajesChofer {
 
   private readonly dialogo = inject(Dialogo);
   private readonly api = inject(TaxisApi);
+  private readonly injector = inject(Injector);
+  private readonly elemento: HTMLElement = inject(ElementRef).nativeElement;
   protected readonly datos = rxResource({ stream: () => this.api.misViajes() });
   protected readonly ahora = signal(Date.now());
   protected readonly ocupado = signal(false);
@@ -161,13 +216,45 @@ export class ViajesChofer {
   protected readonly telefono = enlaceTelefono;
 
   constructor() {
+    let segundos = 0;
     const reloj = setInterval(() => {
-      this.ahora.set(Date.now());
-      if (!this.ocupado()) this.datos.reload();
-    }, 8_000);
+      segundos++;
+      const o = this.oferta();
+      const cada = o && o.restan <= 1 ? 2 : this.datos.value()?.rol?.activo ? 4 : 8;
+      if (o || segundos % cada === 0) this.ahora.set(Date.now());
+      if (segundos % cada === 0 && !this.ocupado()) this.datos.reload();
+    }, 1_000);
+    // Un viaje nuevo que le toca: vibra (si el celular puede) y la pantalla va a él.
+    let avisado: number | null = null;
+    effect(() => {
+      const id = this.plazo()?.id ?? null;
+      if (id != null && id !== avisado) {
+        navigator.vibrate?.([250, 120, 250]);
+        afterNextRender(() => this.elemento.querySelector('.oferta')?.scrollIntoView?.({ block: 'center' }), { injector: this.injector });
+      }
+      avisado = id;
+    });
     inject(DestroyRef).onDestroy(() => clearInterval(reloj));
   }
 
+  /** Cuándo vence la oferta según el reloj del celular (el servidor manda los segundos que quedan). */
+  private readonly plazo = computed(() => {
+    const r = this.datos.value()?.rol;
+    return r?.ofrecido != null && r.restan != null ? { id: r.ofrecido, vence: Date.now() + r.restan * 1000 } : null;
+  });
+  /** El viaje que le toca contestar, con los segundos que le quedan. */
+  protected readonly oferta = computed(() => {
+    const p = this.plazo();
+    const viaje = this.datos.value()?.disponibles.find((v) => v.id === p?.id);
+    if (!p || !viaje) return null;
+    const restan = Math.max(0, Math.ceil((p.vence - Math.max(this.ahora(), Date.now())) / 1000));
+    return { viaje, restan, avance: Math.min(100, (restan / (this.datos.value()?.rol?.segundos ?? 30)) * 100) };
+  });
+  protected readonly abiertos = computed(() => {
+    const d = this.datos.value();
+    return (d?.disponibles ?? []).filter((v) => v.id !== d?.rol?.ofrecido);
+  });
+  protected readonly textoLugar = textoLugar;
   protected readonly cuando = cuandoTexto;
 
   protected minutos(iso: string): number {
@@ -190,6 +277,9 @@ export class ViajesChofer {
 
   protected tomar(v: ViajeTaxi): void {
     this.hacer(this.api.tomar(v.id));
+  }
+  protected rechazar(v: ViajeTaxi): void {
+    this.hacer(this.api.rechazar(v.id));
   }
   protected avanzar(v: ViajeTaxi, estado: 'LLEGO' | 'A_BORDO'): void {
     this.hacer(this.api.avanzar(v.id, estado));

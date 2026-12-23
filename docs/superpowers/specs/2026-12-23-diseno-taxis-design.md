@@ -12,4 +12,4 @@ Paso 3 del diseño aprobado en `2026-12-23-diseno-panel-y-melgarejo-design.md`. 
 API, permisos, estados del viaje, avisos ni base de datos.
 
 ## Pendiente
-La demo todavía muestra el rol de turnos, el recargo nocturno, los viajes monitoreados y el botón SOS, que no están en la app.
+El rol de turnos ya existe: `2026-12-23-rol-de-turnos-design.md`. La demo todavía muestra el recargo nocturno, los viajes monitoreados y el botón SOS, que no están en la app.

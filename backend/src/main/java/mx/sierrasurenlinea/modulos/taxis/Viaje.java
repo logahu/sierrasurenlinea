@@ -135,6 +135,27 @@ public class Viaje extends PanacheEntityBase {
     @Column(name = "cancelacion_tardia", nullable = false)
     public boolean cancelacionTardia;
 
+    /** Rol de turnos: a quién se le ofrece ahora y hasta cuándo puede contestar. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "oferta_chofer_id")
+    public Usuario ofertaChofer;
+
+    @Column(name = "oferta_vence")
+    public Instant ofertaVence;
+
+    /** Ya se le ofreció a toda la fila y nadie lo tomó: lo puede tomar cualquiera. */
+    @Column(name = "rol_abierto", nullable = false)
+    public boolean rolAbierto;
+
+    void quitarOferta() {
+        ofertaChofer = null;
+        ofertaVence = null;
+    }
+
+    boolean ofrecidoA(Usuario chofer) {
+        return SOLICITADO.equals(estado) && ofertaChofer != null && ofertaChofer.id.equals(chofer.id);
+    }
+
     /** Vivo: programado o en curso (se pueden mandar mensajes y cancelar). */
     public boolean activo() {
         return PROGRAMADO.equals(estado) || ACTIVOS.contains(estado);

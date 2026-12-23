@@ -35,6 +35,16 @@ public class TaxiSitio extends PanacheEntityBase {
     @Column(name = "mapa_pasajero", nullable = false)
     public boolean mapaPasajero;
 
+    /** Segundos para contestar un viaje antes de pasar al siguiente del rol, si el sitio no los cambia. */
+    static final int SEGUNDOS = 30;
+
+    /** Los viajes se ofrecen por turno (ver {@link RolDeTurnos}); apagado, los toma cualquier chofer libre. */
+    @Column(name = "rol_turnos", nullable = false)
+    public boolean rolTurnos;
+
+    @Column(name = "rol_segundos", nullable = false)
+    public int rolSegundos = SEGUNDOS;
+
     @Column(nullable = false)
     public Instant actualizado = Instant.now();
 

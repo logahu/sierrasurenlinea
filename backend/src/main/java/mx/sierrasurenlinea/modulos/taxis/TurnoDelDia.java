@@ -1,6 +1,7 @@
 package mx.sierrasurenlinea.modulos.taxis;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.modulos.taxis.TaxiDtos.ChoferBreve;
@@ -41,6 +42,9 @@ public class TurnoDelDia {
     @Inject
     Flota flota;
 
+    @Inject
+    Event<RolDeTurnos.Revisar> rol;
+
     // ------------------------------------------------------------------ Resumen y turno
 
     public Resumen resumen(Negocio n, Usuario u) {
@@ -52,7 +56,8 @@ public class TurnoDelDia {
                 enTurno, u.esDueno() || Rol.ENCARGADO.equals(u.rol),
                 TaxiUnidad.count("negocio = ?1 and activa = true", n),
                 Usuario.count("negocio = ?1 and rol = ?2 and activo = true", n, Rol.CHOFER),
-                hoy.stream().filter(UnidadHoy::confirmado).count(), hoy, t.mapaPasajero);
+                hoy.stream().filter(UnidadHoy::confirmado).count(), hoy, t.mapaPasajero,
+                t.rolTurnos, t.rolSegundos);
     }
 
     /** El turno lo cambian el administrador y el presidente; la base no. */
@@ -106,6 +111,7 @@ public class TurnoDelDia {
         LocalDate hoy = Hora.hoy();
         ChoferDia actual = ChoferDia.findById(new ChoferDia.Llave(unidad.id, hoy));
         String antes = actual == null ? "nadie" : actual.chofer.nombre;
+        rol.fire(new RolDeTurnos.Revisar(n.id));
         if (choferId == null) {
             if (actual != null) {
                 actual.delete();
@@ -229,6 +235,7 @@ public class TurnoDelDia {
             }
         }
         Asistencia.registrar(n, TaxiSitio.de(n), chofer, unidad, tipo, motivo, quien, true);
+        rol.fire(new RolDeTurnos.Revisar(n.id));
         return lista(n);
     }
 
