@@ -6,10 +6,10 @@ export const ESTILOS_ESCOLAR = `
   .guia { margin: .7rem 0 0; padding: .7rem .95rem; border-radius: .8rem; font-size: .95rem;
           background: color-mix(in srgb, var(--panel-acento) 12%, var(--superficie)); }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .75rem; margin: 0 0 1.1rem; }
-  .kpis div { padding: .85rem 1rem; background: var(--superficie); border: 1px solid var(--linea); border-radius: .95rem;
+  .kpis div { container-type: inline-size; padding: .85rem 1rem; background: var(--superficie); border: 1px solid var(--linea); border-radius: .95rem;
               box-shadow: 0 1px 2px rgb(42 31 26 / .06); display: flex; flex-direction: column-reverse; justify-content: flex-end; }
   .kpis dt { color: var(--tinta-suave); font-size: .9rem; }
-  .kpis dd { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.8rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .kpis dd { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.1rem, 13cqi, 1.8rem); line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .kpis .mal dd, .rojo { color: #c0392b; }
   .kpis .bien dd { color: var(--acento-texto); }
   .dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; align-items: start; margin-bottom: 1rem; }
