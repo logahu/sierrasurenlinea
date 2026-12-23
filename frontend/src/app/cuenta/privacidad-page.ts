@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { cambiarNoContar, noContar } from '../visitantes';
 
 /**
  * Aviso de privacidad integral. Responsable: SSL Tech. Correo para datos personales:
@@ -18,12 +19,15 @@ import { RouterLink } from '@angular/router';
     p, li { color: var(--tinta); }
     ul { padding-left: 1.3rem; }
     .vigencia { color: var(--tinta-suave); font-size: .9rem; margin: 0 0 1.5rem; }
+    .interruptor { display: flex; gap: .7rem; align-items: flex-start; margin: 1rem 0; padding: .9rem 1rem; border: 1px solid var(--linea); border-radius: .85rem; cursor: pointer; }
+    .interruptor input { width: 1.25rem; height: 1.25rem; margin-top: .15rem; flex: none; }
+    .interruptor small { display: block; }
     mark { background: color-mix(in srgb, var(--cempasuchil) 35%, transparent); color: inherit; padding: 0 .2rem; border-radius: .2rem; }
   `,
   template: `
     <article>
       <h1>Aviso de privacidad</h1>
-      <p class="vigencia">Versión 2026-12-10 · Última actualización: 10 de diciembre de 2026</p>
+      <p class="vigencia">Versión 2026-12-23 · Última actualización: 23 de diciembre de 2026</p>
 
       <h2>1. Responsable de tus datos personales</h2>
       <p>
@@ -116,11 +120,26 @@ import { RouterLink } from '@angular/router';
 
       <h2>7. Uso de almacenamiento en tu navegador</h2>
       <p>
-        Solo guardamos en tu navegador lo indispensable para que el sitio funcione: tu sesión (para que no tengas que
-        iniciarla en cada visita), tu carrito y tus preferencias de avisos. Contamos visitas por página en nuestro
-        propio servidor, de forma anónima y sin identificarte. No usamos cookies de publicidad ni herramientas de
-        analítica o rastreo de terceros; si algún día las usamos, te pediremos permiso antes de activarlas. Al cerrar
-        sesión se elimina la información de tu sesión de este dispositivo.
+        Guardamos en tu navegador lo que el sitio necesita para funcionar: tu sesión (para que no tengas que
+        iniciarla en cada visita), tu carrito y tus preferencias. Al cerrar sesión se elimina la información de tu
+        sesión de este dispositivo.
+      </p>
+      <p>
+        También guardamos la fecha de tu última visita al sitio y a cada negocio, para saber cuántas personas nos
+        visitan. A nuestro propio servidor solo le enviamos hace cuántos días viniste y de dónde llegaste (por ejemplo,
+        Facebook, Google o un enlace directo); en este conteo guardamos únicamente totales por día, sin tu nombre, tu
+        dirección IP ni ningún dato que te identifique. Los negocios ven esos totales, no quién los visitó.
+      </p>
+      <label class="interruptor">
+        <input type="checkbox" [checked]="sinContar()" (change)="cambiar($event)" />
+        <span>
+          <strong>No contar mis visitas en este navegador</strong>
+          <small>Al activarlo también se borran las fechas guardadas. El sitio funciona igual.</small>
+        </span>
+      </label>
+      <p>
+        No usamos cookies de publicidad ni herramientas de analítica o rastreo de terceros; si algún día las usamos, te
+        pediremos permiso antes de activarlas.
       </p>
 
       <h2>8. Cambios a este aviso</h2>
@@ -131,4 +150,13 @@ import { RouterLink } from '@angular/router';
     </article>
   `,
 })
-export class PrivacidadPage {}
+export class PrivacidadPage {
+  protected readonly sinContar = signal(noContar());
+
+  protected cambiar(e: Event): void {
+    const casilla = e.target as HTMLInputElement;
+    this.sinContar.set(cambiarNoContar(casilla.checked));
+    // Si el navegador no deja guardar, la casilla no debe quedar marcada.
+    casilla.checked = this.sinContar();
+  }
+}

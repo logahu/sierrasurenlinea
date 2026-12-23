@@ -2,7 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
 import { environment } from '../environments/environment';
+import { SesionService } from './admin/sesion';
 import { ClienteSesionService } from './cuenta/cliente-sesion';
+import { negocioDeRuta, noContar, origenDeEntrada, visitantesDeHoy } from './visitantes';
 
 /**
  * Contador de visitas por página. Cada página se cuenta una vez por sesión del
@@ -12,19 +14,35 @@ import { ClienteSesionService } from './cuenta/cliente-sesion';
 export class VisitasService {
   private readonly http = inject(HttpClient);
   private readonly cliente = inject(ClienteSesionService);
+  private readonly equipo = inject(SesionService);
+  /** Se lee al abrir el sitio: después el router cambia la dirección. */
+  private readonly entrada = origenDeEntrada(location.search, document.referrer, location.hostname);
+  /** Negocio de la primera página; undefined mientras no se abre ninguna. */
+  private negocioDeEntrada: string | null | undefined;
 
   /** Total de la página (o null si no se pudo obtener). Nunca falla: el contador no debe estorbar. */
   registrar(ruta: string): Observable<number | null> {
-    // Las visitas de los probadores no se cuentan (solo se consulta el total).
-    const contar = !yaContada(ruta) && !this.cliente.cliente()?.probador;
+    const negocio = negocioDeRuta(ruta);
+    if (this.negocioDeEntrada === undefined) this.negocioDeEntrada = negocio;
+    // No se cuentan los probadores, quien tiene abierta la sesión del panel (el dueño y su
+    // equipo) ni quien lo pidió en el aviso de privacidad: solo se consulta el total.
+    const medir = !this.cliente.cliente()?.probador && !this.equipo.activa() && !noContar();
+    const contar = medir && !yaContada(ruta);
+    // Los clics en la publicidad (/anuncio/5) usan este contador, pero no son una página.
+    const { visitantes, deshacer } = medir && negocio !== 'anuncio'
+      ? visitantesDeHoy(ruta, this.entrada, this.negocioDeEntrada === negocio)
+      : { visitantes: [], deshacer: () => undefined };
     return this.http
-      .post<{ total: number }>(`${environment.apiUrl}/visitas`, { ruta, contar })
+      .post<{ total: number }>(`${environment.apiUrl}/visitas`, { ruta, contar, ...(visitantes.length ? { visitantes } : {}) })
       .pipe(
         map((r) => {
           if (contar) marcarContada(ruta);
           return r.total;
         }),
-        catchError(() => of(null)),
+        catchError(() => {
+          deshacer();
+          return of(null);
+        }),
       );
   }
 }
