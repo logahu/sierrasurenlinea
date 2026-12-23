@@ -51,6 +51,7 @@
   @if (esTaxi(n)) {
     <!-- Sitio de taxis (giro Transporte): pedir por WhatsApp o teléfono y tarifas por zona. -->
     <app-pedir-taxi [negocio]="n!" [tarifas]="productos.value() ?? []" />
+    <app-apps-taxi />
   } @else if (n?.tipo === 'SERVICIO') {
     <!-- Negocios de servicio (Encarguitos): formulario en lugar de catálogo; sus productos son tarifas. -->
     <app-encargo-form [negocio]="n!" [tarifas]="productos.value() ?? []" />
