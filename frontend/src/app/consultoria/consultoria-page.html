@@ -14,8 +14,8 @@
     </p>
     <div class="acciones">
       <a class="boton primario" [href]="contacto" target="_blank" rel="noopener">Agenda una asesoría gratis</a>
-      <a class="boton fantasma" href="#planes">Ver planes</a>
-      <a class="boton fantasma" href="#demos">Probar demos</a>
+      <a class="boton fantasma" routerLink="/consultoria" fragment="planes" (click)="irA('planes')">Ver planes</a>
+      <a class="boton fantasma" routerLink="/consultoria" fragment="demos" (click)="irA('demos')">Probar demos</a>
     </div>
   </section>
 
