@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
@@ -14,7 +14,7 @@ import { Marca, MapaViaje } from '../../mapa/mapa-viaje';
 import { km, minutosEnTaxi } from '../../mapa/ubicacion';
 import { esFoto } from '../../compartido/avatares';
 import { ESTADOS, conteo, detalleDia, textoAccion } from './asistencia';
-import { ChoferTaxi, EdicionChofer, EdicionUnidad, FilaLista, TaxisApi, TipoMovimiento, UnidadTaxi, ViajesSitio } from './taxis.api';
+import { ChoferTaxi, EdicionChofer, EdicionUnidad, EstadoChofer, FilaLista, TaxisApi, TipoMovimiento, UnidadTaxi, ViajesSitio } from './taxis.api';
 import { Dialogo } from '../../compartido/dialogo';
 
 type Vista = 'viajes' | 'mapa' | 'lista' | 'hoy' | 'unidades' | 'choferes' | 'turno';
@@ -27,6 +27,21 @@ const CHOFER_VACIO: EdicionChofer = { nombre: '', telefono: '', licencia: null, 
 /** «Unidad 7 · ABC-123-A · Tsuru». */
 export function etiquetaUnidad(u: Pick<UnidadTaxi, 'numero' | 'placas' | 'modelo'>): string {
   return ['Unidad ' + u.numero, u.placas, u.modelo].filter(Boolean).join(' · ');
+}
+
+/** Los números de arriba: cómo va el sitio en este momento. */
+export function indicadoresBase(
+  viajes: { activos: Pick<ViajeTaxi, 'estado'>[]; programados: unknown[] } | null | undefined,
+  lista: Pick<FilaLista, 'chofer' | 'dia' | 'enViaje'>[] | null | undefined,
+) {
+  const con = (lista ?? []).filter((f) => f.chofer);
+  return {
+    esperan: (viajes?.activos ?? []).filter((v) => v.estado === 'SOLICITADO').length,
+    programados: viajes?.programados.length ?? 0,
+    libres: con.filter((f) => f.dia?.estado === 'EN_SERVICIO' && !f.enViaje).length,
+    enViaje: con.filter((f) => f.enViaje).length,
+    pausa: con.filter((f) => f.dia?.estado === 'COMIDA' || f.dia?.estado === 'PERMISO').length,
+  };
 }
 
 /** Días que faltan para que venza la licencia (negativo si ya venció); null si no se capturó. */
@@ -42,29 +57,32 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
  */
 @Component({
   selector: 'app-taxis-page',
-  imports: [NegocioTabs, DatePipe, CurrencyPipe, Avatar, ChatViaje, MapaViaje],
+  imports: [NegocioTabs, NgTemplateOutlet, DatePipe, CurrencyPipe, Avatar, ChatViaje, MapaViaje],
   template: `
     @if (!sesion.esBase()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="taxis" /> }
 
     @if (resumen.error(); as e) {
       <p class="error" role="alert">{{ mensaje(e) }}</p>
     } @else if (resumen.value(); as r) {
-      <header class="sitio" [style.--sitio]="r.color">
-        <div>
-          <h1>{{ r.nombre }}</h1>
-          <p>Turno {{ r.turnoInicio }} a {{ r.turnoFin }} ·
-            <span class="estado" [class.on]="r.enTurno">{{ r.enTurno ? 'En turno' : 'Fuera de turno' }}</span>
-            · {{ r.hoy | date: "EEEE d 'de' MMMM" }}</p>
-        </div>
-        <div class="kpis">
-          <span><b>{{ r.conChoferHoy }}/{{ r.unidades }}</b> con chofer hoy</span>
-          <span><b>{{ r.choferes }}</b> choferes</span>
-        </div>
+      <header class="sitio">
+        <h1><i [style.background]="r.color" aria-hidden="true"></i>Base · {{ r.nombre }}</h1>
+        <p><span class="chip" [class]="'chip ' + (r.enTurno ? 'verde' : 'gris')">{{ r.enTurno ? 'En turno' : 'Fuera de turno' }}</span>
+          {{ r.turnoInicio }} a {{ r.turnoFin }} · {{ r.hoy | date: "EEEE d 'de' MMMM" }}</p>
       </header>
+
+      @let k = indicadores();
+      <dl class="kpis">
+        <div [class.atender]="k.esperan"><dt>Viajes en espera</dt><dd>{{ k.esperan }}</dd></div>
+        <div class="bien"><dt>Choferes libres</dt><dd>{{ k.libres }}</dd></div>
+        <div><dt>En viaje</dt><dd>{{ k.enViaje }}</dd></div>
+        <div><dt>Comida o permiso</dt><dd>{{ k.pausa }}</dd></div>
+        <div><dt>Unidades con chofer</dt><dd>{{ r.conChoferHoy }}<small> de {{ r.unidades }}</small></dd></div>
+        <div><dt>Programados</dt><dd>{{ k.programados }}</dd></div>
+      </dl>
 
       @if (sesion.esDueno()) {
         <div class="mapa-pasajero" role="group" aria-label="Mapa de taxis para pasajeros">
-          <span>🗺️ <b>Mapa de taxis libres para pasajeros:</b> {{ r.mapaPasajero ? 'Activo' : 'Apagado' }}
+          <span><b>Mapa de taxis libres para pasajeros:</b> {{ r.mapaPasajero ? 'Activo' : 'Apagado' }}
             <small>El pasajero ve los taxis en servicio y libres, en ubicación aproximada, y puede filtrar por sitio.</small></span>
           <button type="button" class="btn" [class.primario]="!r.mapaPasajero" [disabled]="ocupado()"
             (click)="cambiarMapaPasajero(!r.mapaPasajero)">{{ r.mapaPasajero ? 'Apagar' : 'Activar' }}</button>
@@ -79,10 +97,23 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
       @if (aviso(); as a) { <p class="exito" role="status">{{ a }}</p> }
       @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
 
+      <ng-template #mapaSitio let-alto="alto">
+            <app-mapa-viaje [marcas]="marcasSitio()" [alto]="alto" descripcion="Mapa con los taxis del sitio y los viajes que esperan chofer" />
+            <p class="leyenda">
+              <span class="chip verde">Libre</span> <span class="chip azul">En viaje</span> <span class="chip ambar">Comida / permiso</span>
+              <span class="chip gris">Sin señal reciente</span> <span class="chip ambar">Espera chofer</span>
+            </p>
+            @if (sinUbicacion().length) {
+              <p class="ayuda">En servicio sin ubicación en el mapa: {{ sinUbicacion().join(', ') }}. Pídeles abrir «Mi turno» y
+                permitir la ubicación.</p>
+            }
+      </ng-template>
+
       @switch (vista()) {
         @case ('viajes') {
+          <div class="despacho">
           <section class="ficha">
-            <h2>Viajes</h2>
+            <h2>Solicitudes y viajes</h2>
             <p class="ayuda">Los pasajeros piden desde la app. Asigna cada viaje a un chofer en servicio y libre, o deja que
               un chofer lo tome desde su celular. Esta pantalla se actualiza sola.</p>
             @if (viajes.value(); as vs) {
@@ -121,7 +152,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                     }
                   </li>
                 } @empty {
-                  <li class="ayuda">No hay viajes en curso.</li>
+                  <li class="vacio">No hay viajes en curso.</li>
                 }
               </ul>
               @if (vs.programados.length) {
@@ -132,7 +163,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                   @for (v of vs.programados; track v.id) {
                     <li class="viaje programado">
                       <div class="cab">
-                        <span class="chip azul">🗓️ {{ cuando(v.programadoPara!) }}</span>
+                        <span class="chip azul">{{ cuando(v.programadoPara!) }}</span>
                         <strong>{{ v.folio }} · {{ v.pasajero.nombre }}</strong>
                         @if (v.prueba) { <span class="tag">prueba</span> }
                         <small><a [href]="telefono(v.pasajero.telefono)">{{ v.pasajero.telefono }}</a></small>
@@ -178,21 +209,29 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
               <p class="ayuda" role="status">Cargando…</p>
             }
           </section>
+          <div class="lado">
+            <section class="ficha">
+              <h2>Mapa en vivo</h2>
+              <ng-container [ngTemplateOutlet]="mapaSitio" [ngTemplateOutletContext]="{ alto: '19rem' }" />
+            </section>
+            <section class="ficha">
+              <h2>Choferes libres</h2>
+              <ul class="lista">
+                @for (f of libres(); track f.chofer?.id) {
+                  <li><div class="quien"><span class="unidad" [style.background]="r.color">{{ f.unidad?.numero ?? '–' }}</span>
+                    <div><strong>{{ f.chofer?.nombre }}</strong><small>{{ f.unidad?.placas ?? 'Sin placas capturadas' }}</small></div></div></li>
+                } @empty { <li class="vacio">Nadie libre por ahora. Pasa lista para ponerlos en servicio.</li> }
+              </ul>
+            </section>
+          </div>
+          </div>
         }
 
         @case ('mapa') {
           <section class="ficha">
             <h2>Mapa del sitio</h2>
             <p class="ayuda">Taxis que comparten su ubicación (se actualiza sola) y viajes que esperan chofer.</p>
-            <app-mapa-viaje [marcas]="marcasSitio()" alto="28rem" descripcion="Mapa con los taxis del sitio y los viajes que esperan chofer" />
-            <p class="leyenda">
-              <span class="chip verde">🚕 Libre</span> <span class="chip azul">🚕 En viaje</span> <span class="chip ambar">🚕 Comida / permiso</span>
-              <span class="chip gris">🚕 Sin señal reciente</span> <span class="chip ambar">! Espera chofer</span>
-            </p>
-            @if (sinUbicacion().length) {
-              <p class="ayuda">En servicio sin ubicación en el mapa: {{ sinUbicacion().join(', ') }}. Pídeles abrir «Mi turno» y
-                permitir la ubicación.</p>
-            }
+            <ng-container [ngTemplateOutlet]="mapaSitio" [ngTemplateOutletContext]="{ alto: '30rem' }" />
           </section>
         }
 
@@ -204,18 +243,20 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
               reactivarse desde su celular.</p>
             @if (lista.value(); as filas) {
               @let c = cuenta();
-              <div class="conteo" aria-label="Resumen del pase de lista">
+              <div class="conteo" role="group" aria-label="Filtrar el pase de lista">
+                <button type="button" [class.on]="!filtroLista()" [attr.aria-pressed]="!filtroLista()" (click)="filtroLista.set(null)">Todos <b>{{ filas.length }}</b></button>
                 @for (e of ordenEstados; track e) {
-                  <span class="chip" [class]="'chip ' + estados[e].clase"><b>{{ c[e] }}</b> {{ estados[e].texto }}</span>
+                  <button type="button" [class.on]="filtroLista() === e" [attr.aria-pressed]="filtroLista() === e" (click)="filtroLista.set(e)">{{ estados[e].texto }} <b>{{ c[e] }}</b></button>
                 }
               </div>
               <ul class="lista">
-                @for (f of filas; track f.chofer?.id ?? 'u' + f.unidad?.id) {
+                @for (f of filasVisibles(); track f.chofer?.id ?? 'u' + f.unidad?.id) {
                   <li class="fila-lista" [class.sin-confirmar]="f.unidad && !f.confirmado">
                     <div class="quien">
+                      <span class="unidad" [style.background]="r.color" [class.sin]="!f.unidad">{{ f.unidad?.numero ?? '–' }}</span>
                       <app-avatar [avatar]="f.chofer?.avatar" [nombre]="f.chofer?.nombre ?? '?'" />
                       <div>
-                        <strong>{{ f.unidad ? 'Unidad ' + f.unidad.numero : 'Sin unidad hoy' }} · {{ f.chofer?.nombre ?? 'sin chofer' }}</strong>
+                        <strong>{{ f.chofer?.nombre ?? 'Sin chofer' }}@if (!f.unidad) { <span class="tag">sin unidad hoy</span> }</strong>
                         @if (f.enViaje) { <span class="tag viaje-tag">en viaje {{ f.enViaje }}</span> }
                         @if (f.dia; as d) {
                           <small><span [class]="'chip ' + estados[d.estado].clase">{{ estados[d.estado].texto }}</span>
@@ -245,7 +286,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                     }
                   </li>
                 } @empty {
-                  <li class="ayuda">Aún no hay unidades. Agrégalas en «Unidades».</li>
+                  <li class="vacio">{{ filas.length ? 'Nadie en este estado.' : 'Aún no hay unidades. Agrégalas en «Unidades».' }}</li>
                 }
               </ul>
             } @else if (lista.error(); as e) {
@@ -263,14 +304,14 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
             <ul class="lista">
               @for (h of r.unidadesHoy; track h.unidad.id) {
                 <li [class.sin-confirmar]="!h.confirmado">
-                  <div>
+                  <div class="quien"><span class="unidad" [style.background]="r.color">{{ h.unidad.numero }}</span><div>
                     <strong>{{ etiqueta(h.unidad) }}</strong>
                     <small>
                       @if (h.confirmado) { Confirmado por {{ h.asignadoPor }} · {{ h.actualizado | date: 'HH:mm' }} }
                       @else if (h.chofer) { Sin confirmar · titular sugerido }
                       @else { Sin chofer hoy }
                     </small>
-                  </div>
+                  </div></div>
                   <div class="fila">
                     <select (change)="asignar(h.unidad.id, $any($event.target).value)" [disabled]="ocupado()"
                             [attr.aria-label]="'Chofer de hoy de la unidad ' + h.unidad.numero">
@@ -292,13 +333,13 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
         }
 
         @case ('unidades') {
-          <section class="ficha">
+          <section class="ficha dos">
             <h2>Unidades</h2>
             <ul class="lista">
               @for (u of unidades.value() ?? []; track u.id) {
                 <li [class.apagada]="!u.activa">
-                  <div><strong>{{ etiqueta(u) }}</strong>
-                    <small>{{ u.color ?? '' }}{{ u.color ? ' · ' : '' }}Titular: {{ u.titular?.nombre ?? 'sin asignar' }}{{ u.activa ? '' : ' · fuera de servicio' }}</small></div>
+                  <div class="quien"><span class="unidad" [style.background]="r.color">{{ u.numero }}</span><div><strong>{{ etiqueta(u) }}</strong>
+                    <small>{{ u.color ?? '' }}{{ u.color ? ' · ' : '' }}Titular: {{ u.titular?.nombre ?? 'sin asignar' }}{{ u.activa ? '' : ' · fuera de servicio' }}</small></div></div>
                   <button type="button" class="btn" (click)="editarUnidad(u)">Editar</button>
                 </li>
               } @empty { <li class="ayuda">Sin unidades todavía.</li> }
@@ -328,10 +369,10 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
         }
 
         @case ('choferes') {
-          <section class="ficha">
+          <section class="ficha dos">
             <h2>Choferes</h2>
             @if (contrasena(); as k) {
-              <p class="alerta"><strong>Contraseña de {{ k.nombre }}: <code>{{ k.contrasena }}</code></strong><br />
+              <p class="alerta" role="status"><strong>Contraseña de {{ k.nombre }}: <code>{{ k.contrasena }}</code></strong><br />
                 Entra con su teléfono {{ k.telefono }} en sierrasurenlinea.com.mx/admin. Anótala ahora: no se vuelve a mostrar.</p>
             }
             <ul class="lista">
@@ -403,61 +444,83 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
     }
   `,
   styles: `
-    .sitio { --sitio: #e8590c; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; align-items: center;
-      padding: 1rem 1.1rem; margin-bottom: .9rem; border-radius: var(--panel-radio); background: var(--superficie);
-      border: 1px solid var(--linea); border-left: 8px solid var(--sitio); }
-    .sitio h1 { margin: 0; font-size: 1.35rem; }
-    .sitio p { margin: .2rem 0 0; color: var(--tinta-suave); }
-    .estado { font-weight: 700; color: #868e96; } .estado.on { color: var(--follaje); }
-    .kpis { display: flex; gap: 1rem; flex-wrap: wrap; } .kpis b { font-size: 1.2rem; }
-    .mapa-pasajero { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between;
-      padding: .6rem .9rem; border: 1px dashed var(--linea, #d8cfc4); border-radius: .8rem; margin: .5rem 0; }
-    .mapa-pasajero small { display: block; color: var(--tinta-suave, #6b6259); }
-    .vistas { display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: .8rem; }
-    .vistas button { font: inherit; padding: .45rem .9rem; border-radius: 999px; border: 1px solid var(--linea); background: var(--superficie); cursor: pointer; }
-    .vistas button.on { background: var(--tinta); color: var(--fondo); border-color: var(--tinta); }
-    .ficha h2 { margin: 0 0 .4rem; font-size: 1.1rem; }
-    .lista { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .5rem; }
-    .lista li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; padding: .6rem .8rem; border: 1px solid var(--linea); border-radius: var(--panel-radio); }
+    .sitio { margin: .4rem 0 1rem; }
+    .sitio h1 { display: flex; align-items: center; gap: .6rem; margin: 0; }
+    .sitio h1 i { flex: none; width: 1.1rem; height: 1.1rem; border-radius: .35rem; }
+    .sitio p { margin: .45rem 0 0; color: var(--tinta-suave); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.2rem, 1fr)); gap: .7rem; margin: 0 0 1.1rem; }
+    .kpis div { background: var(--superficie); border: 1px solid var(--linea); border-radius: .9rem; padding: .75rem .95rem; box-shadow: 0 1px 2px rgb(42 31 26 / .06); }
+    .kpis dt { font-size: .85rem; font-weight: 600; color: var(--tinta-suave); }
+    .kpis dd { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.8rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .kpis dd small { font-family: var(--font-body); font-size: .9rem; font-weight: 600; color: var(--tinta-suave); }
+    .kpis .atender { border-color: #e08a00; background: color-mix(in srgb, #e08a00 14%, var(--superficie)); }
+    .mapa-pasajero { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between;
+      padding: .75rem 1rem; border: 1px solid var(--linea); background: var(--superficie); border-radius: .9rem; margin: 0 0 1rem; }
+    .mapa-pasajero > span { flex: 1 1 18rem; }
+    .mapa-pasajero small { display: block; color: var(--tinta-suave); }
+    .vistas, .conteo { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0 0 1rem; }
+    .vistas button, .conteo button { font: inherit; font-weight: 600; color: inherit; padding: .55rem 1rem; border-radius: 999px; border: 1px solid var(--linea); background: var(--superficie); cursor: pointer; }
+    .conteo button { padding: .45rem .85rem; font-size: .92rem; } .conteo b { margin-left: .2rem; }
+    .vistas button.on, .conteo button.on { background: var(--tinta); color: var(--fondo); border-color: var(--tinta); }
+
+    .despacho { display: grid; gap: 1.1rem; align-items: start; }
+    .lado { display: grid; gap: 1.1rem; min-width: 0; }
+    .ficha { min-width: 0; padding: 1.15rem; background: var(--superficie); border: 1px solid var(--linea); border-radius: 1rem;
+      box-shadow: 0 1px 2px rgb(42 31 26 / .06), 0 6px 20px rgb(42 31 26 / .07); }
+    .ficha h2 { margin: 0 0 .5rem; font-family: var(--font-display); font-size: 1.3rem; }
+    .ficha h3 { font-family: var(--font-display); font-size: 1.1rem; margin: 1.2rem 0 .4rem; }
+    .ficha .ayuda { margin: 0 0 .9rem; }
+    @media (min-width: 80rem) {
+      .despacho { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+      .dos { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 1.4rem; align-items: start; }
+      .dos > h2, .dos > .alerta { grid-column: 1 / -1; }
+    }
+
+    .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+    .lista li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .7rem; padding: .75rem .9rem; border: 1px solid var(--linea); border-radius: .85rem; }
     .lista li.sin-confirmar { border-style: dashed; }
     .lista li.apagada { opacity: .6; }
+    .lista li.vacio { justify-content: center; text-align: center; border-style: dashed; color: var(--tinta-suave); padding: 1.4rem; }
     .lista small { display: block; color: var(--tinta-suave); }
-    .fila { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
-    .fila select { min-width: 12rem; }
-    .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .6rem; align-items: end; border-top: 1px dashed var(--linea); padding-top: .8rem; }
+    .fila { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
+    .fila select { min-width: 12rem; flex: 1 1 12rem; }
+    .quien { display: flex; gap: .7rem; align-items: center; min-width: 0; }
+    .quien > div { min-width: 0; }
+    .unidad { flex: none; display: grid; place-items: center; min-width: 2.5rem; height: 2.5rem; padding: 0 .3rem; box-sizing: border-box; border-radius: .75rem; color: #fff;
+      font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgb(0 0 0 / .45); }
+    .unidad.sin { background: var(--fondo-alt) !important; color: var(--tinta-suave); text-shadow: none; }
+
+    .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; align-items: end; margin-top: 1rem; padding: 1rem; background: var(--fondo); border: 1px solid var(--linea); border-radius: .9rem; }
+    .dos .form { margin-top: 0; }
     .form .ancho, .form .titulo { grid-column: 1 / -1; }
-    .form .titulo { margin: 0; font-weight: 700; }
-    .alerta { background: #fff7ed; border: 1px solid #fdba74; border-radius: .5rem; padding: .6rem .8rem; }
-    .vencida { color: #c92a2a; font-weight: 700; } .por-vencer { color: #e8590c; font-weight: 700; }
-    .quien { display: flex; gap: .65rem; align-items: center; min-width: 0; }
+    .form .titulo { margin: 0; font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; }
+    .alerta { background: #fdf3df; color: #5c3d00; border: 1px solid #ecd6a4; border-radius: .8rem; padding: .75rem .9rem; }
+    .vencida { color: #c92a2a; font-weight: 700; } .por-vencer { color: #b8500b; font-weight: 700; }
     .foto-chofer { display: flex; gap: .9rem; align-items: center; }
     .foto-chofer label.btn { display: inline-flex; margin: 0 .4rem 0 0; }
     .foto-chofer small { display: block; color: var(--tinta-suave); margin-top: .3rem; max-width: 30rem; }
     .grande { width: 4.5rem; height: 4.5rem; }
     .btn.deshabilitado { opacity: .6; pointer-events: none; }
-    .conteo { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 .8rem; }
-    .chip { display: inline-block; font-size: .78rem; font-weight: 600; padding: .1rem .55rem; border-radius: 999px; margin-right: .3rem; }
-    .chip b { font-size: .95rem; }
-    .chip.verde { background: #d3f9d8; color: #2b8a3e; } .chip.ambar { background: #fff3bf; color: #a35f00; }
-    .chip.azul { background: #d0ebff; color: #1864ab; } .chip.rojo { background: #ffe3e3; color: #c92a2a; }
-    .chip.gris { background: #e9ecef; color: #495057; }
+    .chip { display: inline-block; font-size: .8rem; font-weight: 700; padding: .18rem .65rem; border-radius: 999px; }
+    .chip.verde { background: #e0f1e6; color: #1d6b3c; } .chip.ambar { background: #fdefd2; color: #8a4b00; }
+    .chip.azul { background: #dcebfa; color: #1a5a96; } .chip.rojo { background: #fde4e4; color: #b02525; }
+    .chip.gris { background: #ece8e2; color: #5c5148; }
     .btn.peligro { color: #c92a2a; }
     .permiso { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
     .permiso label { flex: 1 1 16rem; }
-    .viajes .viaje { display: grid; gap: .45rem; justify-content: stretch; }
-    .viajes .viaje.espera { border-color: #f59f00; box-shadow: 0 0 0 2px #fff3bf inset; }
+    .viajes .viaje { display: grid; gap: .6rem; justify-content: stretch; }
+    .viajes .viaje.espera { border-color: #e08a00; background: color-mix(in srgb, #e08a00 8%, var(--superficie)); }
     .cab { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
     .cab small { margin-left: auto; }
     .ruta-b { margin: 0; }
     .viaje .quien span { color: var(--tinta-suave); }
     .viaje .chat { max-width: 34rem; }
-    .compacta li { justify-content: flex-start; padding: .4rem .7rem; font-size: .9rem; }
-    .leyenda { display: flex; flex-wrap: wrap; gap: .3rem; margin: .6rem 0 0; }
-    .viajes .viaje.programado { border-left: 5px solid #1864ab; }
-    .tag.tarde { background: #ffe3e3; color: #c92a2a; }
-    .viaje-tag { background: #d0ebff; color: #1864ab; }
-    h3 { font-size: 1rem; margin: .4rem 0; }
-    .tag { font-size: .7rem; padding: .05rem .4rem; border-radius: 999px; background: #fff3bf; margin-left: .35rem; }
+    .compacta li { justify-content: flex-start; padding: .55rem .8rem; font-size: .92rem; }
+    .leyenda { display: flex; flex-wrap: wrap; gap: .35rem; margin: .7rem 0 0; }
+    app-mapa-viaje { display: block; border-radius: .9rem; overflow: hidden; }
+    .tag { font-size: .75rem; font-weight: 700; padding: .1rem .5rem; border-radius: 999px; background: #fdefd2; color: #8a4b00; margin-left: .35rem; }
+    .tag.tarde { background: #fde4e4; color: #b02525; }
+    .viaje-tag { background: #dcebfa; color: #1a5a96; }
   `,
 })
 export class TaxisPage {
@@ -501,6 +564,13 @@ export class TaxisPage {
   protected readonly libres = computed(() =>
     (this.lista.value() ?? []).filter((f) => f.chofer && f.dia?.estado === 'EN_SERVICIO' && !f.enViaje));
   protected readonly lista = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.lista(params) });
+  /** Pase de lista: null = todos. */
+  protected readonly filtroLista = signal<EstadoChofer | null>(null);
+  protected readonly filasVisibles = computed(() => {
+    const e = this.filtroLista();
+    return (this.lista.value() ?? []).filter((f) => !e || f.dia?.estado === e);
+  });
+  protected readonly indicadores = computed(() => indicadoresBase(this.viajes.value(), this.lista.value()));
   protected readonly cuenta = computed(() => conteo(this.lista.value() ?? []));
   protected readonly estados = ESTADOS;
   protected readonly ordenEstados = ['EN_SERVICIO', 'COMIDA', 'PERMISO', 'SIN_LISTA', 'FALTA', 'TERMINO'] as const;

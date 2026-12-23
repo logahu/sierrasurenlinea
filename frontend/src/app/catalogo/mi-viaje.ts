@@ -1,3 +1,4 @@
+import { acentoLegible } from '../color';
 import { CurrencyPipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { mensajeDeError } from '../admin/autorizacion';
@@ -24,7 +25,7 @@ const PASOS: Record<string, string> = {
   imports: [Avatar, ChatViaje, CurrencyPipe, BotonAvisos, MapaViaje],
   template: `
     @let v = viaje();
-    <section class="viaje" [style.--sitio]="v.color" aria-live="polite">
+    <section class="viaje" [style.--sitio]="legible(v.color)" aria-live="polite">
       <header>
         <span class="chip" [class]="'chip ' + estados[v.estado].clase">{{ estados[v.estado].texto }}</span>
         <small>Viaje {{ v.folio }}@if (v.prueba) { · prueba }</small>
@@ -71,8 +72,8 @@ const PASOS: Record<string, string> = {
       }
 
       <dl class="ruta">
-        <div><dt>Recoger en</dt><dd>{{ v.origen }}@if (v.origenReferencia) { · {{ v.origenReferencia }} }</dd></div>
-        <div><dt>Destino</dt><dd>{{ v.destino }}@if (v.destinoReferencia) { · {{ v.destinoReferencia }} }</dd></div>
+        <div><dt><i class="a" aria-hidden="true">A</i>Recoger en</dt><dd>{{ v.origen }}@if (v.origenReferencia) { · {{ v.origenReferencia }} }</dd></div>
+        <div><dt><i class="b" aria-hidden="true">B</i>Destino</dt><dd>{{ v.destino }}@if (v.destinoReferencia) { · {{ v.destinoReferencia }} }</dd></div>
         @if (v.estimado != null && v.cobrado == null) {
           <div><dt>Aprox.</dt><dd>{{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</dd></div>
         }
@@ -100,11 +101,14 @@ const PASOS: Record<string, string> = {
     </section>
   `,
   styles: `
-    .viaje { --sitio: #e8590c; background: var(--superficie, #fff); border: 1px solid var(--linea, #e5ddd2); border-top: 6px solid var(--sitio);
-      border-radius: 1rem; padding: 1rem; display: grid; gap: .8rem; }
+    .viaje { --sitio: #e8590c; background: var(--superficie, #fff); border: 1px solid var(--linea, #e5ddd2); border-radius: 1.1rem; padding: 1.15rem; display: grid; gap: .95rem;
+      box-shadow: 0 1px 2px rgb(42 31 26 / .06), 0 6px 20px rgb(42 31 26 / .07); }
     header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
     header small { color: var(--tinta-suave, #6b6259); }
-    h2 { margin: 0; font-size: 1.3rem; } h3 { margin: 0; font-size: 1rem; }
+    h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 700; } h2 { font-size: 1.45rem; } h3 { font-size: 1.1rem; }
+    .ruta i { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-right: .5rem; border-radius: 50%; color: #fff; font-style: normal; font-weight: 700; font-size: .8rem; }
+    .ruta i.a { background: #0e7c86; } .ruta i.b { background: #c92a60; }
+    app-mapa-viaje { display: block; border-radius: .9rem; overflow: hidden; }
     .nota { margin: 0; color: var(--tinta-suave, #6b6259); font-size: .9rem; }
     .chip { font-size: .85rem; font-weight: 700; padding: .15rem .7rem; border-radius: 999px; }
     .chip.verde { background: #d3f9d8; color: #2b8a3e; } .chip.ambar { background: #fff3bf; color: #a35f00; }
@@ -117,23 +121,24 @@ const PASOS: Record<string, string> = {
     .foto { width: 4.5rem; height: 4.5rem; }
     .unidad { font-weight: 600; }
     .llego { font-weight: 700; color: #2b8a3e; }
-    .eta { margin: 0; font-size: 1.1rem; } .eta small { color: var(--tinta-suave, #6b6259); font-size: .85rem; margin-left: .3rem; }
+    .eta { margin: 0; font-size: 1.05rem; } .eta b { font-family: var(--font-display); font-size: 1.9rem; line-height: 1; } .eta small { color: var(--tinta-suave, #6b6259); font-size: .85rem; margin-left: .3rem; }
     .pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: .25rem; font-size: .72rem; text-align: center; }
     .pasos li { padding-top: .45rem; border-top: 4px solid var(--linea, #e5ddd2); color: var(--tinta-suave, #6b6259); }
     .pasos li.hecho { border-color: var(--sitio); color: inherit; }
     .pasos li.actual { font-weight: 700; }
     .ruta { margin: 0; display: grid; gap: .35rem; }
-    .ruta div { display: grid; grid-template-columns: 6.5rem 1fr; gap: .5rem; }
+    .ruta div { display: grid; grid-template-columns: 8.5rem 1fr; gap: .5rem; }
     .ruta dt { color: var(--tinta-suave, #6b6259); } .ruta dd { margin: 0; font-weight: 600; }
     .error { color: #c92a2a; margin: 0; }
     .acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
     .acciones > * { flex: 1 1 10rem; text-align: center; font: inherit; font-weight: 700; padding: .7rem 1rem; border-radius: 999px; cursor: pointer; text-decoration: none; }
-    .btn-sec { border: 2px solid var(--sitio); color: var(--sitio); background: transparent; }
-    .btn-cancelar { border: 1px solid #e03131; color: #c92a2a; background: transparent; }
+    .btn-sec { border: 1px solid var(--linea); color: inherit; background: var(--superficie); }
+    .btn-cancelar { border: 1px solid #f3c4c4; color: #c92a2a; background: var(--superficie); }
     .btn-otro { border: 0; background: var(--sitio); color: #fff; }
   `,
 })
 export class MiViaje {
+  protected readonly legible = acentoLegible;
   readonly inicial = input.required<ViajeTaxi>();
   /** El pasajero quiere pedir otro (el viaje ya terminó o se canceló). */
   readonly otro = output<void>();

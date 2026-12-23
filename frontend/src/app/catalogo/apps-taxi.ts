@@ -33,7 +33,7 @@ import { EN_APP } from '../modo-app';
       text-transform: uppercase; letter-spacing: .04em;
       background: color-mix(in srgb, var(--cempasuchil) 22%, transparent);
     }
-    .btn { flex: none; text-decoration: none; }
+    .btn { flex: none; text-decoration: none; padding: .6rem 1.1rem; border: 1px solid var(--linea); border-radius: 999px; font-weight: 600; color: var(--tinta); }
     @media (max-width: 30rem) {
       .apps-taxi { flex-wrap: wrap; }
       .btn { width: 100%; justify-content: center; text-align: center; }

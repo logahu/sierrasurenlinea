@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { acentoLegible } from '../../color';
 import { Avatar } from '../../compartido/avatar';
 import { esFoto } from '../../compartido/avatares';
 import { ESTADOS, detalleDia, hora, textoAccion } from './asistencia';
@@ -26,7 +27,7 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
     @if (turno.error(); as e) {
       <p class="error" role="alert">{{ mensaje(e) }}</p>
     } @else if (turno.value(); as t) {
-      <section class="turno" [style.--sitio]="t.color">
+      <section class="turno" [style.--sitio]="legible(t.color)">
         <div class="yo">
           <app-avatar class="grande" [avatar]="t.avatar" [nombre]="t.nombre" />
           <div>
@@ -41,10 +42,9 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
             }
           </div>
         </div>
-        <p class="horario">Turno de {{ t.turnoInicio }} a {{ t.turnoFin }} ·
-          <strong [class.on]="t.enTurno">{{ t.enTurno ? 'En turno' : 'Fuera de turno' }}</strong></p>
+        <p class="horario">Turno de {{ t.turnoInicio }} a {{ t.turnoFin }} · <strong>{{ t.enTurno ? 'En turno' : 'Fuera de turno' }}</strong></p>
         @if (!foto(t.avatar)) {
-          <p class="nota">Aún no tienes foto. Pídele a la base que te tome una: es la que verá el pasajero.</p>
+          <p class="nota foto">Aún no tienes foto. Pídele a la base que te tome una: es la que verá el pasajero.</p>
         }
       </section>
 
@@ -98,35 +98,39 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
     }
   `,
   styles: `
-    .turno { --sitio: #e8590c; padding: 1.2rem; border-radius: var(--panel-radio); background: var(--superficie);
-      border: 1px solid var(--linea); border-top: 8px solid var(--sitio); display: grid; gap: .5rem; margin-bottom: 1rem; }
+    :host { display: block; max-width: 34rem; }
+    .turno { --sitio: #c74a07; padding: 1.2rem; border-radius: 1.1rem; background: var(--sitio); color: #fff; display: grid; gap: .7rem; margin-bottom: 1rem;
+      box-shadow: 0 6px 20px rgb(42 31 26 / .14); }
     .yo { display: flex; gap: 1rem; align-items: center; }
-    .grande { width: 4.5rem; height: 4.5rem; }
-    .sitio { margin: 0; color: var(--tinta-suave); }
-    h1 { margin: 0; font-size: 1.5rem; } h1 span { color: var(--sitio); }
-    h2 { margin: 0 0 .4rem; font-size: 1.05rem; }
-    p { margin: 0; }
-    .nota { color: var(--tinta-suave); }
-    .horario strong { color: #868e96; } .horario strong.on { color: var(--follaje); }
-    .estado, .dia { padding: 1rem 1.2rem; border-radius: var(--panel-radio); background: var(--superficie);
-      border: 1px solid var(--linea); display: grid; gap: .55rem; margin-bottom: 1rem; }
-    .detalle { font-size: 1.1rem; font-weight: 600; }
-    .chip { justify-self: start; font-size: .85rem; font-weight: 700; padding: .15rem .7rem; border-radius: 999px; }
-    .chip.verde { background: #d3f9d8; color: #2b8a3e; } .chip.ambar { background: #fff3bf; color: #a35f00; }
-    .chip.azul { background: #d0ebff; color: #1864ab; } .chip.rojo { background: #ffe3e3; color: #c92a2a; }
-    .chip.gris { background: #e9ecef; color: #495057; }
-    .acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .acciones .btn { min-height: 2.8rem; padding-inline: 1.1rem; }
-    .permiso { display: grid; gap: .5rem; }
-    .permiso input { width: 100%; }
-    .dia ol { margin: 0; padding-left: 1.1rem; display: grid; gap: .25rem; }
-    .dia small { color: var(--tinta-suave); }
+    .grande { flex: none; width: 4.5rem; height: 4.5rem; border-radius: 50%; box-shadow: 0 0 0 3px rgb(255 255 255 / .85); }
+    h1 { margin: 0; font-size: 1.55rem; line-height: 1.15; color: inherit; } h1 span { white-space: nowrap; }
+    h2 { margin: 0 0 .4rem; font-family: var(--font-display); font-size: 1.2rem; }
+    p { margin: 0; line-height: 1.4; }
+    .horario, .turno .foto { padding-top: .7rem; border-top: 1px solid rgb(255 255 255 / .35); }
+    .nota { color: var(--tinta-suave); } .turno .nota { color: inherit; }
+    .estado, .dia { padding: 1.15rem; border-radius: 1.1rem; background: var(--superficie); border: 1px solid var(--linea); display: grid; gap: .65rem; margin-bottom: 1rem;
+      box-shadow: 0 1px 2px rgb(42 31 26 / .06), 0 6px 20px rgb(42 31 26 / .07); }
+    .detalle { font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; line-height: 1.25; }
+    p.chip { justify-self: start; }
+    .chip { display: inline-block; font-size: .8rem; font-weight: 700; padding: .18rem .65rem; border-radius: 999px; }
+    .chip.verde { background: #e0f1e6; color: #1d6b3c; } .chip.ambar { background: #fdefd2; color: #8a4b00; }
+    .chip.azul { background: #dcebfa; color: #1a5a96; } .chip.rojo { background: #fde4e4; color: #b02525; }
+    .chip.gris { background: #ece8e2; color: #5c5148; }
+    .acciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .55rem; }
+    .acciones .btn { min-height: 3.1rem; padding-inline: 1rem; font-size: 1rem; }
+    .permiso { display: grid; gap: .6rem; }
+    .permiso input { width: 100%; box-sizing: border-box; }
+    .dia ol { list-style: none; margin: 0; padding: 0; display: grid; }
+    .dia li { padding: .55rem 0; border-bottom: 1px solid var(--linea); } .dia li:last-child { border-bottom: 0; }
+    .dia li b { margin-right: .5rem; font-variant-numeric: tabular-nums; }
+    .dia small { margin-left: .35rem; color: var(--tinta-suave); }
   `,
 })
 export class MiTurnoPage {
   private readonly dialogo = inject(Dialogo);
   private readonly api = inject(TaxisApi);
   protected readonly mensaje = mensajeDeError;
+  protected readonly legible = acentoLegible;
   protected readonly estados = ESTADOS;
   protected readonly movimientos = MOVIMIENTOS;
   protected readonly detalle = detalleDia;

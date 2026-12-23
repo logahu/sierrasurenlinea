@@ -1,4 +1,4 @@
-import { diasParaVencer, etiquetaUnidad } from './taxis-page';
+import { diasParaVencer, etiquetaUnidad, indicadoresBase } from './taxis-page';
 import { menuDe } from '../menu-panel';
 
 describe('panel del sitio de taxis', () => {
@@ -17,5 +17,17 @@ describe('panel del sitio de taxis', () => {
     expect(textos('BASE').some((t) => t.startsWith('Pedidos'))).toBe(false);
     expect(textos('CHOFER')).toContain('Mi turno /admin/mi-turno');
     expect(textos('CHOFER').some((t) => t.startsWith('Pedidos'))).toBe(false);
+  });
+
+  it('indicadores de la base: en espera, libres, en viaje, en pausa y programados', () => {
+    const chofer = { id: 1 } as never;
+    const fila = (estado: string, enViaje: string | null = null) => ({ chofer, dia: { estado } as never, enViaje });
+    expect(
+      indicadoresBase(
+        { activos: [{ estado: 'SOLICITADO' }, { estado: 'ASIGNADO' }], programados: [{}] },
+        [fila('EN_SERVICIO'), fila('EN_SERVICIO', 'SIT-1'), fila('COMIDA'), fila('PERMISO'), fila('FALTA'), { chofer: null, dia: null, enViaje: null }],
+      ),
+    ).toEqual({ esperan: 1, programados: 1, libres: 1, enViaje: 1, pausa: 2 });
+    expect(indicadoresBase(undefined, undefined).libres).toBe(0);
   });
 });

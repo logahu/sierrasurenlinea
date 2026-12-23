@@ -32,7 +32,8 @@
   .aviso { background: color-mix(in srgb, var(--cempasuchil) 18%, var(--superficie)); border-left: 4px solid var(--cempasuchil); display: block; }
 
   .btn { min-height: 2.6rem; box-sizing: border-box; }
-  .btn.primario { background: var(--panel-acento); color: #fff; }
+  :where(.btn) { background: var(--superficie); color: var(--tinta); border: 1px solid var(--linea); }
+  .btn.primario { background: var(--panel-acento); border-color: var(--panel-acento); color: #fff; }
   .btn.secundario { background: var(--superficie); &:hover { background: var(--fondo-alt); filter: none; } }
   .btn:disabled { opacity: .55; cursor: default; filter: none; }
 }
@@ -666,7 +667,7 @@
 .pedido-lineas .linea-detalle { display: block; color: var(--tinta-suave); font-size: .8rem; }
 
 // La agenda en tablero necesita más ancho que las demás pantallas del panel.
-.panel:has(app-agenda-page) { max-width: 76rem; }
+.panel:has(app-agenda-page), .panel:has(app-taxis-page) { max-width: 76rem; }
 
 // El panel aprovecha pantallas anchas (el sitio público conserva su ancho).
 main.contenedor:has(> app-panel-layout),

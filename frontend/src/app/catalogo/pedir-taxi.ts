@@ -24,84 +24,101 @@ import { Dialogo } from '../compartido/dialogo';
   selector: 'app-pedir-taxi',
   imports: [CurrencyPipe, MiViaje, MapaUbicacion, MapaViaje],
   template: `
-    <section class="taxi" [style.--sitio]="negocio().colorPrimario" aria-labelledby="t-pedir">
-      <h2 id="t-pedir">{{ viaje() ? 'Tu viaje' : 'Pide tu taxi' }}</h2>
+    <section class="taxi" [class.con-viaje]="!!viaje()" aria-labelledby="t-pedir">
       @if (viaje(); as v) {
-        @if (v.sitioSlug !== negocio().slug) { <p class="nota otro-sitio">Este viaje lo pediste a {{ v.sitio }}.</p> }
-        <app-mi-viaje [inicial]="v" (otro)="viaje.set(null)" />
+        <div class="columna">
+          <h2 id="t-pedir">Tu viaje</h2>
+          @if (v.sitioSlug !== negocio().slug) { <p class="nota">Este viaje lo pediste a {{ v.sitio }}.</p> }
+          <app-mi-viaje [inicial]="v" (otro)="viaje.set(null)" />
+        </div>
       } @else {
-      <form (submit)="$event.preventDefault(); pedirEnApp()" novalidate>
-        <label>Recógeme en
-          <input list="taxi-colonias" maxlength="100" [value]="origen()" (input)="origen.set($any($event.target).value)"
-                 placeholder="Tu colonia o dirección" autocomplete="off" />
-        </label>
-        <label>Referencia <small>(opcional)</small>
-          <input maxlength="120" [value]="referencia()" (input)="referencia.set($any($event.target).value)"
-                 placeholder="Casa de portón verde, frente a la tienda…" />
-        </label>
-        <div class="ubicacion">
-          @if (punto()) {
-            <span>📍 Punto marcado: el chofer llega justo ahí.</span>
-            <button type="button" class="link" (click)="mapaOrigen.set(!mapaOrigen())">{{ mapaOrigen() ? 'Ocultar mapa' : 'Ver en el mapa' }}</button>
-            <button type="button" class="link" (click)="punto.set(null)">Quitar</button>
+      <form class="hoja" (submit)="$event.preventDefault(); pedirEnApp()" novalidate>
+        <h2 id="t-pedir">Pide tu taxi</h2>
+        <div class="segmento" role="group" aria-label="¿Cuándo lo necesitas?">
+          <button type="button" [class.on]="!programar()" [attr.aria-pressed]="!programar()" (click)="programar.set(false)">Ahora</button>
+          <button type="button" [class.on]="programar()" [attr.aria-pressed]="programar()" (click)="programar.set(true)">A una hora</button>
+        </div>
+        @if (programar()) {
+          @if (conCuenta()) {
+            <div class="fecha-hora">
+              <label>Día <input type="date" [min]="hoy" [max]="ultimoDia" [value]="fechaP()" (change)="fechaP.set($any($event.target).value)" /></label>
+              <label>Hora <input type="time" min="06:00" max="21:59" step="300" [value]="horaP()" (change)="horaP.set($any($event.target).value)" /></label>
+            </div>
+            <p class="nota">De 30 minutos a 7 días antes, entre 6:00 y 22:00. Te recordamos 1 hora antes y la base puede
+              apartarte un chofer. Cancela sin problema hasta 15 minutos antes.</p>
           } @else {
-            <button type="button" class="link" (click)="usarUbicacion()" [disabled]="buscando()">
-              {{ buscando() ? 'Buscando tu ubicación…' : '📍 Usar mi ubicación actual' }}</button>
-            <button type="button" class="link" (click)="mapaOrigen.set(!mapaOrigen())">{{ mapaOrigen() ? 'Ocultar mapa' : '🗺️ Marcar en el mapa' }}</button>
+            <label class="campo">Día y hora
+              <input maxlength="40" [value]="hora()" (input)="hora.set($any($event.target).value)" placeholder="Mañana a las 6:30" /></label>
           }
+        }
+
+        <div class="puntos">
+          <div class="punto">
+            <i class="a" aria-hidden="true">A</i>
+            <div>
+              <label>Te recogemos en
+                <input list="taxi-colonias" maxlength="100" [value]="origen()" (input)="origen.set($any($event.target).value)"
+                       placeholder="Tu colonia o dirección" autocomplete="off" /></label>
+              <input class="ref" maxlength="120" [value]="referencia()" (input)="referencia.set($any($event.target).value)"
+                     aria-label="Referencia de dónde te recogemos (opcional)" placeholder="Referencia: portón verde, frente a la tienda…" />
+              <div class="ubicacion">
+                @if (punto()) {
+                  <span class="marcado">✓ Punto marcado: el chofer llega justo ahí</span>
+                  <button type="button" class="mini" (click)="mapaOrigen.set(!mapaOrigen())">{{ mapaOrigen() ? 'Ocultar mapa' : 'Ver en el mapa' }}</button>
+                  <button type="button" class="mini" (click)="punto.set(null)">Quitar</button>
+                } @else {
+                  <button type="button" class="mini" (click)="usarUbicacion()" [disabled]="buscando()">
+                    {{ buscando() ? 'Buscando tu ubicación…' : '📍 Usar mi ubicación' }}</button>
+                  <button type="button" class="mini" (click)="mapaOrigen.set(!mapaOrigen())">{{ mapaOrigen() ? 'Ocultar mapa' : '🗺️ Marcar en el mapa' }}</button>
+                }
+              </div>
+            </div>
+          </div>
+          @if (mapaOrigen()) { <app-mapa-ubicacion class="mapa" para="recoger" [(punto)]="punto" /> }
+          <div class="punto">
+            <i class="b" aria-hidden="true">B</i>
+            <div>
+              <label>Vas a
+                <input list="taxi-colonias" maxlength="100" [value]="destino()" (input)="destino.set($any($event.target).value)"
+                       placeholder="Colonia o lugar de destino" autocomplete="off" /></label>
+              <input class="ref" maxlength="120" [value]="refDestino()" (input)="refDestino.set($any($event.target).value)"
+                     aria-label="Referencia del destino (opcional)" placeholder="Referencia: hospital, mercado, terminal…" />
+              <div class="ubicacion">
+                @if (puntoDestino()) {
+                  <span class="marcado">✓ Destino marcado</span>
+                  <button type="button" class="mini" (click)="puntoDestino.set(null)">Quitar</button>
+                }
+                <button type="button" class="mini" (click)="mapaDestino.set(!mapaDestino())">{{ mapaDestino() ? 'Ocultar mapa' : '🗺️ Marcar en el mapa' }}</button>
+              </div>
+            </div>
+          </div>
+          @if (mapaDestino()) { <app-mapa-ubicacion class="mapa" para="destino" [(punto)]="puntoDestino" /> }
         </div>
-        @if (mapaOrigen()) { <app-mapa-ubicacion class="mapa" para="recoger" [(punto)]="punto" /> }
-        <label>Voy a
-          <input list="taxi-colonias" maxlength="100" [value]="destino()" (input)="destino.set($any($event.target).value)"
-                 placeholder="Colonia o lugar de destino" autocomplete="off" />
-        </label>
-        <label>Referencia del destino <small>(opcional)</small>
-          <input maxlength="120" [value]="refDestino()" (input)="refDestino.set($any($event.target).value)" placeholder="Hospital, mercado, terminal…" />
-        </label>
-        <div class="ubicacion">
-          @if (puntoDestino()) { <span>🏁 Destino marcado en el mapa.</span> <button type="button" class="link" (click)="puntoDestino.set(null)">Quitar</button> }
-          <button type="button" class="link" (click)="mapaDestino.set(!mapaDestino())">{{ mapaDestino() ? 'Ocultar mapa' : '🗺️ Marcar el destino en el mapa' }}</button>
+        <datalist id="taxi-colonias">
+          @for (c of colonias(); track c.id) { <option [value]="c.nombre"></option> }
+        </datalist>
+
+        <div class="renglon">
+          <span id="t-pasajeros">Pasajeros</span>
+          <div class="segmento chico" role="group" aria-labelledby="t-pasajeros">
+            @for (n of [1, 2, 3, 4]; track n) {
+              <button type="button" [class.on]="n === pasajeros()" [attr.aria-pressed]="n === pasajeros()" (click)="pasajeros.set(n)">{{ n }}</button>
+            }
+          </div>
         </div>
-        @if (mapaDestino()) { <app-mapa-ubicacion class="mapa" para="destino" [(punto)]="puntoDestino" /> }
-        <label>Pasajeros
-          <select (change)="pasajeros.set(+$any($event.target).value)">
-            @for (n of [1, 2, 3, 4]; track n) { <option [value]="n" [selected]="n === pasajeros()">{{ n }}</option> }
-          </select>
-        </label>
         @if (!programar() && espera.value(); as e) {
-          <p class="espera" role="status">
+          <p class="espera" [class.sin]="e.libres === 0" role="status">
             @if (e.libres === 0) { Ahora no hay taxis libres; la base te asigna uno en cuanto se desocupe. }
             @else {
-              🚕 {{ e.libres }} {{ e.libres === 1 ? 'taxi libre' : 'taxis libres' }}
+              <b>{{ e.libres }} {{ e.libres === 1 ? 'taxi libre' : 'taxis libres' }}</b>
               @if (e.minutos != null) { · el más cercano llega en unos <b>{{ e.minutos }} min</b> }
               @else if (!punto()) { · marca dónde te recogemos para ver el tiempo de llegada }
             }
           </p>
         }
-        <datalist id="taxi-colonias">
-          @for (c of colonias(); track c.id) { <option [value]="c.nombre"></option> }
-        </datalist>
-        <fieldset class="cuando">
-          <legend>¿Cuándo?</legend>
-          <label class="op"><input type="radio" name="cuando" [checked]="!programar()" (change)="programar.set(false)" /> Ahora</label>
-          <label class="op"><input type="radio" name="cuando" [checked]="programar()" (change)="programar.set(true)" /> A una hora</label>
-          @if (programar()) {
-            @if (conCuenta()) {
-              <span class="fecha-hora">
-                <input type="date" [min]="hoy" [max]="ultimoDia" [value]="fechaP()" (change)="fechaP.set($any($event.target).value)" aria-label="Día" />
-                <input type="time" min="06:00" max="21:59" step="300" [value]="horaP()" (change)="horaP.set($any($event.target).value)" aria-label="Hora" />
-              </span>
-            } @else {
-              <input class="hora" maxlength="40" [value]="hora()" (input)="hora.set($any($event.target).value)" placeholder="Mañana a las 6:30" aria-label="Día y hora" />
-            }
-          }
-        </fieldset>
-        @if (programar() && conCuenta()) {
-          <p class="nota reglas">De 30 minutos a 7 días antes, entre 6:00 y 22:00. Te recordamos 1 hora antes y la base puede
-            apartarte un chofer. Cancela sin problema hasta 15 minutos antes.</p>
-        }
         @if (tarifaDestino(); as t) {
-          <p class="precio">Precio aproximado: <strong>{{ t.precio | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong> · zona {{ t.nombre }}</p>
+          <p class="precio"><span>Precio aproximado<small>Zona {{ t.nombre }}</small></span>
+            <strong>{{ t.precio | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong></p>
         }
         @if (falta(); as f) { <p class="falta" role="alert">{{ f }}</p> }
         <div class="acciones">
@@ -120,15 +137,19 @@ import { Dialogo } from '../compartido/dialogo';
           @if (negocio().telefono; as tel) { <a class="btn-tel" [href]="telefono(tel)">Llamar a la base</a> }
         </div>
         <p class="nota">
-          @if (programar() && conCuenta()) { Verás aquí abajo tus viajes programados; 20 minutos antes empieza a buscarse tu taxi. }
+          @if (programar() && conCuenta()) { Verás aquí tus viajes programados; 20 minutos antes empieza a buscarse tu taxi. }
           @else if (programar()) { Los viajes a una hora se confirman con la base por WhatsApp. }
           @else if (conCuenta()) { Verás quién te recoge, su unidad y placas, y podrás escribirle. }
           @else { Con tu cuenta ves quién te recoge, su unidad y placas, y le escribes al chofer. }
         </p>
+        @if (listo(); as l) { <p class="listo" role="status">✓ {{ l }}</p> }
       </form>
-      @if (listo(); as l) { <p class="listo" role="status">✅ {{ l }}</p> }
+      }
+
+      <div class="columna">
+      @if (!viaje()) {
       @if (programados.value()?.length) {
-        <section class="programados" aria-label="Tus viajes programados">
+        <section class="hoja programados" aria-label="Tus viajes programados">
           <h3>Tus viajes programados</h3>
           <ul>
             @for (p of programados.value(); track p.id) {
@@ -146,91 +167,114 @@ import { Dialogo } from '../compartido/dialogo';
       }
 
       @if (libres.value()?.sitios?.length) {
-        <section class="libres" aria-labelledby="t-libres">
-          <div class="libres-cab">
-            <h3 id="t-libres">Taxis libres ahora</h3>
-            <label>Ver
-              <select (change)="filtroSitio.set($any($event.target).value)" aria-label="Filtrar por sitio">
-                <option value="" [selected]="filtroSitio() === ''">Todos los sitios</option>
-                @for (s of libres.value()!.sitios; track s.slug) {
-                  <option [value]="s.slug" [selected]="filtroSitio() === s.slug">{{ s.nombre }} ({{ s.libres }})</option>
-                }
-              </select>
-            </label>
-          </div>
-          <app-mapa-viaje [marcas]="marcasLibres()" alto="18rem" descripcion="Mapa con los taxis libres, en ubicación aproximada" />
+        <section class="hoja libres" aria-labelledby="t-libres">
+          <div class="cab"><h3 id="t-libres">Taxis libres ahora</h3><span class="cuantos">{{ marcasLibres().length }} en el mapa</span></div>
+          @if (libres.value()!.sitios.length > 1) {
+            <div class="filtros" role="group" aria-label="Filtrar por sitio">
+              <button type="button" [class.on]="filtroSitio() === ''" [attr.aria-pressed]="filtroSitio() === ''" (click)="filtroSitio.set('')">Todos</button>
+              @for (s of libres.value()!.sitios; track s.slug) {
+                <button type="button" [class.on]="filtroSitio() === s.slug" [attr.aria-pressed]="filtroSitio() === s.slug" (click)="filtroSitio.set(s.slug)">{{ s.nombre }} ({{ s.libres }})</button>
+              }
+            </div>
+          }
+          <app-mapa-viaje [marcas]="marcasLibres()" alto="20rem" descripcion="Mapa con los taxis libres, en ubicación aproximada" />
           <p class="nota">
             @if (marcasLibres().length === 0) { Ahora no hay taxis libres en el mapa. }
             Solo aparecen taxis en servicio y libres. La ubicación es aproximada (unos {{ libres.value()!.metros }} m) y se actualiza sola.
           </p>
         </section>
       }
+      }
 
       @if (zonas().length) {
-        <div class="tarifas">
-          <h3>Tarifas por zona</h3>
+        <section class="hoja tarifas" aria-labelledby="t-tarifas">
+          <h3 id="t-tarifas">Tarifas por zona</h3>
           <ul>
             @for (t of zonas(); track t.id) {
-              <li><span><strong>{{ t.nombre }}</strong>@if (t.descripcion) { <small>{{ t.descripcion }}</small> }</span>
+              <li [class.elegida]="tarifaDestino()?.id === t.id"><span><strong>{{ t.nombre }}</strong>@if (t.descripcion) { <small>{{ t.descripcion }}</small> }</span>
                 <b>{{ t.precio | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</b></li>
             }
           </ul>
           @if (extras().length) {
             <p class="nota">Extras: @for (e of extras(); track e.id) { {{ e.nombre }} {{ e.precio | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}@if (!$last) {, } }</p>
           }
-        </div>
+        </section>
       }
-      }
+      </div>
     </section>
   `,
   styles: `
-    .taxi { --sitio: #e8590c; max-width: 60rem; margin: 1rem auto; padding: 0 1rem; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); align-items: start; }
-    h2 { grid-column: 1 / -1; margin: 0; font-size: 1.4rem; }
-    form, .tarifas { background: var(--superficie, #fff); border: 1px solid var(--linea, #e5ddd2); border-top: 5px solid var(--sitio); border-radius: 1rem; padding: 1rem; display: grid; gap: .75rem; }
-    label { display: grid; gap: .25rem; font-weight: 600; }
-    label small { font-weight: 400; color: var(--tinta-suave, #6b6259); }
-    input:not([type=radio]) { font: inherit; padding: .6rem .75rem; border: 1px solid var(--linea, #d8cfc4); border-radius: .6rem; }
-    .cuando { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
-    .cuando legend { font-weight: 600; margin-bottom: .25rem; }
-    .op { display: inline-flex; flex-direction: row; align-items: center; gap: .35rem; font-weight: 500; }
-    .hora { flex: 1 1 12rem; }
-    .precio { margin: 0; padding: .55rem .75rem; border-radius: .6rem; background: color-mix(in srgb, var(--sitio) 12%, #fff); }
-    .falta { margin: 0; color: #c92a2a; }
-    .acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .btn-wa, .btn-tel, .btn-app { flex: 1 1 10rem; text-align: center; font: inherit; font-weight: 700; padding: .75rem 1rem; border-radius: 999px; cursor: pointer; text-decoration: none; }
-    .btn-wa { border: 0; background: #25d366; color: #fff; }
-    .btn-wa.sec { background: transparent; color: #128c4a; border: 2px solid #25d366; }
-    .btn-app { flex: 2 1 12rem; border: 0; background: var(--sitio); color: #fff; font-size: 1.05rem; }
-    .btn-app:disabled { opacity: .6; }
-    select { font: inherit; padding: .55rem .75rem; border: 1px solid var(--linea, #d8cfc4); border-radius: .6rem; background: var(--superficie, #fff); color: inherit; }
-    .mapa { grid-column: 1 / -1; }
-    .fecha-hora { display: flex; gap: .5rem; flex-wrap: wrap; }
-    .fecha-hora input { font: inherit; padding: .5rem .6rem; border: 1px solid var(--linea, #d8cfc4); border-radius: .6rem; background: var(--superficie, #fff); color: inherit; }
-    .reglas { grid-column: 1 / -1; margin: -.2rem 0 0; font-size: .85rem; }
-    .listo { grid-column: 1 / -1; margin: 0; padding: .6rem .8rem; border-radius: .6rem; background: #d3f9d8; color: #1b4d2b; font-weight: 600; }
-    .programados { grid-column: 1 / -1; max-width: 36rem; }
-    .programados h3 { margin: .4rem 0; font-size: 1.05rem; }
-    .programados ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-    .programados li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .7rem .8rem;
-      border: 1px solid var(--linea, #e5ddd2); border-left: 5px solid var(--sitio); border-radius: .7rem; background: var(--superficie, #fff); }
+    :host { display: block; margin: 1.5rem 0; }
+    .taxi { display: grid; gap: 1.25rem; align-items: start; grid-template-columns: minmax(0, 1fr); }
+    @media (min-width: 56rem) { .taxi { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); } .taxi.con-viaje { grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); } }
+    .columna { display: grid; gap: 1.25rem; min-width: 0; }
+    .hoja { min-width: 0; background: var(--superficie); border: 1px solid var(--linea); border-radius: 1.1rem; padding: 1.15rem; display: grid; gap: .85rem;
+      box-shadow: 0 1px 2px rgb(42 31 26 / .06), 0 6px 20px rgb(42 31 26 / .07); }
+    h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 700; line-height: 1.15; }
+    h2 { font-size: 1.6rem; } h3 { font-size: 1.2rem; }
+    p { margin: 0; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--acento-texto); outline-offset: 1px; }
+
+    .segmento { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .2rem; padding: .2rem; border-radius: .8rem; background: var(--fondo-alt); }
+    .segmento button { border: 0; background: none; border-radius: .65rem; padding: .6rem .5rem; font-weight: 700; color: var(--tinta-suave); }
+    .segmento button.on { background: var(--superficie); color: var(--tinta); box-shadow: 0 1px 3px rgb(0 0 0 / .14); }
+    @media (prefers-color-scheme: dark) { .segmento button.on { background: color-mix(in srgb, var(--tinta) 20%, var(--superficie)); } }
+    .segmento.chico button { min-width: 2.75rem; }
+    .renglon { display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-weight: 600; }
+    .fecha-hora { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+    .fecha-hora label, .campo { display: grid; gap: .25rem; font-weight: 600; font-size: .9rem; min-width: 0; }
+    .fecha-hora input, .campo input { font: inherit; font-size: 1rem; min-width: 0; padding: .6rem .7rem; border: 1px solid var(--linea); border-radius: .7rem; background: var(--fondo); color: inherit; }
+
+    .puntos { display: grid; gap: .6rem; }
+    .punto { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: .7rem; padding: .75rem .8rem; border: 1.5px solid var(--linea); border-radius: .9rem; }
+    .punto:focus-within { border-color: var(--acento-texto); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 18%, transparent); }
+    .punto > i { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; color: #fff; font-style: normal; font-weight: 700; }
+    .punto > i.a { background: #0e7c86; } .punto > i.b { background: #c92a60; }
+    .punto > div { display: grid; gap: .3rem; min-width: 0; }
+    .punto label { display: grid; font-size: .8rem; font-weight: 600; color: var(--tinta-suave); }
+    .punto input { font: inherit; font-size: 1.05rem; font-weight: 700; color: var(--tinta); border: 0; background: none; padding: .15rem 0; min-width: 0; width: 100%; outline: none; }
+    .punto input.ref { font-size: .92rem; font-weight: 400; border-top: 1px dashed var(--linea); padding-top: .45rem; }
+    .punto input::placeholder { color: var(--tinta-suave); font-weight: 400; opacity: 1; }
+    .ubicacion { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; padding-top: .2rem; }
+    .mini { border: 1px solid var(--linea); background: var(--superficie); border-radius: 999px; padding: .4rem .75rem; font-size: .85rem; font-weight: 600; }
+    .mini:hover { background: var(--fondo-alt); }
+    .marcado { flex-basis: 100%; font-size: .88rem; font-weight: 700; color: var(--follaje); }
+
+    .espera { padding: .65rem .85rem; border-radius: .8rem; background: color-mix(in srgb, var(--follaje) 13%, var(--superficie)); line-height: 1.4; }
+    .espera.sin { background: color-mix(in srgb, #e08a00 16%, var(--superficie)); }
+    .precio { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-top: .8rem; border-top: 1px solid var(--linea); font-weight: 600; }
+    .precio small { display: block; font-weight: 400; color: var(--tinta-suave); }
+    .precio strong { font-family: var(--font-display); font-size: 1.9rem; line-height: 1; }
+    .falta { padding: .65rem .85rem; border-radius: .7rem; background: #fff0f0; border: 1px solid #f3c4c4; color: #8f1d1d; }
+    .listo { padding: .65rem .85rem; border-radius: .7rem; background: #e0f1e6; color: #1d5b35; font-weight: 600; }
+
+    .acciones { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+    .btn-app, .btn-wa, .btn-tel { text-align: center; font-weight: 700; padding: .8rem 1rem; border-radius: 999px; text-decoration: none; border: 1px solid var(--linea); background: var(--superficie); color: var(--tinta); }
+    .btn-app { grid-column: 1 / -1; border-color: var(--acento); background: var(--acento); color: #fff; font-size: 1.08rem; padding: .95rem 1rem; }
+    .btn-app:disabled { opacity: .6; cursor: default; }
+    .btn-wa:not(.sec) { grid-column: 1 / -1; background: #0d7a3f; border-color: #0d7a3f; color: #fff; }
+    .btn-wa.sec { color: var(--follaje); }
+    .nota { font-size: .88rem; color: var(--tinta-suave); line-height: 1.45; }
+
+    .cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .3rem 1rem; }
+    .cuantos { color: var(--tinta-suave); font-size: .9rem; font-weight: 600; }
+    .filtros { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; }
+    .filtros button { flex: none; border: 1px solid var(--linea); background: var(--superficie); border-radius: 999px; padding: .5rem .9rem; font-weight: 600; font-size: .9rem; }
+    .filtros button.on { background: var(--tinta); border-color: var(--tinta); color: var(--fondo); }
+    app-mapa-viaje { display: block; border-radius: .9rem; overflow: hidden; }
+
+    ul { list-style: none; margin: 0; padding: 0; }
+    .programados ul { display: grid; gap: .5rem; }
+    .programados li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .75rem .9rem; border: 1px solid var(--linea); border-radius: .8rem; }
     .programados li div { display: grid; gap: .1rem; }
-    .programados small { color: var(--tinta-suave, #6b6259); }
-    .btn-cancelar { font: inherit; font-weight: 700; padding: .45rem .9rem; border-radius: 999px; border: 1px solid #e03131; color: #c92a2a; background: transparent; cursor: pointer; }
-    .espera { grid-column: 1 / -1; margin: 0; padding: .55rem .8rem; border-radius: .6rem; background: color-mix(in srgb, var(--sitio) 10%, transparent); }
-    .ubicacion { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: .9rem; margin-top: -.3rem; }
-    .link { font: inherit; background: none; border: 0; padding: 0; color: var(--sitio); font-weight: 700; cursor: pointer; text-decoration: underline; }
-    .otro-sitio { grid-column: 1 / -1; }
-    .libres { grid-column: 1 / -1; background: var(--superficie, #fff); border: 1px solid var(--linea, #e5ddd2); border-top: 5px solid var(--sitio); border-radius: 1rem; padding: 1rem; display: grid; gap: .6rem; }
-    .libres-cab { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
-    .libres h3 { margin: 0; }
-    .libres label { display: flex; gap: .4rem; align-items: center; }
-    app-mi-viaje { grid-column: 1 / -1; max-width: 36rem; width: 100%; }
-    .btn-tel { border: 2px solid var(--sitio); color: var(--sitio); background: transparent; }
-    .nota { margin: 0; font-size: .85rem; color: var(--tinta-suave, #6b6259); }
-    .tarifas h3 { margin: 0; font-size: 1.05rem; }
-    .tarifas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-    .tarifas li { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px dashed var(--linea, #e5ddd2); }
-    .tarifas li small { display: block; color: var(--tinta-suave, #6b6259); font-size: .82rem; }
+    .programados small { color: var(--tinta-suave); }
+    .btn-cancelar { font-weight: 700; padding: .5rem .9rem; border-radius: 999px; border: 1px solid #f3c4c4; color: #c92a2a; background: var(--superficie); }
+    .tarifas li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem .6rem; border-bottom: 1px solid var(--linea); }
+    .tarifas li:last-child { border-bottom: 0; }
+    .tarifas li.elegida { background: color-mix(in srgb, var(--acento) 10%, var(--superficie)); border-radius: .7rem; }
+    .tarifas li small { display: block; color: var(--tinta-suave); font-size: .86rem; }
+    .tarifas li b { font-family: var(--font-display); font-size: 1.25rem; }
   `,
 })
 export class PedirTaxi {
