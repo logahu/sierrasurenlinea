@@ -24,6 +24,11 @@ export const routes: Routes = [
     loadComponent: () => import('./consultoria/consultoria-page').then((m) => m.ConsultoriaPage),
   },
   {
+    path: 'apps',
+    title: 'Apps para Android · Sierra Sur en Línea',
+    loadComponent: () => import('./apps/apps-page').then((m) => m.AppsPage),
+  },
+  {
     path: 'ayuda',
     title: 'Ayuda y preguntas frecuentes · Sierra Sur en Línea',
     loadComponent: () => import('./ayuda/ayuda-page').then((m) => m.AyudaPage),
