@@ -27,9 +27,9 @@ import { Dialogo } from '../../compartido/dialogo';
           </header>
           <h2>{{ v.estado === 'A_BORDO' ? 'Lleva a ' + v.pasajero.nombre + ' a ' + v.destino : 'Recoge a ' + v.pasajero.nombre }}</h2>
           <dl class="ruta">
-            <div><dt>Recoger</dt><dd>{{ v.origen }}@if (v.origenReferencia) { · {{ v.origenReferencia }} }
+            <div><dt><i class="a" aria-hidden="true">A</i>Recoger</dt><dd>{{ v.origen }}@if (v.origenReferencia) { · {{ v.origenReferencia }} }
               @if (v.origenLat != null) { <small>· punto exacto</small> }</dd></div>
-            <div><dt>Destino</dt><dd>{{ v.destino }}@if (v.destinoReferencia) { · {{ v.destinoReferencia }} }</dd></div>
+            <div><dt><i class="b" aria-hidden="true">B</i>Destino</dt><dd>{{ v.destino }}@if (v.destinoReferencia) { · {{ v.destinoReferencia }} }</dd></div>
             <div><dt>Pasajeros</dt><dd>{{ v.pasajeros }}</dd></div>
             @if (v.estimado != null) { <div><dt>Aprox.</dt><dd>{{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</dd></div> }
           </dl>
@@ -37,9 +37,9 @@ import { Dialogo } from '../../compartido/dialogo';
           @if (pins.length) { <app-mapa-viaje [marcas]="pins" alto="12rem" descripcion="Punto de recogida y destino del viaje" /> }
           @let nav = navegar(v);
           <div class="botones">
-            <a class="btn primario" [href]="nav.google" target="_blank" rel="noopener">🧭 Cómo llegar (Google Maps)</a>
+            <a class="btn primario" [href]="nav.google" target="_blank" rel="noopener">Cómo llegar (Google Maps)</a>
             <a class="btn secundario" [href]="nav.waze" target="_blank" rel="noopener">Waze</a>
-            <a class="btn secundario" [href]="telefono(v.pasajero.telefono)">📞 Llamar al pasajero</a>
+            <a class="btn secundario" [href]="telefono(v.pasajero.telefono)">Llamar al pasajero</a>
           </div>
 
           <div class="botones grandes">
@@ -103,7 +103,7 @@ import { Dialogo } from '../../compartido/dialogo';
           <p class="nota">La base te los apartó. 20 minutos antes se te asignan solos si estás en servicio y libre.</p>
           <ul class="disponibles">
             @for (v of d.programados; track v.id) {
-              <li><div><strong>🗓️ {{ cuando(v.programadoPara!) }}</strong>
+              <li><div><strong>{{ cuando(v.programadoPara!) }}</strong>
                 <small>{{ v.origen }}@if (v.origenReferencia) { · {{ v.origenReferencia }} } → {{ v.destino }} · {{ v.pasajero.nombre }} · {{ v.pasajeros }} pas.</small></div></li>
             }
           </ul>
@@ -113,30 +113,35 @@ import { Dialogo } from '../../compartido/dialogo';
     }
   `,
   styles: `
-    .viaje { padding: 1rem 1.2rem; border-radius: var(--panel-radio); background: var(--superficie); border: 1px solid var(--linea);
-      display: grid; gap: .65rem; margin-bottom: 1rem; }
-    .en-curso { border: 2px solid #1864ab; }
+    .viaje { padding: 1.15rem; border-radius: 1.1rem; background: var(--superficie); border: 1px solid var(--linea); display: grid; gap: .8rem; margin-bottom: 1rem;
+      box-shadow: 0 1px 2px rgb(42 31 26 / .06), 0 6px 20px rgb(42 31 26 / .07); }
+    .en-curso { border: 2px solid var(--panel-acento); }
     header { display: flex; justify-content: space-between; align-items: center; }
     header small { color: var(--tinta-suave); } .prueba { color: #a35f00; }
-    h2 { margin: 0; font-size: 1.2rem; } h3 { margin: .3rem 0 0; font-size: 1rem; }
-    .chip { font-size: .85rem; font-weight: 700; padding: .15rem .7rem; border-radius: 999px; }
-    .chip.verde { background: #d3f9d8; color: #2b8a3e; } .chip.ambar { background: #fff3bf; color: #a35f00; }
-    .chip.azul { background: #d0ebff; color: #1864ab; } .chip.rojo { background: #ffe3e3; color: #c92a2a; } .chip.gris { background: #e9ecef; color: #495057; }
-    .ruta { margin: 0; display: grid; gap: .3rem; }
-    .ruta div { display: grid; grid-template-columns: 5.5rem 1fr; gap: .5rem; }
-    .ruta dt { color: var(--tinta-suave); } .ruta dd { margin: 0; font-weight: 600; } .ruta small { color: #2b8a3e; }
-    .botones { display: flex; flex-wrap: wrap; gap: .45rem; }
-    .botones .btn { text-decoration: none; }
-    .grandes .btn { min-height: 3rem; flex: 1 1 10rem; font-size: 1.05rem; }
-    .cobro { display: flex; align-items: center; gap: .4rem; font-weight: 700; }
-    .cobro input { width: 6rem; font: inherit; padding: .5rem; border-radius: .5rem; border: 1px solid var(--linea); }
-    .otras { display: flex; flex-wrap: wrap; gap: 1rem; }
-    .link { font: inherit; background: none; border: 0; padding: 0; color: var(--tinta-suave); text-decoration: underline; cursor: pointer; }
+    h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 700; line-height: 1.2; } h2 { font-size: 1.4rem; } h3 { font-size: 1.1rem; margin-top: .3rem; }
+    .chip { display: inline-block; font-size: .8rem; font-weight: 700; padding: .18rem .65rem; border-radius: 999px; }
+    .chip.verde { background: #e0f1e6; color: #1d6b3c; } .chip.ambar { background: #fdefd2; color: #8a4b00; }
+    .chip.azul { background: #dcebfa; color: #1a5a96; } .chip.rojo { background: #fde4e4; color: #b02525; }
+    .chip.gris { background: #ece8e2; color: #5c5148; }
+    .ruta { margin: 0; display: grid; gap: .5rem; }
+    .ruta div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .5rem; align-items: baseline; }
+    .ruta i { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-right: .45rem; border-radius: 50%; color: #fff; font-style: normal; font-weight: 700; font-size: .8rem; }
+    .ruta i.a { background: #0e7c86; } .ruta i.b { background: #c92a60; }
+    .ruta dt { color: var(--tinta-suave); } .ruta dd { margin: 0; font-weight: 600; } .ruta small { color: var(--follaje); }
+    app-mapa-viaje { display: block; border-radius: .9rem; overflow: hidden; }
+    .botones { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; }
+    .botones .btn { text-decoration: none; min-height: 2.9rem; }
+    .grandes .btn { min-height: 3.4rem; font-size: 1.1rem; }
+    .cobro { display: flex; align-items: center; justify-content: center; gap: .5rem; font-weight: 700; }
+    .cobro input { width: 6.5rem; font: inherit; font-size: 1.2rem; padding: .6rem; border-radius: .7rem; border: 1px solid var(--linea); background: var(--fondo); color: inherit; }
+    .otras { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+    .link { font: inherit; background: none; border: 0; padding: .5rem 0; color: var(--tinta-suave); text-decoration: underline; cursor: pointer; }
     .link.rojo { color: #c92a2a; }
     .nota { margin: 0; color: var(--tinta-suave); }
-    .disponibles { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-    .disponibles li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem;
-      padding: .7rem .8rem; border: 1px solid var(--linea); border-radius: var(--panel-radio); }
+    .disponibles { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+    .disponibles li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .7rem; padding: .85rem .95rem; border: 1px solid var(--linea); border-radius: .85rem; }
+    .disponibles li.nota { justify-content: center; text-align: center; border-style: dashed; padding: 1.3rem; }
+    .disponibles .btn { min-height: 2.9rem; }
     .disponibles small { display: block; color: var(--tinta-suave); }
   `,
 })

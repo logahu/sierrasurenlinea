@@ -18,8 +18,8 @@
   @let n = negocio.value();
 
   @if (n?.estado === 'PRUEBAS') { <p class="franja-prueba" role="note">🧪 <strong>Vista de prueba:</strong> este negocio aún no es visible para el público. Tus pedidos se marcan como prueba.</p> }
-  @if (n && aparta()) {
-    <app-portada-negocio [negocio]="n" />
+  @if (n && (aparta() || esTaxi(n))) {
+    <app-portada-negocio [negocio]="n" [style.--portada-franja]="esTaxi(n) ? 'var(--acento)' : null" [ayuda]="esTaxi(n) ? '¿Cómo pido un taxi?' : '¿Cómo aparto?'" />
   } @else {
   <section class="encabezado">
     <!-- Decoración propia de cada negocio (banderines, papel kraft...), dibujada en CSS. -->

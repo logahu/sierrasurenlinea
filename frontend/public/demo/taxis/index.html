@@ -125,7 +125,7 @@ table.t tr.clic:hover td{background:var(--fondo)}
 .scr-hd b{font-family:var(--fd);font-size:17px}
 .scr-hd .pill{margin-left:auto}
 .scr-bd{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
-.scr-tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--sup);border-top:1px solid var(--linea)}
+.scr-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--sup);border-top:1px solid var(--linea)}
 .scr-tabs button{border:0;background:none;padding:9px 2px 11px;display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--suave);position:relative}
 .scr-tabs button.on{color:var(--acento)}
 .scr-tabs .cnt{position:absolute;top:4px;right:22%;background:var(--rosa);color:#fff;border-radius:999px;font-size:10px;padding:0 5px}
@@ -770,6 +770,10 @@ function modal(html) { $('#capa').innerHTML = `<div class="velo centro-m" onclic
 function drawer(html) { $('#capa').innerHTML = `<div class="velo" onclick="if(event.target===this)A.cerrar()"><div class="drawer">${html}</div></div>`; }
 
 /* =================== Navegación =================== */
+// Lo que todavía no existe en la app no se muestra. Al desarrollarlo, se quita de esta lista.
+const OCULTAS = new Set(['quejas', 'resenas', 'colectivos', 'tablero', 'pagos', 'invitado', 'roles']);
+const visible = v => !OCULTAS.has(v);
+const sitioVisible = s => s.tipo !== 'colectivo' || visible('colectivos');
 const NAV = [
   ['Apps', [['pasajero','user','App del pasajero'], ['chofer','wheel','App del chofer']]],
   ['Panel del sitio', [['base','clip','Base y pase de lista'], ['despacho','map','Despacho en vivo'], ['choferes','users','Choferes y unidades'], ['tarifas','tag','Tarifas por zona'], ['quejas','msg','Quejas y sugerencias'], ['resenas','star','Calificaciones y reseñas'], ['lealtad','gift','Programa de lealtad'], ['roles','shield','Usuarios y roles']]],
@@ -780,10 +784,10 @@ const permisosPend = () => S.permisos.filter(p => p.sitio === S.sitio && p.estad
 const esperando = () => S.solic.filter(s => s.sitio === S.sitio && s.estado === 'espera').length;
 function renderSide() {
   const cnt = { quejas:quejasNuevas(), despacho:esperando(), base:permisosPend(), lealtad:canjesPend() };
-  $('#side').innerHTML = NAV.map(([g, items]) => `<div class="grupo">${g}</div>` + items.map(([id, i, t]) =>
+  $('#side').innerHTML = NAV.map(([g, items]) => [g, items.filter(([id]) => visible(id))]).filter(([, items]) => items.length).map(([g, items]) => `<div class="grupo">${g}</div>` + items.map(([id, i, t]) =>
     `<button class="nav ${S.vista === id ? 'on' : ''}" onclick="A.ir('${id}')">${ic(i)}${t}${cnt[id] ? `<span class="cnt">${cnt[id]}</span>` : ''}</button>`).join('')).join('')
     + `<div class="pie">Sitios y colonias reales; choferes, unidades y ubicaciones del mapa son de ejemplo. Los cambios se pierden al recargar.</div>`;
-  $('#selSitio').innerHTML = SITIOS.map(s => `<option value="${s.id}" ${s.id === S.sitio ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('');
+  $('#selSitio').innerHTML = SITIOS.filter(sitioVisible).map(s => `<option value="${s.id}" ${s.id === S.sitio ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('');
 }
 function render() {
   renderSide();
@@ -814,7 +818,7 @@ function masCercano(zona) {
 }
 function vPasajero() {
   const lista = SITIOS.filter(s => s.tipo === 'taxi' && (S.filtroMapa === 'todos' || s.id === S.filtroMapa));
-  return `<div class="cab"><div><h1>App del pasajero</h1><p>El pasajero ve todos los taxis o filtra por sitio; marca dónde lo recogen y a dónde va escribiendo la colonia o tocando el mapa (con zoom), y puede mandarle mensajes al chofer asignado. El sistema detecta la colonia más cercana del catálogo y su zona, y con eso calcula el precio antes de pedir. Al terminar califica al chofer o levanta una queja. También puede pedir <b>como invitado</b>, sin cuenta, y los viajes fuera de la ciudad o de noche quedan <b>monitoreados</b>.</p></div>
+  return `<div class="cab"><div><h1>App del pasajero</h1><p>El pasajero ve todos los taxis o filtra por sitio; marca dónde lo recogen y a dónde va escribiendo la colonia o tocando el mapa (con zoom), y puede mandarle mensajes al chofer asignado. El sistema detecta la colonia más cercana del catálogo y su zona, y con eso calcula el precio antes de pedir. Los viajes fuera de la ciudad o de noche quedan <b>monitoreados</b>.</p></div>
     <button class="btn sm ${S.simNoche ? 'pri' : ''}" onclick="A.noche()">${ic('clock', 15)}${S.simNoche ? 'Simulando noche' : 'Simular de noche'}</button></div>
   <div class="demo-grid">
     <div class="tel" id="tel">${telPasajero()}</div>
@@ -843,7 +847,7 @@ function telPasajero() {
     else if (v.estado === 'buscando') bd = `<div class="centro" style="margin:auto"><div class="spinner"></div><h2 style="font-size:20px">Buscando tu taxi…</h2><p class="muted" style="margin:0">${v.sitioPedido === 'auto' ? 'Buscando la unidad libre más cercana de cualquier sitio' : 'Avisando al siguiente chofer del rol de ' + esc(SI(v.sitioPedido).nombre)}</p><button class="btn sm" onclick="A.cancelar()">Cancelar</button></div>`;
     else if (v.estado === 'sinunidad') bd = `<div class="centro" style="margin:auto"><h2 style="font-size:20px">No hay unidades libres</h2><p class="muted">Prueba con otro sitio o con "el más cercano".</p><button class="btn pri" onclick="A.nuevo()">Volver</button></div>`;
     else if (['asignado', 'llego', 'enviaje'].includes(v.estado)) bd = scrViaje();
-    else if (v.estado === 'terminado') bd = scrCalificar();
+    else if (v.estado === 'terminado') bd = visible('resenas') ? scrCalificar() : scrGracias();
     else bd = scrGracias();
   } else if (S.tab === 'sitios') bd = scrSitios();
   else if (esInv()) bd = scrSoloCuenta(S.tab);
@@ -851,7 +855,7 @@ function telPasajero() {
   else if (S.tab === 'quejas') bd = scrQuejas();
   else bd = scrCuenta();
   const resp = S.quejas.filter(q => S.misQuejas.includes(q.folio) && q.estado === 'resuelta' && !q.visto).length;
-  const tabs = [['pedir','car','Pedir'], ['sitios','map','Sitios'], ['viajes','list','Viajes'], ['quejas','msg','Quejas'], ['cuenta','user','Cuenta']]
+  const tabs = [['pedir','car','Pedir'], ['sitios','map','Sitios'], ['viajes','list','Viajes'], ['quejas','msg','Quejas'], ['cuenta','user','Cuenta']].filter(([id]) => visible(id))
     .map(([id, i, t]) => `<button class="${S.tab === id ? 'on' : ''}" onclick="A.tab('${id}')">${ic(i, 20)}${t}${id === 'quejas' && resp ? `<span class="cnt">${resp}</span>` : ''}</button>`).join('');
   return `<div class="scr"><div class="scr-hd">${ic('car', 20)}<b>Taxi Miahuatlán</b><span class="pill demo">Demo</span></div><div class="scr-bd">${bd}</div><div class="scr-tabs">${tabs}</div></div>`;
 }
@@ -881,7 +885,7 @@ function scrForm() {
         : I.enviado ? `<div class="fila"><div class="campo" style="flex:1"><span class="muted" style="font-size:12px;white-space:nowrap">Código</span><input id="invCod" value="${esc(I.cod)}" inputmode="numeric" maxlength="4" placeholder="4 dígitos" oninput="S.inv.cod=this.value"></div><button class="btn pri sm" onclick="A.invVerificar()">Confirmar</button></div><small class="muted">Te lo mandamos por WhatsApp. En la demo es <b>4821</b>.</small>`
         : `<button class="btn sm" onclick="A.invCodigo()">${ic('msg', 14)}Enviar código por WhatsApp</button>`}
       <div class="aviso-inv">${ic('info', 16)}<span>${AVISO_INV} <a href="javascript:void 0" onclick="A.modalRegistro('form')">Crea tu cuenta en 1 minuto</a> y sumamos este viaje.</span></div></div>`;
-  return `<div class="segm"><button class="${!inv ? 'on' : ''}" onclick="A.modoCuenta('cuenta')">${ic('user', 16)}Mi cuenta</button><button class="${inv ? 'on' : ''}" onclick="A.modoCuenta('invitado')">${ic('car', 16)}Como invitado</button></div>
+  return `${visible('invitado') ? `<div class="segm"><button class="${!inv ? 'on' : ''}" onclick="A.modoCuenta('cuenta')">${ic('user', 16)}Mi cuenta</button><button class="${inv ? 'on' : ''}" onclick="A.modoCuenta('invitado')">${ic('car', 16)}Como invitado</button></div>` : ''}
   ${bloqInv}
   ${chipsSitios('A.filtro')}
   <div class="aviso-mapa ${f.modo}">${ic('pin', 16)}${f.modo === 'origen' ? '<b>Toca el mapa donde te recogemos</b>' : f.modo === 'destino' ? '<b>Ahora toca a dónde vas</b>' : 'Listo. Toca A o B para moverlos'}</div>
@@ -898,7 +902,7 @@ function scrForm() {
   ${f.dPt && viajeEspecial(f.destino) ? `<div class="aviso-mon">${ic('shield', 16)}<span>${inv ? `<b>Este viaje requiere cuenta registrada</b> porque es ${motivoEspecial(f.destino)}.` : `<b>Viaje monitoreado</b>: es ${motivoEspecial(f.destino)}. La base recibe alertas si la unidad se desvía o se detiene, y te sugerimos compartir tu viaje.`}</span></div>` : ''}
   ${f.cuando === 'programar' ? `<div class="bloque"><h4>¿Cuándo?</h4><div class="g2"><div class="campo"><select onchange="S.form.dia=this.value">${['Hoy', 'Mañana', 'Pasado mañana'].map(d => `<option ${d === f.dia ? 'selected' : ''}>${d}</option>`).join('')}</select></div><div class="campo"><input type="time" value="${f.hora}" onchange="S.form.hora=this.value"></div></div><p class="muted" style="margin:8px 0 0;font-size:12px">El sitio asigna la unidad 15 minutos antes y te avisa.</p></div>` : ''}
   <div class="bloque"><h4>Elige sitio</h4>${ops}${nocturno() ? '<p class="muted" style="margin:8px 0 0;font-size:12px">Incluye recargo nocturno.</p>' : ''}</div>
-  <div class="bloque"><h4>Forma de pago</h4><div class="segm"><button class="${f.pago === 'efectivo' ? 'on' : ''}" onclick="A.f('pago','efectivo')">${ic('cash', 16)}Efectivo</button><button class="${f.pago === 'tarjeta' ? 'on' : ''}" ${inv ? 'disabled title="Pagar con tarjeta requiere cuenta"' : ''} onclick="${t ? `A.f('pago','tarjeta')` : 'A.modalTarjeta(true)'}">${ic('card', 16)}${inv ? 'Tarjeta 🔒' : t ? 'Tarjeta •••• ' + t.ult : 'Agregar tarjeta'}</button></div>${inv ? '<p class="muted" style="margin:8px 0 0;font-size:12px">Como invitado solo puedes pagar en efectivo.</p>' : ''}</div>
+  ${visible('pagos') ? `<div class="bloque"><h4>Forma de pago</h4><div class="segm"><button class="${f.pago === 'efectivo' ? 'on' : ''}" onclick="A.f('pago','efectivo')">${ic('cash', 16)}Efectivo</button><button class="${f.pago === 'tarjeta' ? 'on' : ''}" ${inv ? 'disabled title="Pagar con tarjeta requiere cuenta"' : ''} onclick="${t ? `A.f('pago','tarjeta')` : 'A.modalTarjeta(true)'}">${ic('card', 16)}${inv ? 'Tarjeta 🔒' : t ? 'Tarjeta •••• ' + t.ult : 'Agregar tarjeta'}</button></div>${inv ? '<p class="muted" style="margin:8px 0 0;font-size:12px">Como invitado solo puedes pagar en efectivo.</p>' : ''}</div>` : ''}
   <button class="btn pri lg" onclick="A.pedir()">${!f.dPt ? 'Toca tu destino en el mapa' : f.cuando === 'ahora' ? `Pedir taxi · ${money(p)}` : `Programar viaje · ${money(p)}`}</button>`;
 }
 /* Chat pasajero ↔ chofer del viaje: sin compartir números; se cierra al terminar el viaje. */
@@ -928,7 +932,7 @@ function scrViaje() {
   ${v.inv ? `<div class="aviso-inv">${ic('info', 16)}<span>Viajas como invitado: misma seguridad, sin lealtad ni historial. <a href="javascript:void 0" onclick="A.modalRegistro('viaje')">Crear cuenta y sumar este viaje</a></span></div>` : ''}
   <div class="bloque" style="display:grid;gap:10px">${cab}${v.inv && v.estado === 'llego' ? `<button class="btn sm" style="align-self:center" onclick="A.planton()">Demo: no salí (plantón)</button>` : ''}</div>
   <div class="bloque" style="display:grid;gap:12px">
-    <div class="chofer-card"><span class="av" style="background:${s.color}">${iniciales(c.nombre)}</span><div style="flex:1"><b>${esc(c.nombre)}</b><span class="est">★ ${c.cal}</span> <span class="muted">· ${c.viajes.toLocaleString('es-MX')} viajes</span></div></div>
+    <div class="chofer-card"><span class="av" style="background:${s.color}">${iniciales(c.nombre)}</span><div style="flex:1"><b>${esc(c.nombre)}</b>${visible('resenas') ? `<span class="est">★ ${c.cal}</span> ` : ''}<span class="muted">${c.viajes.toLocaleString('es-MX')} viajes</span></div></div>
     <div class="fila" style="flex-wrap:wrap"><span class="placa">${c.placa}</span><span class="tag" style="background:${s.color};color:#fff">Unidad ${c.unidad}</span><span class="muted">${esc(s.nombre)}</span></div>
     <div class="acciones3"><button class="btn" onclick="A.llamar()">${ic('phone')}Llamar</button><button class="btn" onclick="$('#in-p').focus()">${ic('msg')}Mensaje</button><button class="btn" onclick="A.compartir()">${ic('share')}Compartir</button><button class="btn sos" onclick="A.sos()">${ic('shield')}SOS</button></div>
   </div>
@@ -960,7 +964,7 @@ function scrSoloCuenta(tab) {
   ${tab === 'cuenta' ? `<div class="bloque"><h4>Invitado</h4><div class="lin"><span>Nombre</span><b>${esc(I.nombre) || '—'}</b></div><div class="lin"><span>Celular</span><b>${esc(I.tel) || '—'} ${I.verif ? '✓' : ''}</b></div><div class="lin"><span>Plantones</span><b style="color:${I.plantones ? 'var(--rosa)' : 'inherit'}">${I.plantones} de ${PLANTONES_MAX}</b></div><p class="muted" style="margin:6px 0 0;font-size:12px">Con ${PLANTONES_MAX} plantones el celular ya no puede pedir como invitado.</p></div>` : ''}`;
 }
 function scrGracias() {
-  return `<div class="centro" style="margin:auto"><div style="width:70px;height:70px;border-radius:50%;background:#fff3bf;color:#f59f00;display:grid;place-items:center">${icStar(36)}</div><h2 style="font-size:22px">¡Gracias!</h2><p class="muted" style="margin:0 10px">Tu reseña ya la ve el sitio y ayuda a otros pasajeros a elegir.</p><button class="btn pri" onclick="A.nuevo()">Pedir otro taxi</button></div>`;
+  return `<div class="centro" style="margin:auto"><div style="width:70px;height:70px;border-radius:50%;background:#fff3bf;color:#f59f00;display:grid;place-items:center">${icStar(36)}</div><h2 style="font-size:22px">¡Gracias!</h2><p class="muted" style="margin:0 10px">${visible('resenas') ? 'Tu reseña ya la ve el sitio y ayuda a otros pasajeros a elegir.' : 'Llegaste a tu destino. Le pagas al chofer en efectivo.'}</p><button class="btn pri" onclick="A.nuevo()">Pedir otro taxi</button></div>`;
 }
 const gmaps = s => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${s.nombre} taxis Miahuatlán de Porfirio Díaz`);
 function scrSitios() {
@@ -972,7 +976,7 @@ function scrSitios() {
     return `<div class="bloque" style="padding:0;overflow:hidden;flex:none"><div style="height:6px;background:${s.color}"></div>
       <div class="minimapa" style="height:130px;border-radius:0;border:0;border-bottom:1px solid var(--linea)">${mapa({ zk:'sitio-' + s.id, vb:`${(z.x - 130).toFixed(0)} ${(z.y - 62).toFixed(0)} 260 130`, filtro:c => c.sitio === s.id, bases:[s] })}</div>
       <div style="padding:10px 12px;display:grid;gap:8px"><div class="fila"><b style="font-size:15px">${esc(s.nombre)}</b><span class="tag t-disp" style="margin-left:auto">${libres} libres</span></div>
-        <div class="muted" style="font-size:12.5px">Base: ${esc(z.n)} · Taxis color ${s.colorNom.toLowerCase()} · Tel. ${s.tel}<br>Choferes en la app: <span class="est">★</span> ${prom.toFixed(1)} (${rs.length} calificaciones)</div>
+        <div class="muted" style="font-size:12.5px">Base: ${esc(z.n)} · Taxis color ${s.colorNom.toLowerCase()} · Tel. ${s.tel}${visible('resenas') ? `<br>Choferes en la app: <span class="est">★</span> ${prom.toFixed(1)} (${rs.length} calificaciones)` : ''}</div>
         <div class="g2"><a class="btn sm" href="${gmaps(s)}" target="_blank" rel="noopener">${ic('map', 14)}Ver en Maps</a><a class="btn sm" href="${gmaps(s)}" target="_blank" rel="noopener">${ic('star', 14)}Dejar reseña</a></div>
         <button class="btn sm pri" onclick="A.pedirA('${s.id}')">${ic('car', 14)}Pedir taxi a este sitio</button></div></div>`; }).join('')}
   <p class="nota" style="margin:0">Demo: los botones buscan el sitio en Google Maps. En la versión real cada sitio pone el enlace de su ficha y el de "Escribir reseña", igual que Estudio Melgarejo en el panel.</p>`;
@@ -1017,8 +1021,8 @@ function scrCuenta() {
   ${scrLealtad()}
   <div class="bloque" style="display:grid;gap:8px"><h4 style="margin:0">Formas de pago</h4>
     <div class="tarj"><span class="logo" style="background:#2f9e44;font-style:normal">$</span><span style="flex:1"><b>Efectivo</b><br><small class="muted">Pagas directo al chofer</small></span></div>
-    ${S.tarjetas.map(t => `<div class="tarj"><span class="logo">${t.marca}</span><span style="flex:1"><b>${t.marca} •••• ${t.ult}</b><br><small class="muted">Vence ${t.vence}</small></span><span class="tag t-disp">Principal</span></div>`).join('')}
-    <button class="btn" onclick="A.modalTarjeta(false)">${ic('plus', 16)}Agregar tarjeta</button></div>
+    ${!visible('pagos') ? '' : S.tarjetas.map(t => `<div class="tarj"><span class="logo">${t.marca}</span><span style="flex:1"><b>${t.marca} •••• ${t.ult}</b><br><small class="muted">Vence ${t.vence}</small></span><span class="tag t-disp">Principal</span></div>`).join('')}
+    ${visible('pagos') ? `<button class="btn" onclick="A.modalTarjeta(false)">${ic('plus', 16)}Agregar tarjeta</button>` : ''}</div>
   <div class="bloque"><h4>Contactos de confianza</h4><div class="lin"><span>Mamá</span><span class="muted">951 111 2233</span></div><div class="lin"><span>Hermano</span><span class="muted">951 444 5566</span></div><p class="muted" style="margin:6px 0 0;font-size:12px">Reciben tu viaje en vivo cuando tocas "Compartir" o "SOS".</p></div>`;
 }
 
@@ -1075,12 +1079,12 @@ function telChofer() {
   else cuerpo = `<div class="bloque centro"><b>${c.estado === 'suspendido' ? 'Suspendido por el sitio' : 'Fuera de servicio'}</b><span class="muted">${c.estado === 'suspendido' ? 'Habla con la base.' : 'Actívate para entrar al rol. La base te registra en el pase de lista.'}</span></div>`;
   const misRes = S.resenas.filter(r => r.chofer === c.id).slice(0, 3);
   const activo = !['fuera', 'suspendido'].includes(c.estado);
-  return `<div class="scr"><div class="banda-ch" style="background:${s.color}"><span class="av" style="background:rgba(255,255,255,.22)">${iniciales(c.nombre)}</span><div style="flex:1;min-width:0"><b>Unidad ${c.unidad}</b><small>${esc(c.nombre)} · ${esc(s.nombre)}</small></div><span style="font-weight:700">★ ${c.cal}</span></div>
+  return `<div class="scr"><div class="banda-ch" style="background:${s.color}"><span class="av" style="background:rgba(255,255,255,.22)">${iniciales(c.nombre)}</span><div style="flex:1;min-width:0"><b>Unidad ${c.unidad}</b><small>${esc(c.nombre)} · ${esc(s.nombre)}</small></div>${visible('resenas') ? `<span style="font-weight:700">★ ${c.cal}</span>` : ''}</div>
   <div class="scr-bd">
     <div class="bloque toggle"><div><b>${activo ? 'En servicio' : c.estado === 'suspendido' ? 'Suspendido' : 'Fuera de servicio'}</b><br><small class="muted">${activo ? 'Fin de turno: apaga para salir' : 'Enciende para empezar tu turno'}</small></div><button class="sw-t ${activo ? 'on' : ''}" onclick="A.cToggle()" ${c.estado === 'enviaje' || c.estado === 'suspendido' || c.demo ? 'disabled' : ''} aria-label="En servicio"></button></div>
     ${cuerpo}
-    <div class="bloque"><h4>Hoy</h4><div class="lin"><span class="muted">Viajes</span><b>${c.hoy.viajes}</b></div><div class="lin"><span class="muted">Efectivo</span><b>${money(c.hoy.efectivo)}</b></div><div class="lin"><span class="muted">Tarjeta (se liquida el lunes)</span><b>${money(c.hoy.tarjeta)}</b></div><div class="lin"><span class="muted">Comida</span><b>${c.comio ? 'Tomada' : 'Pendiente'}</b></div></div>
-    <div class="bloque"><h4>Últimas reseñas</h4>${misRes.length ? misRes.map(r => `<div class="lin" style="flex-direction:column;gap:2px"><span class="est">${estrellas(r.e)}</span><small>${esc(r.txt || r.chips.join(', ') || 'Sin comentario')}</small></div>`).join('') : '<p class="muted" style="margin:0">Sin reseñas todavía.</p>'}</div>
+    <div class="bloque"><h4>Hoy</h4><div class="lin"><span class="muted">Viajes</span><b>${c.hoy.viajes}</b></div><div class="lin"><span class="muted">Efectivo</span><b>${money(c.hoy.efectivo)}</b></div>${visible('pagos') ? `<div class="lin"><span class="muted">Tarjeta (se liquida el lunes)</span><b>${money(c.hoy.tarjeta)}</b></div>` : ''}<div class="lin"><span class="muted">Comida</span><b>${c.comio ? 'Tomada' : 'Pendiente'}</b></div></div>
+    ${visible('resenas') ? `<div class="bloque"><h4>Últimas reseñas</h4>${misRes.length ? misRes.map(r => `<div class="lin" style="flex-direction:column;gap:2px"><span class="est">${estrellas(r.e)}</span><small>${esc(r.txt || r.chips.join(', ') || 'Sin comentario')}</small></div>`).join('') : '<p class="muted" style="margin:0">Sin reseñas todavía.</p>'}</div>` : ''}
   </div></div>`;
 }
 
@@ -1187,7 +1191,7 @@ function kpisDespacho() {
 }
 function rolHTML() {
   const r = S.rol[S.sitio].map(id => CH[id]); const ver = r.slice(0, 10);
-  return (ver.length ? ver.map((c, i) => `<div class="rol-item ${i === 0 ? 'primero' : ''}"><span class="pos">${i + 1}</span><span class="av" style="background:${SI(c.sitio).color};width:30px;height:30px;font-size:11px">${c.unidad.replace('C-', '')}</span><div class="info"><b>${esc(c.nombre)}</b><small>${c.placa} · ★ ${c.cal}</small></div>
+  return (ver.length ? ver.map((c, i) => `<div class="rol-item ${i === 0 ? 'primero' : ''}"><span class="pos">${i + 1}</span><span class="av" style="background:${SI(c.sitio).color};width:30px;height:30px;font-size:11px">${c.unidad.replace('C-', '')}</span><div class="info"><b>${esc(c.nombre)}</b><small>${c.placa}${visible('resenas') ? ` · ★ ${c.cal}` : ''}</small></div>
     <button class="btn ico" title="Subir" onclick="A.rolMover('${c.id}',-1)" ${i === 0 ? 'disabled' : ''}>${ic('up', 15)}</button><button class="btn ico" title="Bajar" onclick="A.rolMover('${c.id}',1)">${ic('down', 15)}</button></div>`).join('') : '<p class="vacio">No hay unidades disponibles.</p>')
     + (r.length > 10 ? `<p class="muted" style="margin:10px 0 0;font-size:12.5px">+${r.length - 10} unidades más en el rol</p>` : '');
 }
@@ -1227,9 +1231,9 @@ function vChoferes() {
   const s = SI(S.sitio), lista = S.ch.filter(c => c.sitio === S.sitio);
   const prom = (lista.reduce((a, c) => a + c.cal, 0) / lista.length).toFixed(1);
   return `<div class="cab"><div><h1>Choferes y unidades</h1><p>Cada sitio da de alta a sus propios choferes y unidades, y solo ve los suyos. El sistema avisa cuando una licencia está por vencer.</p></div><button class="btn pri" onclick="A.modalChofer()">${ic('plus', 16)}Agregar chofer</button></div>
-  <div class="kpis"><div class="kpi"><div class="l">Unidades</div><div class="v">${lista.length}</div></div><div class="kpi"><div class="l">Calificación promedio</div><div class="v">★ ${prom}</div></div><div class="kpi"><div class="l">Viajes hoy</div><div class="v">${lista.reduce((a, c) => a + c.hoy.viajes, 0)}</div></div><div class="kpi"><div class="l">Licencias por vencer</div><div class="v">${lista.filter(c => c.lic < 30).length}</div></div></div>
-  <div class="card scroll-x scroll-y"><table class="t"><thead><tr><th>Unidad</th><th>Chofer</th><th>Placas</th><th>Teléfono</th><th>Calificación</th><th>Viajes</th><th>Licencia</th><th>Estado</th><th></th></tr></thead><tbody>
-  ${lista.map(c => { const e = EST[c.estado]; return `<tr><td><span class="av" style="background:${s.color};width:30px;height:30px;font-size:11px">${c.unidad.replace('C-', '')}</span></td><td><b>${esc(c.nombre)}</b></td><td><span class="placa">${c.placa}</span></td><td class="num">${c.tel}</td><td><span class="est">★</span> ${c.cal}</td><td class="num">${c.viajes.toLocaleString('es-MX')}</td><td>${c.lic < 0 ? '<span class="tag t-nueva">Vencida</span>' : c.lic < 30 ? `<span class="tag t-rev">Vence en ${c.lic} días</span>` : '<span class="muted">Vigente</span>'}</td><td><span class="tag ${e[1]}">${e[0]}</span></td><td><button class="btn sm" onclick="A.suspender('${c.id}')" ${c.estado === 'enviaje' ? 'disabled' : ''}>${c.estado === 'suspendido' ? 'Reactivar' : 'Suspender'}</button></td></tr>`; }).join('')}
+  <div class="kpis"><div class="kpi"><div class="l">Unidades</div><div class="v">${lista.length}</div></div>${visible('resenas') ? `<div class="kpi"><div class="l">Calificación promedio</div><div class="v">★ ${prom}</div></div>` : ''}<div class="kpi"><div class="l">Viajes hoy</div><div class="v">${lista.reduce((a, c) => a + c.hoy.viajes, 0)}</div></div><div class="kpi"><div class="l">Licencias por vencer</div><div class="v">${lista.filter(c => c.lic < 30).length}</div></div></div>
+  <div class="card scroll-x scroll-y"><table class="t"><thead><tr><th>Unidad</th><th>Chofer</th><th>Placas</th><th>Teléfono</th>${visible('resenas') ? '<th>Calificación</th>' : ''}<th>Viajes</th><th>Licencia</th><th>Estado</th><th></th></tr></thead><tbody>
+  ${lista.map(c => { const e = EST[c.estado]; return `<tr><td><span class="av" style="background:${s.color};width:30px;height:30px;font-size:11px">${c.unidad.replace('C-', '')}</span></td><td><b>${esc(c.nombre)}</b></td><td><span class="placa">${c.placa}</span></td><td class="num">${c.tel}</td>${visible('resenas') ? `<td><span class="est">★</span> ${c.cal}</td>` : ''}<td class="num">${c.viajes.toLocaleString('es-MX')}</td><td>${c.lic < 0 ? '<span class="tag t-nueva">Vencida</span>' : c.lic < 30 ? `<span class="tag t-rev">Vence en ${c.lic} días</span>` : '<span class="muted">Vigente</span>'}</td><td><span class="tag ${e[1]}">${e[0]}</span></td><td><button class="btn sm" onclick="A.suspender('${c.id}')" ${c.estado === 'enviaje' ? 'disabled' : ''}>${c.estado === 'suspendido' ? 'Reactivar' : 'Suspender'}</button></td></tr>`; }).join('')}
   </tbody></table></div>`;
 }
 
@@ -1326,7 +1330,7 @@ function vTablero() {
 /* =================== Vista: sitios =================== */
 function vSitios() {
   return `<div class="cab"><div><h1>Sitios</h1><p>Cada sitio es independiente: su color, su base, su encargado, sus choferes, su rol y sus tarifas. La plataforma los junta en una sola app para el pasajero.</p></div><button class="btn pri" onclick="A.modalSitio()">${ic('plus', 16)}Agregar sitio</button></div>
-  <div class="sitios">${SITIOS.map(s => { const ch = S.ch.filter(c => c.sitio === s.id); return `<div class="card sitio-card"><div class="banda" style="background:${s.color}"></div><div class="bd" style="display:grid;gap:8px">
+  <div class="sitios">${SITIOS.filter(sitioVisible).map(s => { const ch = S.ch.filter(c => c.sitio === s.id); return `<div class="card sitio-card"><div class="banda" style="background:${s.color}"></div><div class="bd" style="display:grid;gap:8px">
     <div class="fila"><span class="av" style="background:${s.color}">${ic(s.tipo === 'taxi' ? 'car' : 'bus', 16)}</span><div><b style="font-size:16px">${esc(s.nombre)}</b><br><small class="muted">${s.tipo === 'taxi' ? 'Taxis' : 'Colectivos'} · color ${s.colorNom.toLowerCase()} · base ${esc(ZI[s.base].n)}</small></div></div>
     <div class="lin"><span class="muted">Unidades</span><b>${ch.length}</b></div><div class="lin"><span class="muted">En servicio ahora</span><b>${ch.filter(c => !['fuera', 'suspendido'].includes(c.estado)).length}</b></div><div class="lin"><span class="muted">Presidente del sitio</span><b>${esc(s.presidente || '—')}</b></div><div class="lin"><span class="muted">Encargado de base</span><b>${esc(s.encargado)}</b></div><div class="lin"><span class="muted">Teléfono de la base</span><b>${s.tel}</b></div>
     <button class="btn" onclick="A.setSitio('${s.id}');A.ir('base')">Abrir panel ${ic('arrow', 15)}</button></div></div>`; }).join('')}</div>`;
