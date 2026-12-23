@@ -207,7 +207,7 @@ public class CitasRecepcion {
     }
 
     /** Renglones de los servicios pedidos (sin repetir), todos de este negocio y disponibles. */
-    private static List<PedidoLinea> lineas(Negocio n, List<Long> servicios) {
+    static List<PedidoLinea> lineas(Negocio n, List<Long> servicios) {
         if (servicios == null || servicios.isEmpty()) {
             throw Errores.de(Status.BAD_REQUEST, "Elige al menos un servicio.");
         }

@@ -220,7 +220,7 @@ public class PanelAgenda {
 
     // ------------------------------------------------------------------ Consultas
 
-    private static List<CitaDto> citasDto(List<Pedido> pedidos, List<AgendaBloqueo> bloqueos) {
+    static List<CitaDto> citasDto(List<Pedido> pedidos, List<AgendaBloqueo> bloqueos) {
         Map<Long, List<PedidoLinea>> lineas = pedidos.isEmpty() ? Map.of()
                 : PedidoLinea.<PedidoLinea>find("select l from PedidoLinea l left join fetch l.producto pr"
                                 + " left join fetch pr.categoria where l.pedido in ?1 order by l.orden", pedidos).list().stream()
