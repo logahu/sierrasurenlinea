@@ -162,7 +162,7 @@ class RolesEscolaresTest {
                 .when().put(ac + "/grupos/" + cuarto + "/calificaciones").then().statusCode(403).body(containsString("no está a tu cargo"));
 
         // Los maestros no administran nada ni cobran.
-        for (String path : List.of(base + "/niveles", base + "/alumnos", base + "/personal", base + "/cobranza/adeudos",
+        for (String path : List.of(base + "/niveles", base + "/resumen", base + "/alumnos", base + "/personal", base + "/cobranza/adeudos",
                 ac + "/faltas", ac + "/alumnos/" + ana + "/boleta")) {
             como(rosa).when().get(path).then().statusCode(403);
         }

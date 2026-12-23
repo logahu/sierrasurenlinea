@@ -26,17 +26,17 @@ import { Dialogo } from '../../compartido/dialogo';
     @if (!personal()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="escolar-circulares" /> }
     <header class="escolar-cabeza">
       <h2 class="subtitulo">Circulares</h2>
-      <p class="ayuda">Los padres que ya entran al portal las leen en «Mi cuenta» del sitio y queda el acuse de lectura.
+      <p class="guia">Los padres que ya entran al portal las leen en «Mi cuenta» del sitio y queda el acuse de lectura.
         @if (!personal()) { Invítalos desde el expediente de cada alumno (Tutores → Invitar al portal). }</p>
     </header>
 
     <section class="ficha" aria-labelledby="t-nueva">
-      <h3 id="t-nueva">Nueva circular</h3>
+      <h3 id="t-nueva">Nuevo aviso</h3>
       <form class="formulario" (submit)="$event.preventDefault(); publicar()" novalidate>
         <label class="ancho">Título <input maxlength="120" [value]="titulo()" (input)="titulo.set($any($event.target).value)"
                                            placeholder="Suspensión de clases el viernes" /></label>
         <label class="ancho">Aviso
-          <textarea rows="5" maxlength="4000" [value]="cuerpo()" (input)="cuerpo.set($any($event.target).value)"></textarea>
+          <textarea rows="4" maxlength="4000" [value]="cuerpo()" (input)="cuerpo.set($any($event.target).value)"></textarea>
         </label>
         <label>Para
           <select [value]="alcance()" (change)="alcanceElegido.set($any($event.target).value)" [disabled]="personal()">
@@ -79,8 +79,8 @@ import { Dialogo } from '../../compartido/dialogo';
       }
     </section>
 
-    <section class="ficha" aria-labelledby="t-publicadas">
-      <h3 id="t-publicadas">{{ personal() ? 'Mis circulares' : 'Publicadas' }}</h3>
+    <section class="publicadas" aria-labelledby="t-publicadas">
+      <h3 id="t-publicadas" class="subtitulo">{{ personal() ? 'Mis circulares' : 'Publicadas' }}</h3>
       <ul class="lista circulares">
         @for (c of lista.value() ?? []; track c.id) {
           <li [class.apagado]="c.retirada">
@@ -88,8 +88,8 @@ import { Dialogo } from '../../compartido/dialogo';
               <button type="button" class="enlace" [attr.aria-expanded]="abierta() === c.id" (click)="abrir(c.id)">{{ c.titulo }}</button>
               @if (c.retirada) { <span class="chip-escolar">Retirada</span> }
               <small>{{ c.destino }} · {{ c.publicada | date: 'd MMM y, h:mm a' }}@if (c.autor && !personal()) { · {{ c.autor }} }</small>
-              <small>{{ resumen(c) }}</small>
             </div>
+            <span class="lecturas">{{ resumen(c) }}</span>
             @if (!c.retirada) {
               <button type="button" class="btn" [disabled]="ocupado()" (click)="retirar(c)">Retirar</button>
             }
@@ -97,23 +97,25 @@ import { Dialogo } from '../../compartido/dialogo';
               <div class="detalle">
                 <p class="texto">{{ c.cuerpo }}</p>
                 @if (detalle.value(); as d) {
-                  <h4>Familias</h4>
-                  <ul class="lista">
-                    @for (l of d.lecturas; track l.tutorId) {
-                      <li>
-                        <div><strong>{{ l.tutor }}</strong>
-                          @if (l.leida) { <span class="chip-escolar bien">Leída {{ l.leida | date: 'd MMM, h:mm a' }}</span> }
-                          @else if (l.conAcceso) { <span class="chip-escolar alerta">Sin leer</span> }
-                          @else { <span class="chip-escolar">Sin portal</span> }
-                          <small>{{ l.alumnos }} · {{ telefono(l.telefono) }}</small></div>
-                        @if (!l.leida && whatsapp(c, l); as url) {
-                          <a class="btn" [href]="url" target="_blank" rel="noopener">Mandar por WhatsApp</a>
-                        }
-                      </li>
-                    } @empty {
-                      <li class="ayuda">No hay familias a quienes les toque (alumnos activos con tutor).</li>
-                    }
-                  </ul>
+                  <table class="tabla-escolar apila">
+                    <thead><tr><th>Familia</th><th>Estado</th><th></th></tr></thead>
+                    <tbody>
+                      @for (l of d.lecturas; track l.tutorId) {
+                        <tr>
+                          <td><strong>{{ l.tutor }}</strong><small>{{ l.alumnos }} · {{ telefono(l.telefono) }}</small></td>
+                          <td data-l="Estado">
+                            @if (l.leida) { <span class="chip-escolar bien">Leída {{ l.leida | date: 'd MMM, h:mm a' }}</span> }
+                            @else if (l.conAcceso) { <span class="chip-escolar oro">Sin leer</span> }
+                            @else { <span class="chip-escolar">Sin portal</span> }</td>
+                          <td class="num">@if (!l.leida && whatsapp(c, l); as url) {
+                            <a class="btn wa" [href]="url" target="_blank" rel="noopener">Mandar por WhatsApp</a>
+                          }</td>
+                        </tr>
+                      } @empty {
+                        <tr><td colspan="3" class="ayuda">No hay familias a quienes les toque (alumnos activos con tutor).</td></tr>
+                      }
+                    </tbody>
+                  </table>
                 } @else if (detalle.error(); as e) {
                   <p class="error" role="alert">{{ mensaje(e) }}</p>
                 } @else {
@@ -132,13 +134,15 @@ import { Dialogo } from '../../compartido/dialogo';
   styles: [ESTILOS_ESCOLAR, `
     textarea { width: 100%; resize: vertical; font: inherit; }
     .acciones { display: flex; justify-content: flex-end; }
-    .circulares > li { align-items: flex-start; }
+    .publicadas .subtitulo { margin: 1.4rem 0 .7rem; }
+    .circulares { gap: .8rem; }
+    .circulares > li { padding: 1rem 1.15rem; border-radius: 1rem; background: var(--superficie); box-shadow: 0 1px 2px rgb(42 31 26 / .06); }
+    .lecturas { font-size: .92rem; }
     .cuerpo-circular { flex: 1 1 16rem; }
-    .enlace { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--acento-texto);
+    .enlace { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--acento-texto);
               cursor: pointer; text-align: left; text-decoration: underline; }
     .detalle { flex: 1 1 100%; border-top: 1px solid var(--linea); padding-top: .6rem; }
-    .detalle h4 { margin: .6rem 0 .4rem; font-size: .95rem; }
-    .texto { white-space: pre-line; margin: 0; }
+    .texto { white-space: pre-line; margin: 0 0 .6rem; }
   `],
 })
 export class CircularesPage {

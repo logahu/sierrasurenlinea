@@ -17,6 +17,28 @@ export interface Enlace {
   queryParams?: Record<string, string>;
 }
 
+/** Las de una escuela, con los grupos de su demo; van primero porque es lo de todos los días. */
+const SECCIONES_ESCUELA: { titulo: string; enlaces: Enlace[] }[] = [
+  {
+    titulo: 'Alumnos',
+    enlaces: [
+      { texto: 'Alumnos', ruta: ['escolar', 'alumnos'], seccion: 'escolar-alumnos' },
+      { texto: 'Niveles, ciclos y grupos', ruta: ['escolar'], seccion: 'escolar' },
+    ],
+  },
+  {
+    titulo: 'Académico',
+    enlaces: [
+      { texto: 'Calificaciones', ruta: ['escolar', 'calificaciones'], seccion: 'escolar-calificaciones' },
+      { texto: 'Asistencia', ruta: ['escolar', 'asistencia'], seccion: 'escolar-asistencia' },
+      { texto: 'Materias y periodos', ruta: ['escolar', 'materias'], seccion: 'escolar-materias' },
+    ],
+  },
+  { titulo: 'Cobranza', enlaces: [{ texto: 'Cobranza y caja', ruta: ['escolar', 'cobranza'], seccion: 'escolar-cobranza' }] },
+  { titulo: 'Comunicación', enlaces: [{ texto: 'Circulares', ruta: ['escolar', 'circulares'], seccion: 'escolar-circulares' }] },
+  { titulo: 'Personal', enlaces: [{ texto: 'Maestros y caja', ruta: ['escolar', 'personal'], seccion: 'escolar-personal' }] },
+];
+
 /** Las secciones de un negocio, agrupadas como en el menú lateral del negocio. */
 export function seccionesDe(
   n: (Pick<NegocioAdmin, 'tipo' | 'modoPedido'> & { agendaActiva?: boolean } & { modulos?: string[] }) | undefined,
@@ -27,6 +49,7 @@ export function seccionesDe(
   const servicio = n?.tipo === 'SERVICIO' && !taxi;
   const grupos: { titulo: string | null; enlaces: Enlace[] }[] = [
     { titulo: null, enlaces: [{ texto: 'Resumen', ruta: [], seccion: 'resumen' }] },
+    ...(n?.modulos?.includes('escolar') ? SECCIONES_ESCUELA : []),
     {
       titulo: 'Lo que ofrece',
       enlaces: [
@@ -61,21 +84,6 @@ export function seccionesDe(
       ? [{
           titulo: 'Sitio de taxis',
           enlaces: [{ texto: 'Unidades, choferes y chofer del día', ruta: ['taxis'], seccion: 'taxis' as const }],
-        }]
-      : []),
-    ...(n?.modulos?.includes('escolar')
-      ? [{
-          titulo: 'Escuela',
-          enlaces: [
-            { texto: 'Alumnos', ruta: ['escolar', 'alumnos'], seccion: 'escolar-alumnos' as const },
-            { texto: 'Asistencia', ruta: ['escolar', 'asistencia'], seccion: 'escolar-asistencia' as const },
-            { texto: 'Calificaciones', ruta: ['escolar', 'calificaciones'], seccion: 'escolar-calificaciones' as const },
-            { texto: 'Circulares', ruta: ['escolar', 'circulares'], seccion: 'escolar-circulares' as const },
-            { texto: 'Cobranza', ruta: ['escolar', 'cobranza'], seccion: 'escolar-cobranza' as const },
-            { texto: 'Materias y periodos', ruta: ['escolar', 'materias'], seccion: 'escolar-materias' as const },
-            { texto: 'Personal', ruta: ['escolar', 'personal'], seccion: 'escolar-personal' as const },
-            { texto: 'Niveles, ciclos y grupos', ruta: ['escolar'], seccion: 'escolar' as const },
-          ],
         }]
       : []),
     {

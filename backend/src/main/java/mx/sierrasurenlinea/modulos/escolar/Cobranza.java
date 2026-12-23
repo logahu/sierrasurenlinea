@@ -452,6 +452,31 @@ public class Cobranza {
                 beca, cargos, pagos);
     }
 
+    /** Lo que debe un alumno: todo lo pendiente y, de eso, lo ya vencido. */
+    record Saldo(BigDecimal total, BigDecimal vencido) {
+        static final Saldo CERO = new Saldo(BigDecimal.ZERO, BigDecimal.ZERO);
+    }
+
+    /** Saldo por alumno (id) de los que tienen cargos pendientes, con los recargos al día. */
+    Map<Long, Saldo> saldos(Negocio n) {
+        LocalDate hoy = Hora.hoy();
+        aplicarRecargos(n, null, hoy);
+        Map<Long, Saldo> saldos = new LinkedHashMap<>();
+        for (Cargo g : Cargo.<Cargo>list("negocio = ?1 and estado = ?2", n, Cargo.PENDIENTE)) {
+            BigDecimal vencido = g.vence.isBefore(hoy) ? g.saldo() : BigDecimal.ZERO;
+            saldos.merge(g.alumno.id, new Saldo(ReglasDeCobranza.pesos(g.saldo()), ReglasDeCobranza.pesos(vencido)),
+                    (a, b) -> new Saldo(a.total().add(b.total()), a.vencido().add(b.vencido())));
+        }
+        return saldos;
+    }
+
+    /** Recibos aplicados (en caja y en línea) del mes en curso. */
+    BigDecimal cobradoEnElMes(Negocio n) {
+        return ReglasDeCobranza.pesos(PagoEscolar.<PagoEscolar>list("negocio = ?1 and estado = ?2 and fecha >= ?3",
+                        n, PagoEscolar.APLICADO, Hora.hoy().withDayOfMonth(1)).stream()
+                .map(p -> p.monto).reduce(BigDecimal.ZERO, BigDecimal::add));
+    }
+
     /** Alumnos con algo vencido, del que más debe al que menos, con el tutor que paga para cobrarle. */
     public List<Adeudo> adeudos(Negocio n) {
         LocalDate hoy = Hora.hoy();

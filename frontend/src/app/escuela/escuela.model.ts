@@ -29,6 +29,12 @@ export function codigoLegible(texto: string): string {
   return limpio.length === 8 ? `${limpio.slice(0, 4)}-${limpio.slice(4)}` : texto.trim();
 }
 
+/** «1er trimestre», «2.º trimestre» → «1er», «2.º», para que quepan en el celular; si se confundirían, el nombre completo. */
+export function periodosCortos(nombres: string[]): string[] {
+  const cortos = nombres.map((n) => n.split(' ')[0]);
+  return new Set(cortos).size === nombres.length ? cortos : nombres;
+}
+
 /** «2 avisos sin leer», «1 aviso sin leer» o null. */
 export function sinLeer(n: number): string | null {
   return n <= 0 ? null : n === 1 ? '1 aviso sin leer' : `${n} avisos sin leer`;

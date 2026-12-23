@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { AdminApi } from '../admin.api';
@@ -6,7 +6,7 @@ import { mensajeDeError } from '../autorizacion';
 import { NegocioTabs } from '../negocios/negocio-tabs';
 import { EscolarApi } from './escolar.api';
 import { ESTILOS_ESCOLAR } from './escolar.estilos';
-import { PLANTILLA_CSV, ResultadoImportacion, resumenImportacion } from './escolar.model';
+import { PLANTILLA_CSV, ResultadoImportacion, pesos, resumenImportacion, valorSiHay } from './escolar.model';
 
 /**
  * Alumnos de la escuela: búsqueda por nombre o CURP, lista por grupo, alta de uno en uno e
@@ -20,47 +20,53 @@ import { PLANTILLA_CSV, ResultadoImportacion, resumenImportacion } from './escol
 
     <header class="escolar-cabeza">
       <h2 class="subtitulo">{{ personal() ? 'Caja' : 'Alumnos' }}</h2>
-      @if (personal()) { <p class="ayuda">Busca al alumno por su nombre o su CURP para ver lo que debe y cobrar.</p> }
+      <p class="guia">{{ personal() ? 'Busca al alumno por su nombre o su CURP para ver lo que debe y cobrar.'
+        : 'Toca un nombre para abrir su expediente, ver su cuenta o invitar a la familia al portal.' }}</p>
     </header>
 
-    <section class="ficha" aria-labelledby="t-buscar">
-      <h3 id="t-buscar">Buscar</h3>
-      <form class="formulario" (submit)="$event.preventDefault(); buscar()">
-        <label class="busca">Nombre o CURP
-          <input type="search" [value]="texto()" (input)="texto.set($any($event.target).value)" placeholder="Ana Pérez" />
+    <form class="filtros" role="search" (submit)="$event.preventDefault(); buscar()">
+      <label class="busca">Nombre o CURP
+        <input type="search" [value]="texto()" (input)="texto.set($any($event.target).value); texto() || buscar()" placeholder="Ana Pérez" />
+      </label>
+      @if (!personal()) {
+        <label>Grupo
+          <select [value]="grupo() ?? ''" (change)="grupo.set(+$any($event.target).value || null); buscar()">
+            <option value="">Todos los grupos</option>
+            @for (g of grupos.value() ?? []; track g.id) { <option [value]="g.id">{{ g.etiqueta }} ({{ g.inscritos }})</option> }
+          </select>
         </label>
-        @if (!personal()) {
-          <label>Grupo
-            <select [value]="grupo() ?? ''" (change)="grupo.set(+$any($event.target).value || null); buscar()">
-              <option value="">Todos</option>
-              @for (g of grupos.value() ?? []; track g.id) { <option [value]="g.id">{{ g.etiqueta }} ({{ g.inscritos }})</option> }
-            </select>
-          </label>
-        }
-        <div class="acciones"><button type="submit" class="btn">Buscar</button></div>
-      </form>
-      @if (alumnos.error(); as e) { <p class="error" role="alert">{{ mensaje(e) }}</p> }
-      <div class="desplazable">
-        <table class="tabla-escolar">
-          <thead><tr><th>Alumno</th><th>CURP</th><th>Grupo</th></tr></thead>
-          <tbody>
-            @for (a of alumnos.value() ?? []; track a.id) {
-              <tr [class.cerrado]="a.estado !== 'ACTIVO'">
-                <td><a [routerLink]="[a.id]">{{ a.nombreCompleto }}</a>
-                  @if (a.estado !== 'ACTIVO') { <span class="chip-escolar">{{ a.estado === 'BAJA' ? 'Baja' : 'Egresado' }}</span> }</td>
-                <td><code>{{ a.curp }}</code></td>
-                <td>{{ a.grupo ?? 'Sin grupo' }}</td>
-              </tr>
-            } @empty {
-              <tr><td colspan="3" class="ayuda">{{ alumnos.isLoading() ? 'Cargando…' : 'No hay alumnos con ese filtro.' }}</td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
+      }
+      <button type="submit" class="btn primario">Buscar</button>
+    </form>
+    @if (alumnos.error(); as e) { <p class="error" role="alert">{{ mensaje(e) }}</p> }
+    <section class="ficha" aria-label="Lista de alumnos">
+      <table class="tabla-escolar apila">
+        <thead><tr><th>Alumno</th><th>Grupo</th><th>Tutor</th>@if (!personal()) { <th>Portal</th> }<th class="num">Saldo</th></tr></thead>
+        <tbody>
+          @for (a of lista(); track a.id) {
+            <tr [class.cerrado]="a.estado !== 'ACTIVO'">
+              <td><a [routerLink]="[a.id]">{{ a.nombreCompleto }}</a>
+                @if (a.estado !== 'ACTIVO') { <span class="chip-escolar">{{ a.estado === 'BAJA' ? 'Baja' : 'Egresado' }}</span> }
+                <small>{{ a.curp }}</small></td>
+              <td data-l="Grupo">{{ a.grupo ?? 'Sin grupo' }}</td>
+              <td data-l="Tutor">{{ a.tutor ?? 'Sin tutor' }}</td>
+              @if (!personal()) {
+                <td data-l="Portal"><span class="chip-escolar" [class.bien]="a.portal === 'LIGADO'" [class.oro]="a.portal === 'INVITADO'">{{
+                  a.portal === 'LIGADO' ? 'En el portal' : a.portal === 'INVITADO' ? 'Invitado' : 'Sin invitar' }}</span></td>
+              }
+              <td class="num" data-l="Saldo"><strong [class.rojo]="a.saldoVencido > 0">{{ pesos(a.saldo) }}</strong>
+                @if (a.saldoVencido > 0) { <small>{{ a.saldoVencido === a.saldo ? 'vencido' : pesos(a.saldoVencido) + ' vencido' }}</small> }</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="ayuda">{{ alumnos.isLoading() ? 'Cargando…' : 'No hay alumnos con ese filtro.' }}</td></tr>
+          }
+        </tbody>
+      </table>
     </section>
 
     @if (!personal()) {
-    <section class="ficha" aria-labelledby="t-alta">
+    <div class="dos">
+    <section class="ficha" id="nuevo" aria-labelledby="t-alta">
       <h3 id="t-alta">Nuevo alumno</h3>
       <form class="formulario" (submit)="$event.preventDefault(); crear()" novalidate>
         <label>Nombre(s) <input maxlength="60" [value]="nombre()" (input)="nombre.set($any($event.target).value)" /></label>
@@ -94,9 +100,10 @@ import { PLANTILLA_CSV, ResultadoImportacion, resumenImportacion } from './escol
       }
       @if (errorImportar(); as e) { <p class="error" role="alert">{{ e }}</p> }
     </section>
+    </div>
     }
   `,
-  styles: [ESTILOS_ESCOLAR, `.busca { grid-column: span 2; } code { font-size: .85rem; }`],
+  styles: [ESTILOS_ESCOLAR],
 })
 export class AlumnosPage {
   readonly slug = input.required<string>();
@@ -127,6 +134,9 @@ export class AlumnosPage {
     params: () => ({ slug: this.slug(), ...this.filtro() }),
     stream: ({ params }) => this.api.alumnos(params.slug, params),
   });
+
+  protected readonly lista = computed(() => valorSiHay(this.alumnos) ?? []);
+  protected readonly pesos = pesos;
 
   protected readonly nombre = signal('');
   protected readonly paterno = signal('');

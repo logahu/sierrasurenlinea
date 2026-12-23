@@ -1,11 +1,14 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
+import { Component, computed, inject, input, resource } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { Modulo } from '../admin.model';
 import { AdminApi } from '../admin.api';
 import { mensajeDeError } from '../autorizacion';
 import { PasoConfiguracion, pasosDe } from './configuracion';
 import { FormaNegocio } from './forma-negocio';
 import { ModulosNegocio } from './modulos-negocio';
+import { RESUMENES_DE_MODULOS } from './resumen-modulos';
 import { NegocioTabs } from './negocio-tabs';
 import { SesionService } from '../sesion';
 import { textosDeNegocio } from '../catalogo/textos';
@@ -13,13 +16,14 @@ import { textosDeNegocio } from '../catalogo/textos';
 /** Resumen de un negocio: qué le falta para quedar completo (cada paso lleva a donde se resuelve) y atajos. */
 @Component({
   selector: 'app-resumen-negocio',
-  imports: [RouterLink, NegocioTabs, ModulosNegocio, FormaNegocio],
+  imports: [RouterLink, NegocioTabs, NgComponentOutlet, ModulosNegocio, FormaNegocio],
   template: `
     <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="resumen" />
 
     @if (negocio.error(); as e) {
       <p class="error" role="alert">{{ mensaje(e) }}</p>
     } @else if (negocio.value(); as n) {
+      @for (r of resumenes.value() ?? []; track r) { <ng-container *ngComponentOutlet="r; inputs: { slug: slug() }" /> }
       <section class="ficha resumen-pasos" aria-labelledby="titulo-pasos">
         <div class="resumen-cabeza">
           <h2 id="titulo-pasos" class="subtitulo">{{ listos() === pasos().length ? 'El negocio está completo' : 'Para que el negocio esté completo' }}</h2>
@@ -51,8 +55,15 @@ import { textosDeNegocio } from '../catalogo/textos';
       }
 
       <section aria-label="Atajos" class="atajos">
-        <a class="pendiente" [routerLink]="['/admin/negocios', n.slug, 'productos', 'nuevo']"><span>＋ Agregar {{ textos().singular }}</span></a>
-        @if (n.modoPedido === 'CITA') {
+        @if (esEscuela()) {
+          <a class="pendiente" [routerLink]="['/admin/negocios', n.slug, 'escolar', 'alumnos']" fragment="nuevo"><span>＋ Nuevo alumno</span></a>
+          <a class="pendiente" [routerLink]="['/admin/negocios', n.slug, 'escolar', 'asistencia']"><span>Pasar lista</span></a>
+          <a class="pendiente" [routerLink]="['/admin/negocios', n.slug, 'escolar', 'circulares']"><span>Escribir un aviso</span></a>
+        } @else {
+          <a class="pendiente" [routerLink]="['/admin/negocios', n.slug, 'productos', 'nuevo']"><span>＋ Agregar {{ textos().singular }}</span></a>
+        }
+        @if (esEscuela()) {
+        } @else if (n.modoPedido === 'CITA') {
           <a class="pendiente" routerLink="/admin/agenda"><span>Ver la agenda</span></a>
           <a class="pendiente" [routerLink]="['/admin/negocios', n.slug, 'equipo']" fragment="sin-servicio"><span>Días y horas sin servicio</span></a>
         } @else {
@@ -95,6 +106,14 @@ export class ResumenNegocio {
     return n ? pasosDe(n) : [];
   });
   protected readonly listos = computed(() => this.pasos().filter((p) => p.listo).length);
+  protected readonly esEscuela = computed(() => !!(this.negocio.hasValue() && this.negocio.value().modulos?.includes('escolar')));
+  private readonly deModulos = inject(RESUMENES_DE_MODULOS);
+  /** Lo propio de los módulos prendidos (por ejemplo, los números de la escuela). */
+  protected readonly resumenes = resource({
+    params: () => (this.negocio.hasValue() ? (this.negocio.value().modulos ?? []).join() : undefined),
+    loader: ({ params }) => Promise.all(params.split(',').flatMap((m) => this.deModulos[m as Modulo]?.() ?? [])),
+    defaultValue: [],
+  });
   protected readonly textos = computed(() => textosDeNegocio(this.negocio.value()));
 
   protected puede(p: PasoConfiguracion): boolean {

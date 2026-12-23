@@ -7,7 +7,7 @@ import { pesos } from '../admin/escolar/escolar.model';
 import { mensajeDeError } from '../admin/autorizacion';
 import { AvisoEscolarFila } from '../escuela/aviso-escolar';
 import { EscuelaClienteApi } from '../escuela/escuela.api';
-import { porcentajeAsistencia, totalElegido } from '../escuela/escuela.model';
+import { periodosCortos, porcentajeAsistencia, totalElegido } from '../escuela/escuela.model';
 
 /** Un hijo en el portal de padres: boleta del ciclo actual, asistencia, estado de cuenta y avisos. */
 @Component({
@@ -21,13 +21,15 @@ import { porcentajeAsistencia, totalElegido } from '../escuela/escuela.model';
     th, td { padding: .4rem .45rem; border-bottom: 1px solid var(--linea); text-align: left; }
     th { font-weight: 600; color: var(--tinta-suave); font-size: .8rem; }
     td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .rojo { color: #c92a2a; font-weight: 600; }
+    .rojo { color: light-dark(#c0392b, #ff8a7c); font-weight: 700; }
     tfoot td { font-weight: 700; }
     .cifras { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: 0 0 .5rem; }
     .cifras div { display: grid; }
-    .cifras strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+    .cifras strong { font-family: var(--font-display); font-size: 1.7rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
     .cifras small { color: var(--tinta-suave); }
-    .vencido td { background: color-mix(in srgb, #d6336c 8%, transparent); }
+    td small { display: block; font-size: .85em; }
+    .al-corriente, .recibo { margin: 0 0 .6rem; padding: .7rem .95rem; border-radius: .8rem; background: color-mix(in srgb, var(--follaje) 13%, var(--superficie)); }
+    .pagar .btn { width: 100%; justify-content: center; }
     .pagar { display: grid; gap: .35rem; justify-items: start; margin: .8rem 0; }
     .pagar small { color: var(--tinta-suave); }
     .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -45,7 +47,7 @@ import { porcentajeAsistencia, totalElegido } from '../escuela/escuela.model';
           @if (b.materias.length) {
             <div class="desplazable">
               <table>
-                <thead><tr><th>Materia</th>@for (per of b.periodos; track $index) { <th class="n">{{ per }}</th> }<th class="n">Promedio</th></tr></thead>
+                <thead><tr><th>Materia</th>@for (per of cortos(b.periodos); track $index) { <th class="n" [title]="b.periodos[$index]">{{ per }}</th> }<th class="n">Prom.</th></tr></thead>
                 <tbody>
                   @for (m of b.materias; track m.materia) {
                     <tr><td>{{ m.materia }}</td>
@@ -78,23 +80,24 @@ import { porcentajeAsistencia, totalElegido } from '../escuela/escuela.model';
             <div><strong [class.rojo]="c.saldoVencido > 0">{{ pesos(c.saldoVencido) }}</strong><small>vencido</small></div>
             @if (c.beca; as beca) { <div><strong>{{ beca.porcentaje }}%</strong><small>beca {{ beca.ciclo }}</small></div> }
           </div>
+          @if (pendientes(c.cargos).length) {
           <div class="desplazable">
             <table>
               <thead><tr>@if (p.pagoEnLinea) { <th><span class="oculto">Pagar</span></th> }<th>Concepto</th><th>Vence</th><th class="n">Saldo</th></tr></thead>
               <tbody>
                 @for (g of pendientes(c.cargos); track g.id) {
-                  <tr [class.vencido]="g.vencido">
+                  <tr>
                     @if (p.pagoEnLinea) {
                       <td><input type="checkbox" [checked]="elegidos().has(g.id)" (change)="elegir(g.id, $any($event.target).checked)"
                                  [attr.aria-label]="'Pagar ' + g.descripcion" /></td>
                     }
-                    <td>{{ g.descripcion }}</td><td>{{ g.vence | date: 'd MMM y' }}</td><td class="n">{{ pesos(g.saldo) }}</td></tr>
-                } @empty {
-                  <tr><td [attr.colspan]="p.pagoEnLinea ? 4 : 3">Sin pagos pendientes. ¡Gracias!</td></tr>
+                    <td>{{ g.descripcion }}@if (g.recargo > 0) { <small class="rojo">con recargo</small> }</td>
+                    <td [class.rojo]="g.vencido">{{ g.vence | date: 'd MMM y' }}@if (g.vencido) { <small>vencido</small> }</td><td class="n">{{ pesos(g.saldo) }}</td></tr>
                 }
               </tbody>
             </table>
           </div>
+          } @else { <p class="al-corriente">Sin pagos pendientes. ¡Gracias!</p> }
           @if (p.pagoEnLinea && pendientes(c.cargos).length) {
             <div class="pagar">
               <button type="button" class="btn primario" [disabled]="ocupado() || !elegidos().size" (click)="pagar()">
@@ -105,15 +108,11 @@ import { porcentajeAsistencia, totalElegido } from '../escuela/escuela.model';
           }
           @if (c.pagos.length) {
             <h2>Pagos recibidos</h2>
-            <table>
-              <tbody>
-                @for (pg of c.pagos; track pg.id) {
-                  @if (pg.estado === 'APLICADO') {
-                    <tr><td>Folio {{ pg.folio }}</td><td>{{ pg.fecha | date: 'd MMM y' }}</td><td class="n">{{ pesos(pg.monto) }}</td></tr>
-                  }
-                }
-              </tbody>
-            </table>
+            @for (pg of c.pagos; track pg.id) {
+              @if (pg.estado === 'APLICADO') {
+                <p class="recibo">Recibo folio <strong>{{ pg.folio }}</strong> · {{ pesos(pg.monto) }} · {{ pg.fecha | date: 'd MMM y' }}@if (pg.forma === 'EN_LINEA') { · pagado en línea }</p>
+              }
+            }
           }
           <p class="nota">{{ p.pagoEnLinea ? 'Para aclarar un cargo' : 'Para pagar o aclarar un cargo' }}, comunícate con la escuela.</p>
         }
@@ -137,6 +136,7 @@ export class HijoPage {
   private readonly api = inject(EscuelaClienteApi);
   protected readonly mensaje = mensajeDeError;
   protected readonly pesos = pesos;
+  protected readonly cortos = periodosCortos;
   protected readonly texto = calificacionTexto;
   protected readonly reprobada = reprobada;
   protected readonly porcentaje = porcentajeAsistencia;

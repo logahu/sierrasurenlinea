@@ -1,3 +1,4 @@
+import { RESUMENES_DE_MODULOS, ResumenesDeModulos } from './negocios/resumen-modulos';
 import { Routes } from '@angular/router';
 import { aSuInicio, conAgenda, conSesion, sinEmpleado, sinRepartidor, soloDueno, conTianguis, conSitioTaxi, conChofer, conPersonalEscolar } from './autorizacion';
 
@@ -114,6 +115,10 @@ export const ADMIN_ROUTES: Routes = [
               {
                 path: 'negocios/:slug',
                 title: 'Resumen del negocio · Panel',
+                providers: [{
+                  provide: RESUMENES_DE_MODULOS,
+                  useValue: { escolar: () => import('./escolar/resumen-escolar').then((m) => m.ResumenEscolar) } satisfies ResumenesDeModulos,
+                }],
                 loadComponent: () => import('./negocios/resumen-negocio').then((m) => m.ResumenNegocio),
               },
               {

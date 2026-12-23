@@ -9,10 +9,10 @@ import { AvisoEscolar } from './escuela.model';
   imports: [DatePipe],
   styles: `
     :host { display: block; }
-    details { border: 1px solid var(--linea); border-radius: .85rem; padding: .65rem .9rem; }
+    details { border: 1px solid var(--linea); border-radius: .95rem; padding: .75rem .95rem; background: var(--fondo); }
     details.nuevo { border-color: var(--follaje); }
     summary { cursor: pointer; display: grid; gap: .1rem; }
-    .nuevo summary strong::after { content: ' • nuevo'; color: var(--follaje); font-size: .8rem; }
+    .nuevo summary strong::after { content: ' nuevo'; color: light-dark(#c0392b, #ff8a7c); font-size: .85rem; }
     small { color: var(--tinta-suave); }
     p { white-space: pre-line; margin: .6rem 0 0; line-height: 1.5; }
   `,
