@@ -83,5 +83,6 @@ export function renglones(texto: string): string[] {
 export const PLANTILLAS_CARACTERISTICAS: Record<string, string[]> = {
   autos: ['Año: ', 'Kilometraje:  km', 'Transmisión: ', 'Combustible: ', 'Motor: ', 'Color: ', 'Reparaciones: '],
   'estudio-melgarejo': ['Duración: 1 hora', 'Incluye: ', 'Incluye: '],
+  'consultorio-dental': ['Duración: 30 minutos', 'Incluye: '],
   'super-tapiceria': ['Antes y después en las fotos'],
 };

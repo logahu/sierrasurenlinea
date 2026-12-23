@@ -9,6 +9,7 @@ import { CitaElegida } from './elegir-horario';
  */
 export const PAGINAS_CON_APARTADO: Record<string, { logo: string }> = {
   'estudio-melgarejo': { logo: 'img/estudio-melgarejo-monograma.png' },
+  'consultorio-dental': { logo: 'img/consultorio-dental.svg' },
 };
 
 /** Solo si además aparta horarios en línea; si se apaga su agenda, vuelve el catálogo normal. */

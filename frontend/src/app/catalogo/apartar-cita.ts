@@ -61,7 +61,7 @@ import { EnviarPedido } from './enviar-pedido';
 
           <label class="notas">Notas para el negocio (opcional)
             <textarea rows="2" maxlength="500" [value]="notas()" (input)="notas.set($any($event.target).value)"
-                      placeholder="Ej. traigo foto del corte que quiero…"></textarea>
+                      [placeholder]="negocio().giro?.slug === 'belleza' ? 'Ej. traigo foto del corte que quiero…' : 'Ej. es mi primera visita…'"></textarea>
           </label>
 
           @if (quitados().length) {
