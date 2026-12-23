@@ -1,0 +1,6 @@
+# Bubblewrap genera el proyecto Android en el CI a partir de twa-manifest.json.
+# En el repositorio solo viven la configuración y la documentación.
+*
+!.gitignore
+!twa-manifest.json
+!README.md

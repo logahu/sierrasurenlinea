@@ -10,18 +10,15 @@ hay que subir una versión nueva a Play si cambian el ícono, el nombre o el paq
 - **Cuenta personal nueva:** antes de publicar exige una **prueba cerrada con al menos 12
   personas durante 14 días seguidos**. **Cuenta de organización** (RFC + número D-U-N-S): no.
 
-## 2. Generar el paquete con PWABuilder
-1. https://www.pwabuilder.com → escribe `https://sierrasurenlinea.com.mx` → **Package for stores → Android**.
-2. Opciones:
-   - **Package ID:** `mx.com.sierrasurenlinea.app` (no se puede cambiar después).
-   - **App name:** Sierra Sur en Línea · **Short name:** Sierra Sur
-   - **Signing key:** "Create new". **Guarda el archivo `.keystore` y sus contraseñas**
-     en un lugar seguro (sin ellos no podrás publicar actualizaciones). Nunca en el repositorio.
-3. Descarga el ZIP: trae el `.aab` (para Play), un `.apk` (para probar) y `assetlinks.json`.
+## 2. Generar el paquete (Bubblewrap, en GitHub Actions)
+El paquete ya no se arma a mano en PWABuilder: el workflow **Android clientes (TWA)** lo genera
+con Bubblewrap a partir de `android-clientes/twa-manifest.json` y deja el `.apk` y el `.aab`
+como artefacto. La llave de firma vive en los secretos `TWA_KEYSTORE_*` del repositorio.
+Los pasos (crear la llave, guardarla en GitHub, versiones) están en `android-clientes/README.md`.
 
 ## 3. Verificar el dominio (para que no salga la barra del navegador)
-1. En Play Console → la app → **Configuración → Integridad de la app → Firma de apps**,
-   copia la **huella SHA-256 del certificado de firma de la app**.
+1. Junta las huellas SHA-256: la de tu llave (sale en el resumen del workflow) y, cuando
+   publiques, la de Play Console → la app → **Configuración → Integridad de la app → Firma de apps**.
 2. Pásala para ponerla en `frontend/public/.well-known/assetlinks.json` (hoy está vacío: `[]`):
    ```json
    [{

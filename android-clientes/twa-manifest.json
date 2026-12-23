@@ -1,0 +1,60 @@
+{
+  "packageId": "mx.com.sierrasurenlinea.app",
+  "host": "sierrasurenlinea.com.mx",
+  "name": "Sierra Sur en Línea",
+  "launcherName": "Sierra Sur",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#2F6B4F",
+  "themeColorDark": "#2F6B4F",
+  "navigationColor": "#FBF7F2",
+  "navigationColorDark": "#1E1A17",
+  "navigationDividerColor": "#00000000",
+  "navigationDividerColorDark": "#00000000",
+  "backgroundColor": "#FBF7F2",
+  "enableNotifications": true,
+  "startUrl": "/?origen=app",
+  "iconUrl": "https://sierrasurenlinea.com.mx/icons/icon-512x512.png",
+  "maskableIconUrl": "https://sierrasurenlinea.com.mx/icons/maskable-512x512.png",
+  "webManifestUrl": "https://sierrasurenlinea.com.mx/manifest.webmanifest",
+  "fullScopeUrl": "https://sierrasurenlinea.com.mx/",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./sierrasur.keystore",
+    "alias": "sierrasur"
+  },
+  "appVersionCode": 1,
+  "appVersion": "1.0.0",
+  "minSdkVersion": 24,
+  "fallbackType": "customtabs",
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "features": {
+    "locationDelegation": {
+      "enabled": true
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "Pedir taxi",
+      "shortName": "Taxi",
+      "url": "https://sierrasurenlinea.com.mx/giro/transporte",
+      "chosenIconUrl": "https://sierrasurenlinea.com.mx/icons/icon-192x192.png"
+    },
+    {
+      "name": "Encarguitos",
+      "shortName": "Mandados",
+      "url": "https://sierrasurenlinea.com.mx/encarguitos",
+      "chosenIconUrl": "https://sierrasurenlinea.com.mx/icons/icon-192x192.png"
+    },
+    {
+      "name": "TuRamoHoy",
+      "shortName": "Flores",
+      "url": "https://sierrasurenlinea.com.mx/turamohoy",
+      "chosenIconUrl": "https://sierrasurenlinea.com.mx/icons/icon-192x192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "fingerprints": []
+}
