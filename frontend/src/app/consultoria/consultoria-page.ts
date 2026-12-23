@@ -90,6 +90,28 @@ export class ConsultoriaPage {
     },
   ];
 
+  /** Demos navegables con datos ficticios (archivos estáticos en public/demo, fuera de la app). */
+  protected readonly demos: { nombre: string; para: string; texto: string; url: string }[] = [
+    {
+      nombre: 'Control escolar',
+      para: 'Escuelas particulares',
+      texto: 'Alumnos, cobranza con recibos, calificaciones, asistencia, circulares y el portal de padres con pago en línea.',
+      url: '/demo/control-escolar/',
+    },
+    {
+      nombre: 'Agenda para consultorios',
+      para: 'Dentistas y consultorios',
+      texto: 'Citas en línea, agenda del equipo, recordatorios por WhatsApp y anticipos.',
+      url: '/demo/consultorio-pro/',
+    },
+    {
+      nombre: 'Taxis',
+      para: 'Sitios de taxi',
+      texto: 'El pasajero pide su viaje, la base lo asigna y el chofer lo atiende desde su celular.',
+      url: '/demo/taxis/',
+    },
+  ];
+
   protected readonly proyectos: Proyecto[] = [
     {
       icono: '🌐',
