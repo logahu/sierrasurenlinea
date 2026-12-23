@@ -6,15 +6,20 @@ import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import mx.sierrasurenlinea.plataforma.seguridad.Rol;
+import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Visita;
 import mx.sierrasurenlinea.plataforma.catalogo.model.VisitaDia;
+import mx.sierrasurenlinea.plataforma.catalogo.model.VisitanteDia;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
@@ -33,20 +38,37 @@ public class VisitaResource {
     static final Pattern RUTA_VALIDA = Pattern.compile(
             "^/(anuncio/\\d{1,9}|giro/[a-z0-9-]{1,40}|[a-z0-9-]{1,60}(/producto/\\d{1,9})?)?$");
 
-    /** {@code contar = false}: solo consulta el total (el visitante ya fue contado en esta sesión). */
-    public record VisitaRequest(String ruta, Boolean contar) {}
+    /** Robots que se identifican como tales (buscadores y vistas previas de enlaces): no se cuentan. */
+    static final Pattern ROBOT = Pattern.compile(
+            "bot\\b|crawl|spider|slurp|facebookexternalhit|headlesschrome|lighthouse", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * @param contar     {@code false}: solo consulta el total (la página ya se contó en esta sesión)
+     * @param visitantes si es su primera visita del día al sitio o al negocio; las versiones anteriores
+     *                   del sitio no lo mandan
+     */
+    public record VisitaRequest(String ruta, Boolean contar, List<VisitanteRequest> visitantes) {}
+
+    /**
+     * @param ambito    "/" (todo el sitio) o el slug del negocio de la ruta
+     * @param diasDesde días desde su visita anterior, de 1 a 90 (90 = primera vez, o más)
+     */
+    public record VisitanteRequest(String ambito, Integer diasDesde, String origen) {}
 
     public record VisitaDto(String ruta, long total) {}
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
-    public VisitaDto registrar(VisitaRequest req) {
+    public VisitaDto registrar(VisitaRequest req, @HeaderParam("User-Agent") String navegador) {
         String ruta = req == null ? null : req.ruta();
         if (ruta == null || !RUTA_VALIDA.matcher(ruta).matches()) {
             throw new BadRequestException("Ruta no válida");
         }
-        if (req.contar() == null || req.contar()) {
-            sumar(ruta);
+        if (navegador == null || !ROBOT.matcher(navegador).find()) {
+            if (req.contar() == null || req.contar()) {
+                sumar(ruta);
+            }
+            contarVisitantes(ruta, req.visitantes());
         }
         Visita v = QuarkusTransaction.requiringNew().call(() -> Visita.<Visita>findById(ruta));
         return new VisitaDto(ruta, v == null ? 0 : v.total);
@@ -61,9 +83,44 @@ public class VisitaResource {
                 .toList();
     }
 
+    /** Cuenta al visitante en el sitio y en el negocio de la ruta. Lo que no sea válido se ignora. */
+    private static void contarVisitantes(String ruta, List<VisitanteRequest> visitantes) {
+        if (visitantes == null) {
+            return;
+        }
+        String negocio = ruta.split("/", 3)[1];
+        LocalDate hoy = VisitaDia.hoy();
+        for (String ambito : List.of(VisitanteDia.SITIO, negocio)) {
+            visitantes.stream()
+                    .filter(Objects::nonNull)
+                    .filter(v -> ambito.equals(v.ambito()) && valido(v))
+                    .findFirst()
+                    .ifPresent(v -> sumarVisitante(ambito, hoy, v.diasDesde(), v.origen()));
+        }
+    }
+
+    private static boolean valido(VisitanteRequest v) {
+        return v.diasDesde() != null && v.diasDesde() >= 1 && v.diasDesde() <= VisitanteDia.TOPE_DIAS
+                && v.origen() != null && VisitanteDia.ORIGENES.contains(v.origen())
+                && (VisitanteDia.SITIO.equals(v.ambito())
+                || QuarkusTransaction.requiringNew().call(() -> Negocio.porSlug(v.ambito()).isPresent()));
+    }
+
+    private static void sumarVisitante(String ambito, LocalDate dia, int diasDesde, String origen) {
+        if (QuarkusTransaction.requiringNew().call(() -> VisitanteDia.sumar(ambito, dia, diasDesde, origen)) > 0) {
+            return;
+        }
+        try {
+            QuarkusTransaction.requiringNew().run(() -> VisitanteDia.nuevo(ambito, dia, diasDesde, origen).persist());
+        } catch (RuntimeException e) {
+            // Otra visita simultánea ya creó el renglón.
+            QuarkusTransaction.requiringNew().run(() -> VisitanteDia.sumar(ambito, dia, diasDesde, origen));
+        }
+    }
+
     /** Igual, pero en el renglón del día (para el tablero). */
     private static void sumarDia(String ruta) {
-        java.time.LocalDate hoy = VisitaDia.hoy();
+        LocalDate hoy = VisitaDia.hoy();
         if (QuarkusTransaction.requiringNew().call(() -> VisitaDia.sumar(ruta, hoy)) > 0) {
             return;
         }
