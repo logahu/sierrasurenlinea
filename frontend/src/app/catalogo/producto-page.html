@@ -10,8 +10,8 @@
     <p>No encontramos este producto o el servidor no responde.</p>
     <a [routerLink]="['/', slug()]">Ver el catálogo</a>
   </div>
-} @else if (producto.value(); as p) {
-  @if (negocio.value()?.estado === 'PRUEBAS') {
+} @else if (prod(); as p) {
+  @if (ficha()?.estado === 'PRUEBAS') {
     <p class="franja-prueba" role="note">🧪 <strong>Vista de prueba:</strong> este negocio aún no es visible para el público. Tus pedidos se marcan como prueba.</p>
   }
   <a class="volver" [routerLink]="['/', p.negocioSlug]">← {{ p.negocioNombre }}</a>
@@ -46,7 +46,7 @@
         </ul>
       }
 
-      @if (negocio.value()?.soloMayoresEdad) {
+      @if (ficha()?.soloMayoresEdad) {
         <p class="aviso-edad" role="note">Venta exclusiva para mayores de 18 años.</p>
       }
 
@@ -69,7 +69,7 @@
         }
       }
 
-      @if (cotiza() && negocio.value(); as n) {
+      @if (cotiza() && ficha(); as n) {
         <!-- Cotización (tapicería): el cliente manda fotos de lo suyo por WhatsApp. -->
         <app-cotizar-whatsapp [negocio]="n" [producto]="p" />
       }
@@ -86,8 +86,8 @@
     </div>
   </article>
 
-  @if (negocio.value(); as n) { <app-contacto-negocio [negocio]="n" /> }
-  @if (modo(); as m) { <app-barra-carrito [slug]="p.negocioSlug" [modo]="m" [agenda]="!!negocio.value()?.agendaActiva" /> }
+  @if (ficha(); as n) { <app-contacto-negocio [negocio]="n" /> }
+  @if (modo(); as m) { <app-barra-carrito [slug]="p.negocioSlug" [modo]="m" [agenda]="!!ficha()?.agendaActiva" /> }
 } @else {
   <div class="estado" aria-busy="true">Cargando…</div>
 }

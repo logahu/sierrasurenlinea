@@ -1,10 +1,15 @@
-@let n = negocio.value();
+@let n = ficha();
 @let m = modo() ?? 'COMPRA';
 
 @if (soloWeb()) {
   <div class="estado">
     <p>Esta sección está disponible en la página web.</p>
     <a routerLink="/">Ver los demás negocios</a>
+  </div>
+} @else if (noExiste()) {
+  <div class="estado">
+    <p>No encontramos ese negocio.</p>
+    <a routerLink="/">Ver todos los negocios</a>
   </div>
 } @else if (negocio.error()) {
   <div class="estado" role="alert">

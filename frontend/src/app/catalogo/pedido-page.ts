@@ -10,6 +10,7 @@ import { MapaUbicacion } from '../mapa/mapa-ubicacion';
 import { Punto, puntoDe } from '../mapa/ubicacion';
 import { soloEnWeb } from '../modo-app';
 import { EnviarPedido } from './enviar-pedido';
+import { valorDe } from '../compartido/valor-de';
 import { CatalogoService } from './catalogo.service';
 import { ModoPedido } from './catalogo.model';
 import {
@@ -38,12 +39,12 @@ interface Enviado {
   styleUrl: './pedido-page.scss',
   host: {
     '[style.--acento]': 'acento()',
-    '[attr.data-tema]': 'negocio.value()?.slug',
+    '[attr.data-tema]': 'ficha()?.slug',
   },
 })
 export class PedidoPage {
   /** Color del negocio, oscurecido si es muy claro para botones con texto blanco. */
-  protected readonly acento = computed(() => acentoLegible(this.negocio.value()?.colorPrimario));
+  protected readonly acento = computed(() => acentoLegible(this.ficha()?.colorPrimario));
 
   readonly slug = input.required<string>({ alias: 'negocio' });
 
@@ -54,9 +55,12 @@ export class PedidoPage {
   protected readonly cliente = inject(ClienteSesionService);
 
   protected readonly negocio = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.negocio(params) });
-  protected readonly soloWeb = computed(() => soloEnWeb(this.negocio.value()));
-  protected readonly modo = computed(() => modoDe(this.negocio.value()));
-  protected readonly textos = computed(() => textosDe(this.negocio.value()) ?? TEXTOS_PEDIDO.COMPRA);
+  /** Los datos del negocio, o nada si aún no llegan o fallaron. */
+  protected readonly ficha = computed(() => valorDe(this.negocio));
+  protected readonly noExiste = computed(() => (this.negocio.error() as { status?: number } | undefined)?.status === 404);
+  protected readonly soloWeb = computed(() => soloEnWeb(this.ficha()));
+  protected readonly modo = computed(() => modoDe(this.ficha()));
+  protected readonly textos = computed(() => textosDe(this.ficha()) ?? TEXTOS_PEDIDO.COMPRA);
 
   protected readonly lineas = this.carrito.de(() => this.slug());
   protected readonly total = computed(() => totalDe(this.lineas()));
@@ -85,7 +89,7 @@ export class PedidoPage {
   protected readonly otra = OTRA;
 
   /** Citas con horarios libres: se elige con quién, día y hora. */
-  protected readonly conAgenda = computed(() => this.modo() === 'CITA' && !!this.negocio.value()?.agendaActiva);
+  protected readonly conAgenda = computed(() => this.modo() === 'CITA' && !!this.ficha()?.agendaActiva);
   protected readonly cita = signal<CitaElegida | null>(null);
   private readonly horario = viewChild(ElegirHorario);
 
@@ -100,7 +104,7 @@ export class PedidoPage {
     colonia: this.col.seleccion()?.nombre ?? null,
   }));
   protected readonly faltan = computed(() => {
-    let f = faltantesPedido(this.modo() ?? 'COMPRA', this.lineas(), this.datos(), !!this.negocio.value()?.soloMayoresEdad, this.mayorDeEdad(), this.textos());
+    let f = faltantesPedido(this.modo() ?? 'COMPRA', this.lineas(), this.datos(), !!this.ficha()?.soloMayoresEdad, this.mayorDeEdad(), this.textos());
     if (this.conAgenda()) f = [...f.filter((x) => x !== 'el día de tu visita'), ...(this.cita() ? [] : ['el horario de tu cita'])];
     return this.datos().entrega === 'DOMICILIO' && this.col.falta() ? ['la colonia', ...f] : f;
   });
@@ -112,7 +116,7 @@ export class PedidoPage {
   constructor() {
     const titulo = inject(Title);
     effect(() => {
-      const n = this.negocio.value();
+      const n = this.ficha();
       titulo.setTitle(n ? `${(textosDe(n) ?? TEXTOS_PEDIDO.COMPRA).titulo} · ${n.nombre}` : 'Sierra Sur en Línea');
     });
     // La dirección de la cuenta se llena sola (sin pisar lo que ya escribió).
@@ -124,7 +128,7 @@ export class PedidoPage {
     });
     // Encarguitos tiene su propio formulario.
     effect(() => {
-      const n = this.negocio.value();
+      const n = this.ficha();
       if (n && !modoDe(n)) void this.router.navigate(['/', n.slug]);
     });
   }
@@ -147,7 +151,7 @@ export class PedidoPage {
 
   /** Registra el pedido y abre WhatsApp (ver EnviarPedido). */
   protected async enviar(): Promise<void> {
-    const n = this.negocio.value();
+    const n = this.ficha();
     const modo = this.modo();
     if (!n || !modo || this.enviando()) return;
     if (!this.cliente.activa()) {

@@ -15,7 +15,7 @@
     <button type="button" (click)="reintentar()">Reintentar</button>
   </div>
 } @else {
-  @let n = negocio.value();
+  @let n = ficha();
 
   @if (n?.estado === 'PRUEBAS') { <p class="franja-prueba" role="note">🧪 <strong>Vista de prueba:</strong> este negocio aún no es visible para el público. Tus pedidos se marcan como prueba.</p> }
   @if (n && (aparta() || esTaxi(n))) {
@@ -106,7 +106,7 @@
   } @else {
     @let lista = visibles();
     @if (lista.length === 0) {
-      <p class="estado">Por ahora no hay {{ cotiza() ? 'trabajos' : negocio.value()?.modoPedido === 'INFORMES' ? 'servicios' : 'productos' }} en esta categoría.</p>
+      <p class="estado">Por ahora no hay {{ cotiza() ? 'trabajos' : ficha()?.modoPedido === 'INFORMES' ? 'servicios' : 'productos' }} en esta categoría.</p>
     } @else {
       <ul class="grid">
         @for (p of lista; track p.id) {
