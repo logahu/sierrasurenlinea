@@ -7,7 +7,10 @@
     <p>Busca, elige y pide directo por WhatsApp. <a class="conocenos" routerLink="/conocenos">Conócenos →</a></p>
     @if (temporada.actual(); as t) {
       <p class="saludo">{{ t.saludo }}</p>
-      @if (t.slug === 'navidad') { <app-pinata class="pinata" /> }
+      @switch (t.slug) {
+        @case ('navidad') { <app-pinata class="adorno" /> }
+        @case ('reyes') { <app-rosca class="adorno" /> }
+      }
     }
   </header>
 

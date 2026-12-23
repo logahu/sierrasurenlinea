@@ -22,7 +22,7 @@ describe('App', () => {
     expect(el.querySelector('.marca')?.textContent).toContain('Sierra Sur');
   });
 
-  it('arma el menú con los negocios de la API', async () => {
+  it('arma el carrusel con los negocios de la API', async () => {
     const fixture = TestBed.createComponent(App);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -31,8 +31,8 @@ describe('App', () => {
       { id: 3, slug: 'inflables', nombre: 'Renta de Inflables', colorPrimario: '#1c7ed6' },
     ]);
     await fixture.whenStable();
-    const enlaces = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.menu a')];
-    expect(enlaces.map((a) => a.textContent?.trim())).toEqual(['TuRamoHoy', 'Renta de Inflables']);
+    const enlaces = [...(fixture.nativeElement as HTMLElement).querySelectorAll('app-carrusel-negocios a.ficha')];
+    expect(enlaces.map((a) => a.querySelector('.nombre')?.textContent?.trim())).toEqual(['TuRamoHoy', 'Renta de Inflables']);
     expect(enlaces[1].getAttribute('href')).toBe('/inflables');
   });
 });

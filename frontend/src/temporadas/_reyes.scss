@@ -1,0 +1,22 @@
+// Reyes Magos (2 al 6 de enero) · calendario en src/app/temporadas/temporada.ts
+// Idea: la rosca. Morado de los Reyes, oro de la corona y el verde y rojo del ate;
+// el papel picado y la rosca de la portada toman estos colores.
+
+@mixin tokens {
+  --rosa: #6a2c91;        // morado de los Reyes
+  --rosa-oscuro: #4a1d68;
+  --cempasuchil: #d99a1e; // oro de la corona
+  --follaje: #2f7a4b;     // ate verde
+  --fondo: #fbf6ee;
+  --fondo-alt: #f3e9da;
+}
+
+// En modo oscuro se repiten los fondos oscuros: el selector de temporada pesa más que el de :root.
+@mixin tokens-oscuro {
+  --fondo: #1a1412;
+  --fondo-alt: #261d19;
+  --rosa: #b98be0;
+  --rosa-oscuro: #d3b4ef;
+  --cempasuchil: #f0b43c;
+  --follaje: #67b98a;
+}

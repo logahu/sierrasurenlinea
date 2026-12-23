@@ -29,6 +29,13 @@ export const TEMPORADAS: readonly Temporada[] = [
     fin: [12, 25],
     saludo: '¡Feliz Navidad! Que tus posadas se llenen de ponche, piñatas y familia.',
   },
+  {
+    slug: 'reyes',
+    nombre: 'Reyes Magos',
+    inicio: [1, 2],
+    fin: [1, 6],
+    saludo: '¡Feliz Día de Reyes! Que te toque el muñequito… y los tamales del 2 de febrero.',
+  },
 ];
 
 /** Cuándo se pidió «sin temporada» en la vista previa. */

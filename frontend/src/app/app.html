@@ -35,11 +35,7 @@
     }
   </div>
   @if (!enPanel() && negocios.value(); as lista) {
-    <nav class="contenedor menu" aria-label="Negocios">
-      @for (n of lista; track n.id) {
-        <a [routerLink]="['/', n.slug]" routerLinkActive="activo" [style.--acento]="acento(n.colorPrimario)">{{ n.nombre }}</a>
-      }
-    </nav>
+    <app-carrusel-negocios class="contenedor" [negocios]="lista" />
   }
 </header>
 

@@ -46,8 +46,8 @@ app-aviso-obra {
     max-width: 46ch;
   }
 
-  // La piñata cuelga junto al título, a la derecha del título.
-  .pinata {
+  // Adorno de la temporada (piñata, rosca…) junto al título, a la derecha del título.
+  .adorno {
     grid-column: 2;
     grid-row: 1 / span 3;
     align-self: start;
