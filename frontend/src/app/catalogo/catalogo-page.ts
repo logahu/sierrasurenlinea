@@ -1,11 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { DatosEstructurados } from './datos-estructurados';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { apartaEnPagina } from './apartado-en-pagina';
+import { PAGINAS_CON_APARTADO, apartaEnPagina } from './apartado-en-pagina';
 import { ApartarCita } from './apartar-cita';
 import { PortadaNegocio } from './portada-negocio';
 import { CatalogoService } from './catalogo.service';
@@ -75,14 +75,16 @@ export class CatalogoPage {
   protected readonly soloWeb = computed(() => soloEnWeb(this.negocio.value()));
 
   readonly productos = rxResource({
-    params: () => ({ negocio: this.slug(), categoria: this.categoria() ?? null }),
+    // Con apartado en la página se pide todo y la categoría se filtra aquí: hace falta el catálogo completo.
+    params: () => ({ negocio: this.slug(), categoria: this.slug() in PAGINAS_CON_APARTADO ? null : (this.categoria() ?? null) }),
     stream: ({ params }) => this.api.productos(params.negocio, params.categoria),
   });
 
-  /** Los últimos servicios cargados: al cambiar de categoría la cita que se está armando no se pierde. */
-  protected readonly servicios = linkedSignal<Producto[] | undefined, Producto[] | undefined>({
-    source: () => (this.productos.hasValue() ? this.productos.value() : undefined),
-    computation: (nuevos, previo) => nuevos ?? previo?.value,
+  /** Los productos que se ven, según la categoría elegida. */
+  protected readonly visibles = computed(() => {
+    const todos = this.productos.hasValue() ? (this.productos.value() ?? []) : [];
+    const c = this.categoria();
+    return c ? todos.filter((p) => p.categoriaSlug === c) : todos;
   });
 
   readonly noExiste = computed(() => {

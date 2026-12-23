@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { BotonAvisos } from '../cuenta/boton-avisos';
 import { ClienteSesionService } from '../cuenta/cliente-sesion';
@@ -64,6 +64,10 @@ import { EnviarPedido } from './enviar-pedido';
                       placeholder="Ej. traigo foto del corte que quiero…"></textarea>
           </label>
 
+          @if (quitados().length) {
+            <p class="aviso" role="status">Quitamos de tu cita lo que ya no se ofrece: {{ quitados().join(', ') }}.</p>
+          }
+
           <div class="resumen">
             @for (l of lineas(); track l.productoId) {
               <p><span>{{ l.nombre }}</span><strong>{{ precio(l) }}</strong>
@@ -95,7 +99,10 @@ import { EnviarPedido } from './enviar-pedido';
 })
 export class ApartarCita {
   readonly negocio = input.required<Negocio>();
+  /** Los que se ven (según la categoría elegida). */
   readonly productos = input.required<Producto[]>();
+  /** Todo lo que ofrece el negocio, para quitar de la cita lo que ya no existe. */
+  readonly catalogo = input.required<Producto[]>();
 
   private readonly carrito = inject(CarritoService);
   private readonly pendiente = inject(CitaPendiente);
@@ -114,6 +121,12 @@ export class ApartarCita {
     source: () => this.negocio().slug,
     computation: (slug) => this.pendiente.de(slug),
   });
+  /** Cambia solo si el cliente elige otro horario (no al volver a cargar los libres). */
+  private readonly claveCita = computed(() => {
+    const c = this.cita();
+    return c ? `${c.fecha} ${c.hora} ${c.empleadoId}` : '';
+  });
+  protected readonly quitados = signal<string[]>([]);
   protected readonly notas = signal('');
   protected readonly faltan = computed(() => [
     ...(this.lineas().length ? [] : ['elegir un servicio']),
@@ -127,7 +140,12 @@ export class ApartarCita {
   constructor() {
     // En cuanto cambia algo, el aviso de error anterior ya no aplica.
     effect(() => {
-      if (this.cita()) this.error.set(null);
+      if (this.claveCita()) this.error.set(null);
+    });
+    effect(() => {
+      const catalogo = this.catalogo();
+      const quitados = untracked(() => this.carrito.ponerAlDia(this.negocio().slug, catalogo));
+      if (quitados.length) this.quitados.set(quitados);
     });
   }
 
