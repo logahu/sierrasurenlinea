@@ -48,6 +48,8 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
         }
       </section>
 
+      <app-viajes-chofer (cambio)="turno.reload()" />
+
       <section class="estado" [attr.data-estado]="t.dia.estado" aria-live="polite">
         <p class="chip" [class]="'chip ' + estados[t.dia.estado].clase">{{ estados[t.dia.estado].texto }}</p>
         <p class="detalle">{{ detalle(t.dia, ahora()) }}</p>
@@ -77,7 +79,6 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
       </section>
 
       <app-compartir-ubicacion [enServicio]="t.dia.estado === 'EN_SERVICIO'" />
-      <app-viajes-chofer (cambio)="turno.reload()" />
 
       @if (t.dia.movimientos.length) {
         <section class="dia">

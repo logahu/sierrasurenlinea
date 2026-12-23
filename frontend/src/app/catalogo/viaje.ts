@@ -34,6 +34,8 @@ export interface ViajeTaxi {
   pasajeros: number;
   notas: string | null;
   estimado: number | null;
+  /** Recargo nocturno; ya va incluido en {@link estimado}. */
+  recargo?: number;
   cobrado: number | null;
   chofer: ChoferBreve | null;
   unidad: UnidadTaxi | null;
@@ -53,6 +55,8 @@ export interface ViajeTaxi {
   programadoPara: string | null;
   /** El pasajero lo canceló a menos de 15 min de la hora. */
   cancelacionTardia: boolean;
+  /** Rol de turnos (solo base y chofer): a quién se le ofrece y los segundos que le quedan, o si quedó abierto. */
+  oferta?: { chofer: ChoferBreve | null; restan: number | null; abierto: boolean } | null;
 }
 
 export interface SolicitudViaje {
@@ -148,6 +152,26 @@ export function problemaHora(iso: string | null, hora: string, ahora: number, in
   return null;
 }
 
+/** Recargo nocturno del sitio: pesos por viaje (0 = no cobra) y su horario «22:00»–«06:00». */
+export interface Nocturno { monto: number; inicio: string; fin: string }
+
+/** «21:35» de ahora en Miahuatlán. */
+export function horaLocal(ms: number): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
+}
+
+/** Lo que se suma a un viaje a esa hora («21:35»); el horario puede cruzar la medianoche. */
+export function recargoA(n: Nocturno | null | undefined, hora: string): number {
+  if (!n || !n.monto || !/^\d{2}:\d{2}$/.test(hora)) return 0;
+  const desde = hora >= n.inicio, hasta = hora < n.fin;
+  return (n.inicio < n.fin ? desde && hasta : desde || hasta) ? n.monto : 0;
+}
+
+/** «incluye $10 de recargo nocturno» (o «más…» si el viaje no tiene precio aproximado); vacío sin recargo. */
+export function notaRecargo(v: Pick<ViajeTaxi, 'estimado' | 'recargo'>): string {
+  return v.recargo ? `${v.estimado == null ? 'más' : 'incluye'} $${+v.recargo} de recargo nocturno` : '';
+}
+
 export function activo(e: EstadoViaje): boolean {
   return e !== 'TERMINADO' && e !== 'CANCELADO';
 }
@@ -204,6 +228,10 @@ export class ViajesApi {
   espera(sitio: string, punto: { lat: number; lng: number } | null): Observable<Espera> {
     const params: Record<string, number> = punto ? { lat: punto.lat, lng: punto.lng } : {};
     return this.http.get<Espera>(`${this.base}/sitios/${encodeURIComponent(sitio)}/espera`, { params });
+  }
+  /** Recargo nocturno del sitio (público). */
+  nocturno(sitio: string): Observable<Nocturno> {
+    return this.http.get<Nocturno>(`${environment.apiUrl}/negocios/${encodeURIComponent(sitio)}/taxis/nocturno`);
   }
   /** Taxis libres (aproximados) de los sitios que los muestran en el mapa. */
   disponibles(): Observable<Disponibles> {

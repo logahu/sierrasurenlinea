@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { subirFotoPerfil } from '../../compartido/foto-perfil';
-import type { EstadoViaje, ViajeTaxi } from '../../catalogo/viaje';
+import type { EstadoViaje, Nocturno, ViajeTaxi } from '../../catalogo/viaje';
 
 /** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o null. */
 export interface ChoferBreve { id: number; nombre: string; telefono: string; avatar: string | null }
@@ -42,7 +42,18 @@ export interface FilaLista {
   enViaje: string | null;
 }
 
-export interface ViajesSitio { activos: ViajeTaxi[]; programados: ViajeTaxi[]; deHoy: ViajeTaxi[] }
+/** Un lugar del rol de turnos; {@code ofrecido}: folio del viaje que está contestando. */
+export interface LugarRol {
+  lugar: number;
+  chofer: ChoferBreve;
+  unidad: string | null;
+  desde: string;
+  ofrecido: string | null;
+  restan: number | null;
+}
+export interface RolSitio { activo: boolean; segundos: number; fila: LugarRol[] }
+
+export interface ViajesSitio { activos: ViajeTaxi[]; programados: ViajeTaxi[]; deHoy: ViajeTaxi[]; rol?: RolSitio }
 
 /** Un taxi en el mapa de la base; {@code vigente}: ubicación de los últimos 3 min. */
 export interface TaxiMapa {
@@ -59,7 +70,9 @@ export interface TaxiMapa {
 
 /** Lo que manda el celular del chofer. */
 export interface MiUbicacion { lat: number; lng: number; precision: number | null; rumbo: number | null; velocidad: number | null }
-export interface MisViajes { enCurso: ViajeTaxi | null; disponibles: ViajeTaxi[]; puedeTomar: boolean; programados: ViajeTaxi[] }
+/** El rol para el chofer: su lugar y, si le toca, el viaje que se le ofrece y los segundos para contestar. */
+export interface MiRol { activo: boolean; segundos: number; lugar: number | null; total: number; ofrecido: number | null; restan: number | null }
+export interface MisViajes { enCurso: ViajeTaxi | null; disponibles: ViajeTaxi[]; puedeTomar: boolean; programados: ViajeTaxi[]; rol?: MiRol }
 
 export interface UnidadTaxi {
   id: number;
@@ -96,6 +109,10 @@ export interface ResumenSitio {
   unidadesHoy: UnidadHoy[];
   /** Sus taxis libres aparecen (aproximados) en el mapa del pasajero. Solo lo cambia el administrador. */
   mapaPasajero: boolean;
+  /** Los viajes se ofrecen por turno, con estos segundos para contestar. */
+  rolTurnos: boolean;
+  rolSegundos: number;
+  nocturno: Nocturno;
 }
 
 export interface ChoferTaxi {
@@ -172,6 +189,17 @@ export class TaxisApi {
   turno(slug: string, inicio: string, fin: string): Observable<ResumenSitio> {
     return this.http.put<ResumenSitio>(this.url(slug, '/turno'), { inicio, fin });
   }
+  /** Rol de turnos: administrador o presidente. */
+  configurarRol(slug: string, activo: boolean, segundos: number): Observable<ResumenSitio> {
+    return this.http.put<ResumenSitio>(this.url(slug, '/rol'), { activo, segundos });
+  }
+  /** Recargo nocturno: administrador o presidente. */
+  configurarNocturno(slug: string, n: Nocturno): Observable<ResumenSitio> {
+    return this.http.put<ResumenSitio>(this.url(slug, '/nocturno'), n);
+  }
+  moverEnRol(slug: string, choferId: number, lugar: number): Observable<ViajesSitio> {
+    return this.http.put<ViajesSitio>(this.url(slug, `/rol/${choferId}`), { lugar });
+  }
   unidades(slug: string): Observable<UnidadTaxi[]> {
     return this.http.get<UnidadTaxi[]>(this.url(slug, '/unidades'));
   }
@@ -243,6 +271,9 @@ export class TaxisApi {
   }
   tomar(id: number): Observable<MisViajes> {
     return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/tomar`, {});
+  }
+  rechazar(id: number): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/rechazar`, {});
   }
   avanzar(id: number, estado: EstadoViaje, cobrado: number | null = null): Observable<MisViajes> {
     return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/estado`, { estado, cobrado });

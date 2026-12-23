@@ -65,6 +65,11 @@ public class Notificador {
 
     /** Avisa de un pedido nuevo a quienes atienden ese negocio. No bloquea ni falla. */
     public void pedidoNuevo(Long pedidoId) {
+        pedidoNuevo(pedidoId, true);
+    }
+
+    /** {@code aChoferes}: si también se avisa a los choferes del negocio (con rol de turnos se avisa solo al que le toca). */
+    public void pedidoNuevo(Long pedidoId, boolean aChoferes) {
         try {
             record Datos(String titulo, String cuerpo, List<Destino> destinos, String url) {
             }
@@ -73,7 +78,7 @@ public class Notificador {
                 // Administradores, el encargado y los repartidores del negocio; si hay que
                 // llevarlo, también los repartidores generales (sin negocio).
                 // De los empleados, solo quien atiende la cita.
-                List<Destino> destinos = quienesAtienden(p);
+                List<Destino> destinos = quienesAtienden(p, aChoferes);
                 String titulo = (p.prueba ? "🧪 PRUEBA · " : "") + p.negocio.nombre + ": " + p.tipo + " · " + p.folio;
                 String cuerpo = p.citaInicio != null ? p.clienteNombre + " · " + p.cuando : p.clienteNombre + " · " + p.entregar
                         + (p.totalEstimado != null ? " · aprox. $" + p.totalEstimado.stripTrailingZeros().toPlainString() : "");
@@ -93,10 +98,15 @@ public class Notificador {
 
     /** Administradores, el encargado y los repartidores del negocio; de los empleados, solo quien atiende la cita. */
     private static List<Destino> quienesAtienden(Pedido p) {
+        return quienesAtienden(p, true);
+    }
+
+    private static List<Destino> quienesAtienden(Pedido p, boolean aChoferes) {
         String quienes = "usuario.activo = true and (usuario.rol = 'DUENO'"
                 + " or (usuario.negocio = ?1 and usuario.rol <> 'EMPLEADO')"
                 + (p.empleado != null ? " or usuario.id = " + p.empleado.id : "")
-                + (p.aDomicilio() ? " or (usuario.rol = 'REPARTIDOR' and usuario.negocio is null)" : "") + ")";
+                + (p.aDomicilio() ? " or (usuario.rol = 'REPARTIDOR' and usuario.negocio is null)" : "") + ")"
+                + (aChoferes ? "" : " and usuario.rol <> 'CHOFER'");
         return PushSuscripcion.<PushSuscripcion>list(quienes, p.negocio)
                 .stream().map(s -> new Destino(s.endpoint, s.p256dh, s.auth)).toList();
     }

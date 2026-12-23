@@ -36,6 +36,9 @@ public class ChoferResource {
     @Inject
     SesionActual sesion;
 
+    @Inject
+    jakarta.enterprise.event.Event<RolDeTurnos.Revisar> revisiones;
+
     public record MiTurno(String sitio, String sitioSlug, String color, String turnoInicio, String turnoFin,
                           boolean enTurno, LocalDate hoy, TaxiDtos.UnidadDto unidad, boolean esTitular,
                           String asignadoPor, String licencia, LocalDate licenciaVence, boolean licenciaVencida,
@@ -59,6 +62,7 @@ public class ChoferResource {
         ChoferDia dia = delDia(u);
         Asistencia.registrar(u.negocio, TaxiSitio.de(u.negocio), u, dia == null ? null : dia.unidad,
                 m.tipo().trim().toUpperCase(), m.motivo(), u, false);
+        revisiones.fire(new RolDeTurnos.Revisar(u.negocio.id));
         return miTurno(u);
     }
 
@@ -116,7 +120,7 @@ public class ChoferResource {
 
     /** Mi viaje en curso y, si estoy en servicio y libre, los viajes que esperan chofer. */
     public record MisViajes(Viajes.ViajeDto enCurso, List<Viajes.ViajeDto> disponibles, boolean puedeTomar,
-                            List<Viajes.ViajeDto> programados) {
+                            List<Viajes.ViajeDto> programados, TaxiDtos.MiRol rol) {
     }
 
     public record Avance(@NotNull String estado, java.math.BigDecimal cobrado) {
@@ -125,12 +129,17 @@ public class ChoferResource {
     @Inject
     Viajes viajes;
 
+    @Inject
+    RolDeTurnos rol;
+
     @GET
     @Path("/viajes")
     @Transactional
     public MisViajes viajes() {
+        Usuario u = sesion.usuario();
+        rol.alDia(u.negocio.id, Instant.now());
         viajes.procesarProgramados(Instant.now());
-        return misViajes(sesion.usuario());
+        return misViajes(u);
     }
 
     @POST
@@ -139,6 +148,16 @@ public class ChoferResource {
     public MisViajes tomar(@PathParam("id") Long id) {
         Usuario u = sesion.usuario();
         viajes.asignar(delSitio(u, id), u, u);
+        return misViajes(u);
+    }
+
+    /** Rol de turnos: no quiere el viaje que le toca; pasa al final y se le ofrece al que sigue. */
+    @POST
+    @Path("/viajes/{id}/rechazar")
+    @Transactional
+    public MisViajes rechazar(@PathParam("id") Long id) {
+        Usuario u = sesion.usuario();
+        rol.rechazar(u, id);
         return misViajes(u);
     }
 
@@ -195,17 +214,19 @@ public class ChoferResource {
     }
 
     private static MisViajes misViajes(Usuario u) {
+        TaxiDtos.MiRol rol = RolDeTurnos.mio(u);
         Viaje enCurso = Viaje.enCursoDe(u).orElse(null);
         Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(u, mx.sierrasurenlinea.plataforma.comun.Hora.hoy()), Instant.now());
         boolean puede = enCurso == null && Asistencia.EN_SERVICIO.equals(dia.estado())
                 && ChoferDia.count("chofer = ?1 and llave.fecha = ?2", u, mx.sierrasurenlinea.plataforma.comun.Hora.hoy()) > 0;
         List<Viajes.ViajeDto> disponibles = puede
                 ? Viaje.<Viaje>list("negocio = ?1 and estado = ?2 order by creado", u.negocio, Viaje.SOLICITADO)
-                        .stream().map(v -> Viajes.dto(v, false)).toList()
+                        .stream().filter(v -> !rol.activo() || v.rolAbierto || v.ofrecidoA(u))
+                        .map(v -> Viajes.dto(v, false)).toList()
                 : List.of();
         List<Viajes.ViajeDto> programados = Viaje.<Viaje>list("chofer = ?1 and estado = ?2 order by programadoPara",
                 u, Viaje.PROGRAMADO).stream().map(v -> Viajes.dto(v, false)).toList();
-        return new MisViajes(enCurso == null ? null : Viajes.dto(enCurso, false), disponibles, puede, programados);
+        return new MisViajes(enCurso == null ? null : Viajes.dto(enCurso, false), disponibles, puede, programados, rol);
     }
 
     private static ChoferDia delDia(Usuario u) {

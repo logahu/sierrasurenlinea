@@ -9,6 +9,7 @@ import { Marca, MapaViaje } from '../mapa/mapa-viaje';
 import { enlaceTelefono } from './contacto';
 import {
   ESTADOS_VIAJE, PASOS_VIAJE, RAPIDOS_PASAJERO, ViajeTaxi, ViajesApi, activo, describirUnidad, minutosDesde, pasoDe,
+  notaRecargo,
 } from './viaje';
 import { Dialogo } from '../compartido/dialogo';
 
@@ -75,7 +76,9 @@ const PASOS: Record<string, string> = {
         <div><dt><i class="a" aria-hidden="true">A</i>Recoger en</dt><dd>{{ v.origen }}@if (v.origenReferencia) { · {{ v.origenReferencia }} }</dd></div>
         <div><dt><i class="b" aria-hidden="true">B</i>Destino</dt><dd>{{ v.destino }}@if (v.destinoReferencia) { · {{ v.destinoReferencia }} }</dd></div>
         @if (v.estimado != null && v.cobrado == null) {
-          <div><dt>Aprox.</dt><dd>{{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</dd></div>
+          <div><dt>Aprox.</dt><dd>{{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}@if (nota(v); as r) { <small>&ngsp;· {{ r }}</small> }</dd></div>
+        } @else if (v.cobrado == null && v.recargo) {
+          <div><dt>Precio</dt><dd>Tarifa del sitio {{ nota(v) }}</dd></div>
         }
       </dl>
 
@@ -173,6 +176,7 @@ export class MiViaje {
   protected readonly textos = PASOS;
   protected readonly rapidos = RAPIDOS_PASAJERO;
   protected readonly telefono = enlaceTelefono;
+  protected readonly nota = notaRecargo;
 
   constructor() {
     // Cada 6 s se pregunta en qué va (mientras el viaje siga vivo).

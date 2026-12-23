@@ -1,6 +1,19 @@
-import { Disponibles, activo, cuandoTexto, describirUnidad, enlacesNavegacion, marcasLibres, minutosDesde, pasoDe, problemaHora, programadoIso } from './viaje';
+import { Disponibles, activo, cuandoTexto, describirUnidad, enlacesNavegacion, horaLocal, marcasLibres, minutosDesde, notaRecargo, pasoDe, problemaHora, programadoIso, recargoA } from './viaje';
 
 describe('viajes en taxi', () => {
+  it('recargo nocturno, también cruzando la medianoche', () => {
+    const n = { monto: 10, inicio: '22:00', fin: '06:00' };
+    expect(['21:59', '22:00', '23:30', '00:00', '05:59', '06:00'].map((h) => recargoA(n, h))).toEqual([0, 10, 10, 10, 10, 0]);
+    const madrugada = { monto: 15, inicio: '01:00', fin: '05:00' };
+    expect(['00:59', '01:00', '04:59', '05:00', '23:00'].map((h) => recargoA(madrugada, h))).toEqual([0, 15, 15, 0, 0]);
+    expect(recargoA({ ...n, monto: 0 }, '23:00')).toBe(0);
+    expect(recargoA(null, '23:00')).toBe(0);
+    expect(horaLocal(Date.parse('2026-12-24T06:05:00Z'))).toBe('00:05');
+    expect(notaRecargo({ estimado: 60, recargo: 10 })).toBe('incluye $10 de recargo nocturno');
+    expect(notaRecargo({ estimado: null, recargo: 10 })).toBe('más $10 de recargo nocturno');
+    expect(notaRecargo({ estimado: 50, recargo: 0 })).toBe('');
+  });
+
   it('avance del viaje', () => {
     expect(pasoDe('SOLICITADO')).toBe(0);
     expect(pasoDe('A_BORDO')).toBe(3);

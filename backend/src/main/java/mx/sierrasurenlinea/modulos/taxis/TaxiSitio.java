@@ -7,6 +7,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalTime;
 
@@ -34,6 +35,34 @@ public class TaxiSitio extends PanacheEntityBase {
     /** Sus taxis libres aparecen (en ubicación aproximada) en el mapa del pasajero. Solo lo cambia el administrador. */
     @Column(name = "mapa_pasajero", nullable = false)
     public boolean mapaPasajero;
+
+    /** Segundos para contestar un viaje antes de pasar al siguiente del rol, si el sitio no los cambia. */
+    static final int SEGUNDOS = 30;
+
+    /** Los viajes se ofrecen por turno (ver {@link RolDeTurnos}); apagado, los toma cualquier chofer libre. */
+    @Column(name = "rol_turnos", nullable = false)
+    public boolean rolTurnos;
+
+    @Column(name = "rol_segundos", nullable = false)
+    public int rolSegundos = SEGUNDOS;
+
+    /** Recargo nocturno por viaje, en pesos; 0 = no se cobra. */
+    @Column(name = "nocturno_monto", nullable = false, precision = 10, scale = 2)
+    public BigDecimal nocturnoMonto = BigDecimal.ZERO;
+
+    @Column(name = "nocturno_inicio", nullable = false)
+    public LocalTime nocturnoInicio = FIN;
+
+    @Column(name = "nocturno_fin", nullable = false)
+    public LocalTime nocturnoFin = INICIO;
+
+    /** El recargo de un viaje a esa hora (0 si no toca). El horario puede cruzar la medianoche. */
+    BigDecimal recargoA(LocalTime hora) {
+        boolean desde = !hora.isBefore(nocturnoInicio);
+        boolean hasta = hora.isBefore(nocturnoFin);
+        boolean noche = nocturnoInicio.isBefore(nocturnoFin) ? desde && hasta : desde || hasta;
+        return noche ? nocturnoMonto : BigDecimal.ZERO;
+    }
 
     @Column(nullable = false)
     public Instant actualizado = Instant.now();

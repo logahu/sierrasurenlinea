@@ -17,11 +17,13 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.modulos.taxis.TaxiDtos.AsignacionHoy;
+import mx.sierrasurenlinea.modulos.taxis.TaxiDtos.CambioDeLugar;
 import mx.sierrasurenlinea.modulos.taxis.TaxiDtos.ChoferDto;
 import mx.sierrasurenlinea.modulos.taxis.TaxiDtos.ChoferNuevo;
 import mx.sierrasurenlinea.modulos.taxis.TaxiDtos.EdicionChofer;
 import mx.sierrasurenlinea.modulos.taxis.TaxiDtos.EdicionFoto;
 import mx.sierrasurenlinea.modulos.taxis.TaxiDtos.EdicionMapaPasajero;
+import mx.sierrasurenlinea.modulos.taxis.TaxiDtos.EdicionRol;
 import mx.sierrasurenlinea.modulos.taxis.TaxiDtos.EdicionTurno;
 import mx.sierrasurenlinea.modulos.taxis.TaxiDtos.EdicionUnidad;
 import mx.sierrasurenlinea.modulos.taxis.TaxiDtos.FilaLista;
@@ -66,6 +68,9 @@ public class TaxiPanelResource {
     @Inject
     Viajes viajes;
 
+    @Inject
+    RolDeTurnos rol;
+
     /** El sitio, si existe, es de taxis y quien entra es el administrador, su presidente o su base. */
     Negocio sitio(String slug) {
         Negocio n = Negocio.porSlug(slug).orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe el sitio " + slug + "."));
@@ -102,6 +107,35 @@ public class TaxiPanelResource {
     @Transactional
     public Resumen mapaPasajero(@PathParam("slug") String slug, @NotNull EdicionMapaPasajero e) {
         return turno.mapaPasajero(sitio(slug), e.activo(), sesion.usuario());
+    }
+
+    /** Recargo nocturno: cuánto y en qué horario. No lo cambia la base. */
+    @PUT
+    @Path("/nocturno")
+    @Transactional
+    public Resumen nocturno(@PathParam("slug") String slug, @Valid @NotNull TaxiDtos.EdicionNocturno e) {
+        return turno.cambiarNocturno(sitio(slug), e, sesion.usuario());
+    }
+
+    /** Rol de turnos: activarlo o apagarlo y el tiempo para contestar. No lo cambia la base. */
+    @PUT
+    @Path("/rol")
+    @Transactional
+    public Resumen rol(@PathParam("slug") String slug, @NotNull EdicionRol e) {
+        Negocio n = sitio(slug);
+        rol.configurar(n, e.activo(), e.segundos(), sesion.usuario());
+        return turno.resumen(n, sesion.usuario());
+    }
+
+    /** La base cambia el lugar de un chofer en el rol (1 = el primero). */
+    @PUT
+    @Path("/rol/{choferId}")
+    @Transactional
+    public ViajesSitio moverEnRol(@PathParam("slug") String slug, @PathParam("choferId") Long choferId,
+                                  @NotNull CambioDeLugar c) {
+        Negocio n = sitio(slug);
+        rol.mover(n, choferId, c.lugar(), sesion.usuario());
+        return Viajes.deSitio(n);
     }
 
     // ------------------------------------------------------------------ Unidades
@@ -228,6 +262,7 @@ public class TaxiPanelResource {
     @Transactional
     public ViajesSitio viajes(@PathParam("slug") String slug) {
         Negocio n = sitio(slug);
+        rol.alDia(n.id, Instant.now());
         viajes.procesarProgramados(Instant.now());
         return Viajes.deSitio(n);
     }

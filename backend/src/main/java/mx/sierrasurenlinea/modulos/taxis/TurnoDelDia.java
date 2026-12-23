@@ -1,6 +1,7 @@
 package mx.sierrasurenlinea.modulos.taxis;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.modulos.taxis.TaxiDtos.ChoferBreve;
@@ -17,6 +18,7 @@ import mx.sierrasurenlinea.plataforma.historial.Bitacora;
 import mx.sierrasurenlinea.plataforma.seguridad.Rol;
 import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -41,6 +43,9 @@ public class TurnoDelDia {
     @Inject
     Flota flota;
 
+    @Inject
+    Event<RolDeTurnos.Revisar> rol;
+
     // ------------------------------------------------------------------ Resumen y turno
 
     public Resumen resumen(Negocio n, Usuario u) {
@@ -52,7 +57,8 @@ public class TurnoDelDia {
                 enTurno, u.esDueno() || Rol.ENCARGADO.equals(u.rol),
                 TaxiUnidad.count("negocio = ?1 and activa = true", n),
                 Usuario.count("negocio = ?1 and rol = ?2 and activo = true", n, Rol.CHOFER),
-                hoy.stream().filter(UnidadHoy::confirmado).count(), hoy, t.mapaPasajero);
+                hoy.stream().filter(UnidadHoy::confirmado).count(), hoy, t.mapaPasajero,
+                t.rolTurnos, t.rolSegundos, TaxiDtos.Nocturno.de(t));
     }
 
     /** El turno lo cambian el administrador y el presidente; la base no. */
@@ -77,6 +83,38 @@ public class TurnoDelDia {
         t.actualizado = Instant.now();
         Bitacora.anotar(u, n, TURNO, n.id, "Cambió el turno del sitio", antes + " → " + inicio + "–" + fin);
         return resumen(n, u);
+    }
+
+    /** El recargo nocturno lo cambian el administrador y el presidente; la base no. Los viajes ya pedidos no cambian. */
+    public Resumen cambiarNocturno(Negocio n, TaxiDtos.EdicionNocturno e, Usuario u) {
+        if (Rol.BASE.equals(u.rol)) {
+            throw Errores.de(Status.FORBIDDEN, "El recargo nocturno lo cambia el presidente del sitio.");
+        }
+        LocalTime inicio, fin;
+        try {
+            inicio = LocalTime.parse(e.inicio());
+            fin = LocalTime.parse(e.fin());
+        } catch (Exception ex) {
+            throw Errores.de(Status.BAD_REQUEST, "Escribe las horas como 22:00 y 06:00.");
+        }
+        if (inicio.equals(fin)) {
+            throw Errores.de(Status.BAD_REQUEST, "El recargo debe empezar y terminar a horas distintas.");
+        }
+        TaxiSitio t = TaxiSitio.de(n);
+        String antes = nocturno(t);
+        t.nocturnoMonto = e.monto().setScale(2, RoundingMode.HALF_UP);
+        t.nocturnoInicio = inicio;
+        t.nocturnoFin = fin;
+        if (!antes.equals(nocturno(t))) {
+            t.actualizado = Instant.now();
+            Bitacora.anotar(u, n, TURNO, n.id, "Cambió el recargo nocturno", antes + " → " + nocturno(t));
+        }
+        return resumen(n, u);
+    }
+
+    private static String nocturno(TaxiSitio t) {
+        return (t.nocturnoMonto.signum() == 0 ? "sin recargo"
+                : "$" + t.nocturnoMonto.stripTrailingZeros().toPlainString()) + ", " + t.nocturnoInicio + "–" + t.nocturnoFin;
     }
 
     /**
@@ -106,6 +144,7 @@ public class TurnoDelDia {
         LocalDate hoy = Hora.hoy();
         ChoferDia actual = ChoferDia.findById(new ChoferDia.Llave(unidad.id, hoy));
         String antes = actual == null ? "nadie" : actual.chofer.nombre;
+        rol.fire(new RolDeTurnos.Revisar(n.id));
         if (choferId == null) {
             if (actual != null) {
                 actual.delete();
@@ -229,6 +268,7 @@ public class TurnoDelDia {
             }
         }
         Asistencia.registrar(n, TaxiSitio.de(n), chofer, unidad, tipo, motivo, quien, true);
+        rol.fire(new RolDeTurnos.Revisar(n.id));
         return lista(n);
     }
 

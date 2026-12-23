@@ -1,5 +1,8 @@
 package mx.sierrasurenlinea.modulos.taxis;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -23,7 +26,16 @@ public final class TaxiDtos {
 
     public record Resumen(String slug, String nombre, String color, String turnoInicio, String turnoFin,
                           LocalDate hoy, boolean enTurno, boolean esPresidente, long unidades, long choferes,
-                          long conChoferHoy, List<UnidadHoy> unidadesHoy, boolean mapaPasajero) {
+                          long conChoferHoy, List<UnidadHoy> unidadesHoy, boolean mapaPasajero,
+                          boolean rolTurnos, int rolSegundos, Nocturno nocturno) {
+    }
+
+    /** Recargo nocturno del sitio: pesos por viaje (0 = no cobra) y su horario. */
+    public record Nocturno(BigDecimal monto, String inicio, String fin) {
+        static Nocturno de(TaxiSitio t) {
+            TaxiSitio s = t == null ? new TaxiSitio() : t;
+            return new Nocturno(s.nocturnoMonto, s.nocturnoInicio.toString(), s.nocturnoFin.toString());
+        }
     }
 
     /** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o vacío. */
@@ -61,7 +73,22 @@ public final class TaxiDtos {
 
     /** Viajes del sitio: los que están en curso y los que terminaron o se cancelaron hoy. */
     public record ViajesSitio(List<Viajes.ViajeDto> activos, List<Viajes.ViajeDto> programados,
-                              List<Viajes.ViajeDto> deHoy) {
+                              List<Viajes.ViajeDto> deHoy, RolDto rol) {
+    }
+
+    /** El rol de turnos del sitio; apagado, la fila va vacía. {@code segundos}: para contestar un viaje. */
+    public record RolDto(boolean activo, int segundos, List<LugarDto> fila) {
+    }
+
+    /** Un lugar del rol. {@code ofrecido}: folio del viaje que está contestando y los segundos que le quedan. */
+    public record LugarDto(int lugar, ChoferBreve chofer, String unidad, Instant desde, String ofrecido, Integer restan) {
+    }
+
+    /**
+     * El rol para el chofer: su lugar (null si no está en la fila) entre {@code total} y, si le toca, el
+     * viaje que se le ofrece y los segundos que le quedan para contestar.
+     */
+    public record MiRol(boolean activo, int segundos, Integer lugar, int total, Long ofrecido, Integer restan) {
     }
 
     /**
@@ -99,6 +126,19 @@ public final class TaxiDtos {
             LocalDate licenciaVence,
             @Size(max = 300) String notas,
             Boolean activo) {
+    }
+
+    public record EdicionNocturno(
+            @NotNull(message = "Escribe el recargo.") @DecimalMin(value = "0", message = "El recargo no puede ser negativo.")
+            @DecimalMax(value = "500", message = "El recargo va de $0 a $500.") BigDecimal monto,
+            @NotBlank @Pattern(regexp = "\\d{2}:\\d{2}", message = "Hora como 22:00.") String inicio,
+            @NotBlank @Pattern(regexp = "\\d{2}:\\d{2}", message = "Hora como 06:00.") String fin) {
+    }
+
+    public record EdicionRol(boolean activo, int segundos) {
+    }
+
+    public record CambioDeLugar(int lugar) {
     }
 
     public record AsignacionHoy(Long choferId) {
