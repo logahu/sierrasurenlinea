@@ -1,6 +1,6 @@
 # Visitantes únicos y origen de la visita
 
-Hugo aprobó la opción A el 23/dic/2026. Falta que confirme si va sin banner de cookies (así está hecho).
+Hugo aprobó la opción A, sin banner de cookies, el 23/dic/2026.
 
 ## Formas consideradas
 - **A. Fecha en el navegador (elegida):** el navegador guarda su última visita y manda «hace N días». Sin identificadores y con únicos de 7, 30 y 90 días.

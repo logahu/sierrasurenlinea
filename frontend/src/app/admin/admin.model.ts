@@ -135,6 +135,13 @@ export interface Tablero {
   dias: number;
   desde: string;
   hasta: string;
+  /** Navegadores distintos. Opcionales: el backend puede tardar más en publicarse que el sitio. */
+  visitantes?: number;
+  visitantesPrevios?: number;
+  /** Primer día en que se contaron visitantes. */
+  visitantesDesde?: string | null;
+  origenes?: { origen: string; visitantes: number }[];
+  /** Páginas vistas. */
   visitas: number;
   visitasPrevias: number;
   pedidos: number;
@@ -143,7 +150,7 @@ export interface Tablero {
   cancelados: number;
   ventas: number;
   serie: { dia: string; visitas: number; pedidos: number }[];
-  negocios: { slug: string; nombre: string; color: string; visitas: number; pedidos: number; entregados: number; ventas: number }[];
+  negocios: { slug: string; nombre: string; color: string; visitantes?: number; visitas: number; pedidos: number; entregados: number; ventas: number }[];
   productos: { id: number; nombre: string; negocioSlug: string; negocioNombre: string; visitas: number }[];
   paginas: { ruta: string; visitas: number }[];
 }

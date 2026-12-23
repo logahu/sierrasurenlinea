@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AdminApi } from '../admin.api';
+import { Tablero } from '../admin.model';
 import { mensajeDeError } from '../autorizacion';
 import { SesionService } from '../sesion';
 
@@ -22,6 +23,39 @@ export function topeEje(max: number): number {
   return 10 * base;
 }
 
+const ORIGENES: Record<string, string> = {
+  facebook: 'Facebook', instagram: 'Instagram', whatsapp: 'WhatsApp', tiktok: 'TikTok', google: 'Google', qr: 'Código QR',
+  app: 'App de Sierra Sur', ssl: 'Navegando en el sitio', otro: 'Otro sitio', directo: 'Directo o sin dato',
+};
+
+/** Nombre de un origen («whatsapp» → «WhatsApp»). */
+export function nombreOrigen(origen: string): string {
+  return ORIGENES[origen] ?? origen;
+}
+
+/**
+ * Qué porcentaje pide. Mientras los visitantes no cubran todo el periodo se usan las páginas
+ * vistas: comparar los pedidos de 30 días con los visitantes de unos cuantos daría de más.
+ */
+export function conversion(d: Tablero): { valor: number; de: string } | null {
+  if (d.visitantes && d.visitantesDesde && d.visitantesDesde <= d.desde) {
+    return { valor: (d.pedidos / d.visitantes) * 100, de: 'pedidos por cada 100 visitantes' };
+  }
+  return d.visitas > 0 ? { valor: (d.pedidos / d.visitas) * 100, de: 'pedidos por cada 100 páginas vistas' } : null;
+}
+
+/** El día en que empezó el conteo, si el periodo está incompleto. */
+export function conteoIncompleto(d: Tablero): string | null {
+  return d.visitantesDesde && d.visitantesDesde > d.desde ? d.visitantesDesde : null;
+}
+
+/** ¿Hay visitantes de todo el periodo anterior para comparar? */
+export function comparaVisitantes(d: Tablero): boolean {
+  const previo = new Date(`${d.desde}T00:00:00Z`);
+  previo.setUTCDate(previo.getUTCDate() - d.dias);
+  return !!d.visitantesDesde && d.visitantesDesde <= previo.toISOString().slice(0, 10);
+}
+
 interface Barra {
   x: number;
   y: number;
@@ -38,7 +72,7 @@ const MARGEN_IZQ = 32;
 const MARGEN_ABAJO = 22;
 
 /**
- * Tablero del panel: visitas y pedidos del periodo, por día y por negocio, y lo más
+ * Tablero del panel: visitantes, páginas vistas y pedidos del periodo, por día y por negocio, y lo más
  * visto. El administrador ve todo; el encargado, su negocio.
  */
 @Component({
@@ -52,6 +86,9 @@ export class TableroPage {
   protected readonly sesion = inject(SesionService);
   protected readonly mensaje = mensajeDeError;
   protected readonly variacion = variacion;
+  protected readonly nombreOrigen = nombreOrigen;
+  protected readonly conteoIncompleto = conteoIncompleto;
+  protected readonly comparaVisitantes = comparaVisitantes;
 
   protected readonly dias = signal(30);
   protected readonly negocio = signal('');
@@ -67,10 +104,11 @@ export class TableroPage {
   protected readonly graficaVisitas = computed(() => this.barras('visitas'));
   protected readonly graficaPedidos = computed(() => this.barras('pedidos'));
   protected readonly maxNegocio = computed(() => Math.max(1, ...(this.datos.value()?.negocios ?? []).map((n) => n.visitas)));
+  protected readonly maxOrigen = computed(() => Math.max(1, ...(this.datos.value()?.origenes ?? []).map((o) => o.visitantes)));
   protected readonly maxProducto = computed(() => Math.max(1, ...(this.datos.value()?.productos ?? []).map((p) => p.visitas)));
   protected readonly conversion = computed(() => {
     const d = this.datos.value();
-    return d && d.visitas > 0 ? (d.pedidos / d.visitas) * 100 : null;
+    return d ? conversion(d) : null;
   });
 
   protected readonly ancho = ANCHO;
