@@ -88,6 +88,11 @@ export const PREGUNTAS: { tema: string; preguntas: Pregunta[] }[] = [
     tema: 'Uso del sitio',
     preguntas: [
       {
+        pregunta: '¿Hay app para el celular?',
+        respuesta:
+          'Sí, para Android, en versión de prueba: la app de Sierra Sur en Línea para clientes y la app del chofer para los sitios de taxi. Se descargan en [Apps para Android](/apps), donde también vienen los pasos para instalarlas. En iPhone abre el sitio en Safari y usa "Agregar a pantalla de inicio".',
+      },
+      {
         pregunta: 'Toqué "Enviar" pero no se abrió WhatsApp.',
         respuesta:
           'Revisa que tu navegador permita abrir ventanas nuevas para este sitio. Tu pedido ya quedó registrado: puedes verlo en [Mi cuenta](/cuenta) y escribirle al negocio con tu folio. Si usas computadora sin WhatsApp, se abre WhatsApp Web.',
@@ -181,6 +186,10 @@ export function guiaDe(
         { titulo: 'Escribe a dónde vas', detalle: 'Si eliges tu destino de la lista de colonias, verás el precio aproximado según la zona.' },
         { titulo: 'Ahora o a una hora', detalle: 'Pide para este momento o escribe el día y la hora para programarlo.' },
         { titulo: 'Envía por WhatsApp o llama', detalle: 'Se abre WhatsApp con tu pedido ya escrito; la base te contesta con la unidad que va por ti.' },
+      ],
+      consejos: [
+        ...base.consejos,
+        'Hay app para Android (versión de prueba), para pasajeros y para choferes del sitio: descárgala en sierrasurenlinea.com.mx/apps.',
       ],
     };
   }

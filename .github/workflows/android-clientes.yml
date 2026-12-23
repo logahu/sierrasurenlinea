@@ -14,6 +14,9 @@ on:
       - '.github/workflows/android-clientes.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write   # para subir el APK al release "apps-prueba" (solo desde main)
+
 env:
   BUBBLEWRAP_VERSION: '1.28.1'
   # Las que pide Bubblewrap 1.28 (core/dist/lib/androidSdk/AndroidSdkTools.js).
@@ -94,6 +97,7 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           rm -f sierrasur.keystore
+          cp app-release-signed.apk "$RUNNER_TEMP/sierrasur-clientes.apk"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -102,3 +106,15 @@ jobs:
             android-clientes/app-release-signed.apk
             android-clientes/app-release-bundle.aab
           retention-days: 14
+
+      # Descarga permanente que enlaza el sitio (/apps): se reemplaza en cada merge a main.
+      - name: Publicar en el release "apps-prueba"
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view apps-prueba >/dev/null 2>&1 || gh release create apps-prueba --prerelease --target main \
+            --title "Apps Android (versión de prueba)" \
+            --notes "APK de prueba de la app de clientes y de la app del chofer. Se reemplazan en cada cambio. Descarga desde https://sierrasurenlinea.com.mx/apps" \
+            || gh release view apps-prueba >/dev/null
+          gh release upload apps-prueba "$RUNNER_TEMP/sierrasur-clientes.apk" --clobber

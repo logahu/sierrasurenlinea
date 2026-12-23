@@ -52,8 +52,10 @@ Android Studio puede sugerir versiones más nuevas de AGP o librerías: se puede
    luego activa *Depuración USB* en *Opciones de desarrollador*. Conéctalo y dale *Run*.
 4. Entra con una cuenta de chofer de prueba de Sitio Azteca (créala en el panel del sitio, sección *Choferes*).
 
-También puedes bajar el APK de prueba que genera GitHub Actions (workflow *Android chofer*,
-artefacto `sierrasur-chofer-debug`) e instalarlo directo en el celular.
+También puedes bajar el APK que genera GitHub Actions (workflow *Android chofer*, artefacto
+`sierrasur-chofer-release` con la llave fija o `sierrasur-chofer-debug` sin ella) e instalarlo
+directo en el celular. El de `main` queda publicado para todos en
+<https://sierrasurenlinea.com.mx/apps> (release `apps-prueba` de GitHub).
 
 ## Cómo probar el GPS con la pantalla apagada
 

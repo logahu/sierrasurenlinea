@@ -17,6 +17,7 @@ import { acentoLegible } from '../color';
 import { AvisoLealtad } from '../lealtad/aviso-lealtad';
 import { PedirTaxi } from './pedir-taxi';
 import { esTaxi } from './taxi';
+import { AppsTaxi } from './apps-taxi';
 import { CotizarWhatsapp } from './cotizar-whatsapp';
 import { VideoPresentacion } from './video-presentacion';
 import { VideosProceso } from './videos-proceso';
@@ -27,7 +28,7 @@ import { CarruselFotos } from './carrusel-fotos';
 @Component({
   selector: 'app-catalogo-page',
   providers: [DatosEstructurados],
-  imports: [RouterLink, ContactoNegocio, EncargoForm, BarraCarrito, AvisoLealtad, PedirTaxi, CotizarWhatsapp, VideoPresentacion, VideosProceso, VideosInstagram, CarruselFotos],
+  imports: [RouterLink, ContactoNegocio, EncargoForm, BarraCarrito, AvisoLealtad, PedirTaxi, CotizarWhatsapp, VideoPresentacion, VideosProceso, VideosInstagram, CarruselFotos, AppsTaxi],
   templateUrl: './catalogo-page.html',
   styleUrl: './catalogo-page.scss',
   host: {
