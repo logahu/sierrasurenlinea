@@ -45,6 +45,8 @@ public class Pedido extends PanacheEntityBase {
 
     public static final String WEB = "WEB";
     public static final String WHATSAPP = "WHATSAPP";
+    /** Cita que capturó el negocio en su agenda (el cliente llamó o llegó al local). */
+    public static final String PANEL = "PANEL";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -127,7 +129,7 @@ public class Pedido extends PanacheEntityBase {
     @Column(nullable = false)
     public boolean prueba;
 
-    /** Por dónde llegó: {@link #WEB} (sitio o app) o {@link #WHATSAPP} (recepcionista IA). */
+    /** Por dónde llegó: {@link #WEB} (sitio o app), {@link #WHATSAPP} (recepcionista IA) o {@link #PANEL}. */
     @Column(nullable = false, length = 10)
     public String origen = WEB;
 

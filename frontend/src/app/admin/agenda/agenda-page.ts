@@ -8,6 +8,7 @@ import { PedidosService } from '../pedidos';
 import { SesionService } from '../sesion';
 import { Avatar } from '../../compartido/avatar';
 import { telefonoLegible } from '../usuarios/usuarios-filtros';
+import { NuevaCita } from './nueva-cita';
 import { Carril, VISTAS, Vista, carriles, mismoMes, moverVista, rangoDeVista, tituloDeMes, tituloDeRango } from './vistas-agenda';
 
 const CLAVE_VISTA = 'ssl:agenda-vista';
@@ -213,7 +214,7 @@ export function respuestaCliente(c: Pick<CitaAgenda, 'respuestaCliente' | 'estad
  */
 @Component({
   selector: 'app-agenda-page',
-  imports: [RouterLink, Avatar],
+  imports: [RouterLink, Avatar, NuevaCita],
   template: `
     <header class="panel-titulo">
       <h1>{{ sesion.esEmpleado() ? 'Mi agenda' : 'Agenda' }}</h1>
@@ -247,6 +248,17 @@ export function respuestaCliente(c: Pick<CitaAgenda, 'respuestaCliente' | 'estad
         }
       </div>
     </div>
+
+    @if (datos(); as a) {
+      @if (!a.soloMias && a.profesionales.length) {
+        @if (capturando()) {
+          <app-nueva-cita [slug]="a.negocioSlug" [profesionales]="a.profesionales" [hoy]="hoy()" [dia]="desde()"
+                          (creada)="citaCreada($event)" (cerrar)="capturando.set(false)" />
+        } @else {
+          <p><button type="button" class="btn primario" (click)="abierta.set(null); capturando.set(true)">＋ Nueva cita</button></p>
+        }
+      }
+    }
 
     @if (error(); as e) { <p class="error" role="alert">{{ e }} <button type="button" class="btn secundario" (click)="agenda.reload()">Reintentar</button></p> }
 
@@ -528,6 +540,8 @@ export class AgendaPage {
   protected readonly persona = signal<number | null>(null);
   protected readonly abierta = signal<CitaAgenda | null>(null);
   protected readonly guardando = signal(false);
+  /** El formulario de «Nueva cita» está abierto. */
+  protected readonly capturando = signal(false);
   protected readonly errorFicha = signal<string | null>(null);
 
   /** Negocios de citas (para el administrador). */
@@ -771,6 +785,14 @@ export class AgendaPage {
     this.errorFicha.set(null);
     this.moviendo.set(false);
     this.abierta.set(c);
+  }
+
+  /** Recién capturada: la agenda va a su día y abre su ficha. */
+  protected citaCreada(c: CitaAgenda): void {
+    this.capturando.set(false);
+    this.irAlDia(c.inicio.slice(0, 10));
+    this.agenda.reload();
+    this.abrir(c);
   }
 
   protected bloqueosDelDia(fecha: string): BloqueoAgenda[] {
