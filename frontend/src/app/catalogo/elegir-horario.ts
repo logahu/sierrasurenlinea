@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, effect, inject, input, linkedSignal, model, signal, untracked } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, input, linkedSignal, model, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Avatar } from '../compartido/avatar';
 import { environment } from '../../environments/environment';
@@ -227,7 +227,7 @@ export function tarjetaDia(fecha: string, nombre: string): { arriba: string; num
     small.motivo { display: block; max-width: 7.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   `,
 })
-export class ElegirHorario {
+export class ElegirHorario implements OnInit {
   readonly slug = input.required<string>();
   /** Cuántos bloques de la agenda ocupa la cita (la suma de los de cada servicio). */
   readonly servicios = input(1);
@@ -257,7 +257,8 @@ export class ElegirHorario {
     source: this.datos,
     computation: (d, previo) => {
       const dias = d?.dias.filter((x) => x.abierto && x.horarios.length) ?? [];
-      return dias.find((x) => x.fecha === previo?.value)?.fecha ?? dias[0]?.fecha ?? null;
+      const antes = previo?.value ?? untracked(this.seleccion)?.fecha;
+      return dias.find((x) => x.fecha === antes)?.fecha ?? dias[0]?.fecha ?? null;
     },
   });
   protected readonly diaElegido = computed(() => this.datos()?.dias.find((d) => d.fecha === this.fecha()) ?? null);
@@ -278,6 +279,11 @@ export class ElegirHorario {
         this.seleccion.set({ ...s, texto: this.texto(s.fecha, s.hora, s.empleadoId) });
       }
     });
+  }
+
+  /** Al volver con un horario ya elegido (p. ej. después de iniciar sesión), sigue marcada la persona. */
+  ngOnInit(): void {
+    this.persona.set(this.seleccion()?.empleadoId ?? null);
   }
 
   /** Después de un «ya se ocupó»: vuelve a pedir los horarios y quita la elección. */

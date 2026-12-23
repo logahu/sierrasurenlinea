@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, input, numberAttribute, linkedSign
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
+import { apartaEnPagina } from './apartado-en-pagina';
 import { BarraCarrito } from './barra-carrito';
 import { CarritoService, modoDe, textosDe } from './carrito';
 import { ModoPedido, Producto } from './catalogo.model';
@@ -85,7 +86,8 @@ export class ProductoPage {
   protected agregar(p: Producto, modo: ModoPedido): void {
     this.carrito.agregar(p.negocioSlug, p, Math.max(1, Math.min(99, this.cantidad())), modo);
     if (modo === 'CITA') {
-      void this.router.navigate(['/', p.negocioSlug, 'pedido']);
+      // Con apartado en la página, el horario se elige ahí mismo.
+      void this.router.navigate(apartaEnPagina(this.negocio.value()) ? ['/', p.negocioSlug] : ['/', p.negocioSlug, 'pedido']);
       return;
     }
     this.agregado.set(true);

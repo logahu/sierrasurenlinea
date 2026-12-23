@@ -111,7 +111,7 @@ export function botonesDePagina(actual: number, paginas: number): (number | null
       cursor: pointer;
     }
     .paginador-botones button:hover:not(:disabled) { background: var(--fondo-alt); }
-    .paginador-botones button[aria-current='page'] { background: var(--follaje); border-color: var(--follaje); color: #fff; }
+    .paginador-botones button[aria-current='page'] { background: var(--panel-acento); border-color: var(--panel-acento); color: #fff; }
     .paginador-botones button:disabled { opacity: .4; cursor: default; }
     .paginador-salto { padding: 0 .15rem; }
   `,

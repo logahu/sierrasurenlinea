@@ -1,4 +1,3 @@
-import { esTaxi } from '../../catalogo/taxi';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -8,7 +7,7 @@ import { AdminApi } from '../admin.api';
 import { mensajeDeError } from '../autorizacion';
 import { NegocioTabs } from '../negocios/negocio-tabs';
 import { Paginacion, Paginador } from '../paginacion';
-import { textosCatalogo } from './textos';
+import { textosDeNegocio } from './textos';
 
 /** Normaliza para buscar sin importar acentos ni mayúsculas. */
 export function paraBuscar(texto: string): string {
@@ -52,7 +51,7 @@ export function paraBuscar(texto: string): string {
       <thead>
         <tr>
           <th class="col-foto"><span class="oculto">Foto</span></th>
-          <th>{{ textos().singular }}</th>
+          <th class="con-mayuscula">{{ textos().singular }}</th>
           <th class="col-precio solo-pc">Precio</th>
           <th class="col-vista">En el sitio</th>
           <th class="col-acciones"><span class="oculto">Acciones</span></th>
@@ -144,7 +143,7 @@ export class ProductosPage {
 
   protected readonly negocio = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.negocio(params) });
   protected readonly productos = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.productos(params) });
-  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value()), this.negocio.value()?.modoPedido === 'COTIZA', this.negocio.value()?.modoPedido === 'INFORMES'));
+  protected readonly textos = computed(() => textosDeNegocio(this.negocio.value()));
 
   protected readonly busqueda = signal('');
   protected readonly categoria = signal<number | null>(null);

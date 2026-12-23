@@ -1,4 +1,3 @@
-import { esTaxi } from '../../catalogo/taxi';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,7 +10,7 @@ import { mensajeDeError } from '../autorizacion';
 import { FotoCampo } from '../foto-campo';
 import { GaleriaCampo } from '../galeria-campo';
 import { NegocioTabs } from '../negocios/negocio-tabs';
-import { PLANTILLAS_CARACTERISTICAS, renglones, textosCatalogo } from './textos';
+import { PLANTILLAS_CARACTERISTICAS, renglones, textosDeNegocio } from './textos';
 
 /** Alta (id = "nuevo") y edición de un producto o tarifa. */
 @Component({
@@ -144,7 +143,7 @@ export class ProductoForm {
     stream: ({ params }) =>
       params.id === 'nuevo' ? of(undefined) : this.api.producto(params.slug, Number(params.id)),
   });
-  protected readonly textos = computed(() => textosCatalogo(this.negocio.value()?.tipo, esTaxi(this.negocio.value()), this.negocio.value()?.modoPedido === 'COTIZA', this.negocio.value()?.modoPedido === 'INFORMES'));
+  protected readonly textos = computed(() => textosDeNegocio(this.negocio.value()));
 
   protected readonly form = inject(FormBuilder).group({
     nombre: ['', [Validators.required, Validators.maxLength(120)]],

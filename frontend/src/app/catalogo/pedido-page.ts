@@ -1,26 +1,22 @@
 import { ControlColonia, OTRA } from '../colonias/elegir-colonia';
 import { CitaElegida, ElegirHorario } from './elegir-horario';
-import { HttpClient } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import { environment } from '../../environments/environment';
-import { mensajeDeError } from '../admin/autorizacion';
 import { ClienteSesionService } from '../cuenta/cliente-sesion';
 import { BotonAvisos } from '../cuenta/boton-avisos';
 import { MapaUbicacion } from '../mapa/mapa-ubicacion';
 import { Punto, puntoDe } from '../mapa/ubicacion';
-import { UltimoPedido } from '../cuenta/ultimo-pedido';
 import { soloEnWeb } from '../modo-app';
+import { EnviarPedido } from './enviar-pedido';
 import { CatalogoService } from './catalogo.service';
 import { ModoPedido } from './catalogo.model';
 import {
-  CarritoService, DatosPedido, Entrega, LineaCarrito, TEXTOS_PEDIDO, armarMensajeCarrito, bloquesDeCita, textosDe, faltantesPedido, modoDe,
+  CarritoService, DatosPedido, Entrega, LineaCarrito, TEXTOS_PEDIDO, bloquesDeCita, textosDe, faltantesPedido, modoDe,
   piezasDe, textoCuando, textoPiezas, totalDe,
 } from './carrito';
-import { enlaceWhatsapp, precioConUnidad } from './contacto';
+import { precioConUnidad } from './contacto';
 import { acentoLegible } from '../color';
 
 interface Enviado {
@@ -53,10 +49,9 @@ export class PedidoPage {
 
   private readonly api = inject(CatalogoService);
   private readonly carrito = inject(CarritoService);
-  private readonly http = inject(HttpClient);
+  private readonly envio = inject(EnviarPedido);
   private readonly router = inject(Router);
   protected readonly cliente = inject(ClienteSesionService);
-  private readonly ultimoPedido = inject(UltimoPedido);
 
   protected readonly negocio = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.negocio(params) });
   protected readonly soloWeb = computed(() => soloEnWeb(this.negocio.value()));
@@ -150,10 +145,7 @@ export class PedidoPage {
     return this.intentado() && que.some((q) => this.faltan().includes(q));
   }
 
-  /**
-   * Registra el pedido (panel y avisos) y abre WhatsApp con el folio. Si el servidor
-   * tarda (Render dormido), WhatsApp se abre sin folio y el registro termina después.
-   */
+  /** Registra el pedido y abre WhatsApp (ver EnviarPedido). */
   protected async enviar(): Promise<void> {
     const n = this.negocio.value();
     const modo = this.modo();
@@ -167,73 +159,24 @@ export class PedidoPage {
     if (this.faltan().length) return;
 
     const c = this.cliente.cliente()!;
-    const lineas = this.lineas();
-    const datos = this.datos();
-    const quien = { nombre: c.nombre, telefono: c.telefono };
-    const cuerpo = {
-      negocio: n.slug,
-      lineas: lineas.map((l) => ({ productoId: l.productoId, cantidad: l.cantidad })),
-      entrega: datos.entrega,
-      entregar: datos.entrega === 'DOMICILIO' ? datos.entregar.trim() : null,
-      ...(datos.entrega === 'DOMICILIO' ? this.col.datos() : { colonia: null, coloniaOtra: false }),
-      cuando: datos.cuando,
-      notas: datos.notas.trim() || null,
-      mayorDeEdad: this.mayorDeEdad(),
-      lat: datos.entrega === 'DOMICILIO' ? (datos.punto?.lat ?? null) : null,
-      lng: datos.entrega === 'DOMICILIO' ? (datos.punto?.lng ?? null) : null,
-      mensaje: armarMensajeCarrito(n, modo, lineas, datos, quien, undefined, this.conAgenda()),
-      cita: this.conAgenda() && this.cita()
-        ? { fecha: this.cita()!.fecha, hora: this.cita()!.hora, empleadoId: this.cita()!.empleadoId }
-        : null,
-    };
-
-    // La ventana se abre ya (con el clic) para que el navegador no la bloquee.
-    const ventana = window.open('', '_blank');
     this.enviando.set(true);
-    const registro = firstValueFrom(
-      this.http.post<{ folio: string; cuando: string | null; pago: string | null }>(`${environment.apiUrl}/pedidos/carrito`, cuerpo),
-    );
-    let rechazo: unknown = null;
-    let apartado: string | null = null;
-    let pago: string | null = null;
-    const folio = await Promise.race([
-      registro.then((r) => {
-        apartado = r.cuando;
-        pago = r.pago ?? null;
-        return r.folio;
-      }).catch((e: unknown) => {
-        rechazo = e;
-        return undefined;
-      }),
-      // Con agenda se espera la respuesta: el horario se aparta en el servidor.
-      ...(this.conAgenda() ? [] : [new Promise<undefined>((ok) => setTimeout(() => ok(undefined), 6000))]),
-    ]);
+    const r = await this.envio.enviar({
+      negocio: n,
+      modo,
+      lineas: this.lineas(),
+      datos: this.datos(),
+      cliente: { nombre: c.nombre, telefono: c.telefono },
+      colonia: this.col.datos(),
+      mayorDeEdad: this.mayorDeEdad(),
+      conAgenda: this.conAgenda(),
+      cita: this.cita(),
+    });
     this.enviando.set(false);
-
-    // Si el sistema lo rechazó (p. ej. un producto ya no está u otro ganó el horario), no se manda nada.
-    if (rechazo) {
-      ventana?.close();
-      this.error.set(mensajeDeError(rechazo));
+    if (r.tipo === 'rechazado') {
+      this.error.set(r.error);
       if (this.conAgenda()) this.horario()?.recargar();
-      return;
-    }
-    // El negocio pide anticipo: primero se paga (en /pago); el negocio recibe la cita al confirmarse el pago.
-    if (pago) {
-      ventana?.close();
-      this.carrito.vaciar(n.slug);
-      this.ultimoPedido.registrar(folio, n.nombre);
-      void this.router.navigate(['/pago', pago]);
-      return;
-    }
-    const final = apartado ? { ...datos, cuando: apartado } : datos;
-    const url = enlaceWhatsapp(n.whatsapp, armarMensajeCarrito(n, modo, lineas, final, quien, folio, this.conAgenda()));
-    this.carrito.vaciar(n.slug);
-    this.enviado.set({ folio: folio ?? null, modo, cita: apartado });
-    this.ultimoPedido.registrar(folio, n.nombre);
-    if (ventana) {
-      ventana.location.href = url;
-    } else {
-      window.location.href = url;
+    } else if (r.tipo === 'listo') {
+      this.enviado.set({ folio: r.folio, modo, cita: r.cita });
     }
   }
 }

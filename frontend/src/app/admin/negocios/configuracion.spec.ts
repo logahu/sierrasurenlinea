@@ -19,7 +19,7 @@ describe('configuración de un negocio', () => {
     const p = pasosDe(base({ colorPrimario: '#1a1a1a', lat: null, lng: null, encargado: null, productosActivos: 0 }));
     const falta = p.filter((x) => !x.listo).map((x) => [x.clave, x.seccion]);
     expect(falta).toEqual([['color', 'datos/identidad'], ['catalogo', 'catalogo'], ['ubicacion', 'datos/contacto'], ['encargado', 'encargado']]);
-    expect(p.find((x) => x.clave === 'catalogo')?.texto).toBe('Productos a la vista');
+    expect(p.find((x) => x.clave === 'catalogo')?.texto).toBe('Servicios a la vista');
   });
 
   it('solo pide lo que aplica al tipo de negocio', () => {

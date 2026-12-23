@@ -91,7 +91,7 @@ import { hoyEnMexico, telefonoLegible } from './escolar.model';
     .estados { display: inline-flex; gap: .3rem; }
     .estado { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid var(--linea); background: var(--superficie);
               font-weight: 700; cursor: pointer; color: var(--tinta-suave); }
-    .estado[aria-pressed="true"].presente { background: var(--follaje); border-color: var(--follaje); color: #fff; }
+    .estado[aria-pressed="true"].presente { background: var(--panel-acento); border-color: var(--panel-acento); color: #fff; }
     .estado[aria-pressed="true"].falta { background: #b02a37; border-color: #b02a37; color: #fff; }
     .estado[aria-pressed="true"].retardo { background: #c27c0e; border-color: #c27c0e; color: #fff; }
     .estado[aria-pressed="true"].justificada { background: #5b6b8c; border-color: #5b6b8c; color: #fff; }

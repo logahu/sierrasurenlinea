@@ -38,7 +38,7 @@ export function whatsappValido(texto: string): boolean {
   styles: `
     .atencion { display: flex; border: 1px solid var(--linea); border-radius: 999px; overflow: hidden; margin-bottom: .4rem; }
     .atencion button { flex: 1; border: 0; background: var(--superficie); color: var(--tinta); font: inherit; font-weight: 600; padding: .55rem .5rem; cursor: pointer; }
-    .atencion button.elegida { background: var(--follaje); color: #fff; }
+    .atencion button.elegida { background: var(--panel-acento); color: #fff; }
     .campo-mapa { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
     .campo-mapa small { font-weight: 400; color: var(--tinta-suave); }
     .nota-atencion { margin: .2rem 0 0; color: var(--tinta-suave); font-size: .92rem; }

@@ -264,3 +264,8 @@ h1, h2, h3 { font-family: var(--t-fuente-titulo); font-weight: var(--t-peso-titu
   font-size: .92rem;
   text-underline-offset: .2em;
 }
+
+// Página con apartado de cita (portada nueva): categorías a la izquierda y esquinas redondeadas.
+:host([data-tema]) app-apartar-cita .chips { justify-content: flex-start; }
+:host([data-tema]) app-apartar-cita .chip { border-radius: 999px; }
+app-apartar-cita ~ app-contacto-negocio { --t-radio-contacto: 1.1rem; }

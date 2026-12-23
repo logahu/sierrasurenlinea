@@ -38,7 +38,7 @@ import { MODULOS } from './nuevo-negocio';
       flex: none; min-width: 6.5rem; padding: .4rem .8rem; border-radius: 999px; border: 1px solid var(--linea);
       background: transparent; font: inherit; font-weight: 600; cursor: pointer;
     }
-    .interruptor.prendido { background: var(--follaje); border-color: var(--follaje); color: #fff; }
+    .interruptor.prendido { background: var(--panel-acento); border-color: var(--panel-acento); color: #fff; }
     .interruptor:disabled { opacity: .6; cursor: progress; }
   `,
 })

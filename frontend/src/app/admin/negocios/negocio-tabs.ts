@@ -1,110 +1,20 @@
-import { esTaxi } from '../../catalogo/taxi';
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { NegocioAdmin } from '../admin.model';
 import { AdminApi } from '../admin.api';
 import { mensajeDeError } from '../autorizacion';
 import { SesionService } from '../sesion';
-import { textosCatalogo } from '../catalogo/textos';
 import { acentoLegible } from '../../color';
+import { NegocioEnMenu, acentoDelPanel } from '../negocio-en-menu';
+import { SeccionNegocio, seccionesDe } from './secciones';
 
-/** Sección del negocio que está abierta. */
-export type SeccionNegocio =
-  | 'resumen' | 'catalogo' | 'lista' | 'comida' | 'categorias' | 'fotos' | 'equipo'
-  | 'identidad' | 'contacto' | 'google' | 'datos' | 'cobros' | 'cobros-config' | 'lealtad' | 'taxis'
-  | 'escolar' | 'escolar-alumnos' | 'escolar-cobranza' | 'escolar-materias' | 'escolar-calificaciones'
-  | 'escolar-asistencia' | 'escolar-personal' | 'escolar-circulares';
-
-interface Enlace {
-  texto: string;
-  /** Segmentos después de /admin/negocios/:slug. */
-  ruta: string[];
-  seccion: SeccionNegocio;
-  queryParams?: Record<string, string>;
-}
-
-/** Las secciones de un negocio, agrupadas como en el menú lateral del negocio. */
-export function seccionesDe(
-  n: (Pick<NegocioAdmin, 'tipo' | 'modoPedido'> & { modulos?: string[] }) | undefined,
-): { titulo: string | null; enlaces: Enlace[] }[] {
-  const taxi = esTaxi(n);
-  const textos = textosCatalogo(n?.tipo, taxi, n?.modoPedido === 'COTIZA', n?.modoPedido === 'INFORMES');
-  // Mandados (Encarguitos); los sitios de taxis también son servicio, pero sin lista del mandado ni comida.
-  const servicio = n?.tipo === 'SERVICIO' && !taxi;
-  const grupos: { titulo: string | null; enlaces: Enlace[] }[] = [
-    { titulo: null, enlaces: [{ texto: 'Resumen', ruta: [], seccion: 'resumen' }] },
-    {
-      titulo: 'Lo que ofrece',
-      enlaces: [
-        { texto: textos.plural, ruta: ['catalogo'], seccion: 'catalogo' },
-        ...(servicio
-          ? [
-              { texto: 'Lista del mandado', ruta: ['lista-del-mandado'], seccion: 'lista' as const },
-              { texto: 'Comida', ruta: ['comida'], seccion: 'comida' as const },
-            ]
-          : []),
-        { texto: 'Categorías', ruta: ['categorias'], seccion: 'categorias' },
-        { texto: 'Fotos', ruta: ['fotos'], seccion: 'fotos' },
-      ],
-    },
-    {
-      titulo: 'Cómo atiende',
-      enlaces: servicio
-        ? []
-        : [{ texto: n?.modoPedido === 'CITA' ? 'Horario de citas y equipo' : 'Equipo', ruta: ['equipo'], seccion: 'equipo' }],
-    },
-    {
-      // Cobros en línea: negocios con citas (anticipo y enlaces de pago) y escuelas (colegiaturas desde el portal).
-      titulo: 'Cobros en línea',
-      enlaces: n?.modoPedido === 'CITA' || n?.modulos?.includes('escolar')
-        ? [
-            { texto: 'Cobrar y pagos', ruta: ['cobros'], seccion: 'cobros' as const },
-            { texto: 'Configuración de cobros', ruta: ['cobros', 'configuracion'], seccion: 'cobros-config' as const },
-          ]
-        : [],
-    },
-    ...(taxi
-      ? [{
-          titulo: 'Sitio de taxis',
-          enlaces: [{ texto: 'Unidades, choferes y chofer del día', ruta: ['taxis'], seccion: 'taxis' as const }],
-        }]
-      : []),
-    ...(n?.modulos?.includes('escolar')
-      ? [{
-          titulo: 'Escuela',
-          enlaces: [
-            { texto: 'Alumnos', ruta: ['escolar', 'alumnos'], seccion: 'escolar-alumnos' as const },
-            { texto: 'Asistencia', ruta: ['escolar', 'asistencia'], seccion: 'escolar-asistencia' as const },
-            { texto: 'Calificaciones', ruta: ['escolar', 'calificaciones'], seccion: 'escolar-calificaciones' as const },
-            { texto: 'Circulares', ruta: ['escolar', 'circulares'], seccion: 'escolar-circulares' as const },
-            { texto: 'Cobranza', ruta: ['escolar', 'cobranza'], seccion: 'escolar-cobranza' as const },
-            { texto: 'Materias y periodos', ruta: ['escolar', 'materias'], seccion: 'escolar-materias' as const },
-            { texto: 'Personal', ruta: ['escolar', 'personal'], seccion: 'escolar-personal' as const },
-            { texto: 'Niveles, ciclos y grupos', ruta: ['escolar'], seccion: 'escolar' as const },
-          ],
-        }]
-      : []),
-    {
-      // Programa de lealtad: cualquier negocio lo puede activar o apagar.
-      titulo: 'Clientes',
-      enlaces: [{ texto: 'Programa de lealtad', ruta: ['lealtad'], seccion: 'lealtad' }],
-    },
-    {
-      titulo: 'Datos del negocio',
-      enlaces: [
-        { texto: 'Identidad y apariencia', ruta: ['datos', 'identidad'], seccion: 'identidad' },
-        { texto: servicio ? 'Contacto y mandados' : taxi ? 'Contacto y base' : 'Contacto y ubicación', ruta: ['datos', 'contacto'], seccion: 'contacto' },
-        { texto: 'Google, redes y videos', ruta: ['datos', 'google'], seccion: 'google' },
-      ],
-    },
-  ];
-  return grupos.filter((g) => g.enlaces.length);
-}
+export { seccionesDe, type SeccionNegocio } from './secciones';
 
 /**
  * Marco de un negocio en el panel: migas, encabezado con su visibilidad (el administrador la cambia
- * aquí mismo) y el menú del negocio agrupado. En escritorio el menú va a la izquierda del contenido.
+ * aquí mismo). En escritorio sus secciones van en el menú lateral del panel (PanelLayout); en celular
+ * y tableta, en una tira arriba del contenido.
  */
 @Component({
   selector: 'app-negocio-tabs',
@@ -114,7 +24,7 @@ export function seccionesDe(
       @if (sesion.esDueno()) { <a routerLink="/admin/negocios">Mis negocios</a> / } {{ actual()?.nombre ?? '…' }}
     </p>
     <header class="negocio-cabeza" [style.--acento]="acento(actual()?.colorPrimario)">
-      <span class="negocio-sello" aria-hidden="true" [style.background]="actual()?.colorPrimario">{{ inicial() }}</span>
+      <span class="negocio-sello" aria-hidden="true" [style.background]="sello()">{{ inicial() }}</span>
       <div class="negocio-nombre">
         <h1>{{ actual()?.nombre ?? '…' }}</h1>
         <p class="ayuda"><a [href]="'/' + slug()" target="_blank" rel="noopener">Ver en el sitio ↗</a></p>
@@ -161,6 +71,7 @@ export function seccionesDe(
 })
 export class NegocioTabs {
   protected readonly acento = acentoLegible;
+  protected readonly sello = computed(() => { const n = this.actual(); return n ? acentoDelPanel(n) : null; });
   protected readonly sesion = inject(SesionService);
   private readonly api = inject(AdminApi);
 
@@ -193,6 +104,15 @@ export class NegocioTabs {
 
   protected cambiarApp(n: NegocioAdmin, visible: boolean): void {
     this.guardar(this.api.cambiarVisibleApp(n.slug, visible));
+  }
+
+  constructor() {
+    // El menú lateral usa los mismos datos (y se entera si cambia su forma de atender).
+    const menu = inject(NegocioEnMenu);
+    effect(() => {
+      const n = this.actual();
+      if (n) menu.conocer(n);
+    });
   }
 
   private guardar(op: Observable<NegocioAdmin>): void {

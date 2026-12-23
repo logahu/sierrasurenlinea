@@ -1,9 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { DatosEstructurados } from './datos-estructurados';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { apartaEnPagina } from './apartado-en-pagina';
+import { ApartarCita } from './apartar-cita';
+import { PortadaNegocio } from './portada-negocio';
 import { CatalogoService } from './catalogo.service';
 import { soloEnWeb } from '../modo-app';
 import { ContactoNegocio } from './contacto-negocio';
@@ -28,7 +32,7 @@ import { CarruselFotos } from './carrusel-fotos';
 @Component({
   selector: 'app-catalogo-page',
   providers: [DatosEstructurados],
-  imports: [RouterLink, ContactoNegocio, EncargoForm, BarraCarrito, AvisoLealtad, PedirTaxi, CotizarWhatsapp, VideoPresentacion, VideosProceso, VideosInstagram, CarruselFotos, AppsTaxi],
+  imports: [NgTemplateOutlet, RouterLink, ApartarCita, PortadaNegocio, ContactoNegocio, EncargoForm, BarraCarrito, AvisoLealtad, PedirTaxi, CotizarWhatsapp, VideoPresentacion, VideosProceso, VideosInstagram, CarruselFotos, AppsTaxi],
   templateUrl: './catalogo-page.html',
   styleUrl: './catalogo-page.scss',
   host: {
@@ -39,6 +43,8 @@ import { CarruselFotos } from './carrusel-fotos';
 })
 export class CatalogoPage {
   protected readonly esTaxi = esTaxi;
+  /** Portada nueva y apartado de cita en la misma página. */
+  protected readonly aparta = computed(() => apartaEnPagina(this.negocio.value()));
   /** Color del negocio, oscurecido si es muy claro para botones con texto blanco. */
   protected readonly acento = computed(() => acentoLegible(this.negocio.value()?.colorPrimario));
 
@@ -71,6 +77,12 @@ export class CatalogoPage {
   readonly productos = rxResource({
     params: () => ({ negocio: this.slug(), categoria: this.categoria() ?? null }),
     stream: ({ params }) => this.api.productos(params.negocio, params.categoria),
+  });
+
+  /** Los últimos servicios cargados: al cambiar de categoría la cita que se está armando no se pierde. */
+  protected readonly servicios = linkedSignal<Producto[] | undefined, Producto[] | undefined>({
+    source: () => (this.productos.hasValue() ? this.productos.value() : undefined),
+    computation: (nuevos, previo) => nuevos ?? previo?.value,
   });
 
   readonly noExiste = computed(() => {

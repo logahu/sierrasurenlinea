@@ -7,6 +7,8 @@ import { Avatar } from '../compartido/avatar';
 import { SesionService } from './sesion';
 import { IconoPanel } from './icono-panel';
 import { Contador, menuDe, principales, secundarias } from './menu-panel';
+import { menuLateral } from './menu-lateral';
+import { NegocioEnMenu } from './negocio-en-menu';
 
 /**
  * Marco del panel: barra con las secciones y "Salir". Sus estilos (encapsulation
@@ -18,17 +20,21 @@ import { Contador, menuDe, principales, secundarias } from './menu-panel';
   encapsulation: ViewEncapsulation.None,
   styleUrl: './panel.scss',
   template: `
-    <div class="panel-marco" [class.con-menu]="!!sesion.usuario()">
+    <div class="panel-marco" [class.con-menu]="!!sesion.usuario()" [class.con-negocio]="!!enMenu.acento()" [style.--panel-acento]="enMenu.acento()">
       @if (sesion.usuario(); as u) {
         <!-- Escritorio: menú lateral agrupado -->
         <nav class="panel-lateral" aria-label="Panel">
-          @for (g of menu(); track g.titulo) {
+          @if (negocio(); as n) {
+            <a class="panel-negocio" [href]="'/' + n.slug" target="_blank" rel="noopener" [attr.aria-label]="'Ver ' + n.nombre + ' en el sitio'">
+              <span class="panel-sello" aria-hidden="true">{{ n.nombre.trim().charAt(0) }}</span>
+              <span><strong>{{ n.nombre }}</strong><small>Ver en el sitio ↗</small></span>
+            </a>
+          }
+          @for (g of lateral(); track g.titulo) {
             <div class="panel-grupo">
               <p class="panel-grupo-titulo">{{ g.titulo }}</p>
-              @for (o of g.opciones; track o.ruta) {
-                <a [routerLink]="o.ruta" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: !!o.exacta }"
-                   ariaCurrentWhenActive="page">
-                  <app-icono-panel [nombre]="o.icono" />
+              @for (o of g.opciones; track o.ruta + o.texto) {
+                <a [routerLink]="o.ruta" [queryParams]="o.parametros" [class.activo]="o.activa" [attr.aria-current]="o.activa ? 'page' : null">
                   <span>{{ o.texto }}</span>
                   @if (cuenta(o.contador); as c) { <span class="marca-nuevos" [attr.aria-label]="c + ' por atender'">{{ c }}</span> }
                 </a>
@@ -107,6 +113,10 @@ export class PanelLayout {
       ? menuDe({ rol: u.rol, negocioSlug: u.negocioSlug, veAgenda: this.sesion.veAgenda(), veTianguis: this.sesion.veTianguis(), veSitioTaxi: this.sesion.veSitioTaxi() })
       : [];
   });
+  /** Negocio abierto (o el del encargado): sus secciones van dentro del menú lateral. */
+  protected readonly enMenu = inject(NegocioEnMenu);
+  protected readonly negocio = this.enMenu.actual;
+  protected readonly lateral = computed(() => menuLateral(this.menu(), this.negocio(), this.enMenu.url(), this.sesion.esDueno()));
   protected readonly barra = computed(() => principales(this.menu()));
   protected readonly mas = computed(() => secundarias(this.menu()));
   protected readonly masAbierto = signal(false);
