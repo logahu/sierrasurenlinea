@@ -244,6 +244,29 @@ export class CarritoService {
     this.actualizar(slug, (lineas) => lineas.filter((l) => l.productoId !== productoId));
   }
 
+  /**
+   * Deja solo lo que el negocio sigue ofreciendo (el carrito vive en el navegador y puede traer algo
+   * que ya se quitó) y pone al día nombre, precio y duración. Regresa los nombres de lo que se quitó.
+   */
+  ponerAlDia(slug: string, catalogo: Producto[]): string[] {
+    const vigentes = new Map(catalogo.map((p) => [p.id, p]));
+    const lineas = this.lineas(slug);
+    const quitados = lineas.filter((l) => !vigentes.has(l.productoId)).map((l) => l.nombre);
+    const cambio = lineas.some((l) => {
+      const p = vigentes.get(l.productoId);
+      return !p || p.nombre !== l.nombre || p.precio !== l.precio || (p.bloquesCita ?? 1) !== l.bloquesCita;
+    });
+    if (cambio) {
+      this.actualizar(slug, (ls) =>
+        ls.flatMap((l) => {
+          const p = vigentes.get(l.productoId);
+          return p ? [{ ...l, nombre: p.nombre, precio: p.precio, unidadPrecio: p.unidadPrecio, imagenUrl: p.imagenUrl, bloquesCita: p.bloquesCita ?? 1 }] : [];
+        }),
+      );
+    }
+    return quitados;
+  }
+
   vaciar(slug: string): void {
     this.actualizar(slug, () => []);
   }

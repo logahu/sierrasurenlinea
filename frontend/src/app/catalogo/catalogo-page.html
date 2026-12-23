@@ -89,9 +89,9 @@
   }
   </ng-template>
 
-  @if (n && aparta() && servicios(); as lista) {
+  @if (n && aparta() && productos.hasValue()) {
     <!-- Citas con el diseño nuevo: servicio y horario en la misma pantalla. -->
-    <app-apartar-cita [negocio]="n" [productos]="lista"><ng-container [ngTemplateOutlet]="filtros" /></app-apartar-cita>
+    <app-apartar-cita [negocio]="n" [productos]="visibles()" [catalogo]="productos.value() ?? []"><ng-container [ngTemplateOutlet]="filtros" /></app-apartar-cita>
   } @else {
   <ng-container [ngTemplateOutlet]="filtros" />
   <h2 class="section-title">{{ titulo() }}</h2>
@@ -104,7 +104,7 @@
     </ul>
     <p class="despertando">Estamos despertando el servidor; la primera visita puede tardar hasta un minuto.</p>
   } @else {
-    @let lista = productos.value() ?? [];
+    @let lista = visibles();
     @if (lista.length === 0) {
       <p class="estado">Por ahora no hay {{ cotiza() ? 'trabajos' : negocio.value()?.modoPedido === 'INFORMES' ? 'servicios' : 'productos' }} en esta categoría.</p>
     } @else {

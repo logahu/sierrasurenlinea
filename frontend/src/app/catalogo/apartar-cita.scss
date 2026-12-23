@@ -120,4 +120,6 @@ h2 { margin: 0 0 .9rem; font-family: var(--t-fuente-titulo); font-weight: 600; f
 .nota { margin: .7rem 0 0; color: var(--t-tinta-suave); font-size: .9rem; line-height: 1.45; a { color: var(--t-acento-texto); font-weight: 600; } }
 .faltan { margin: .8rem 0 0; padding: .65rem .85rem; border-radius: .6rem; background: #fff0f0; border: 1px solid #f3c4c4; color: #8f1d1d; font-size: .93rem; }
 
+.aviso { margin: .9rem 0 0; padding: .65rem .85rem; border-radius: .6rem; background: #fdf3df; border: 1px solid #ecd6a4; color: #6b4a00; font-size: .93rem; }
+
 .listo { max-width: 38rem; margin-inline: auto; .cuando { font-size: 1.2rem; font-weight: 600; margin: 0 0 .4rem; } }

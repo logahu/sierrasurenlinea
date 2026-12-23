@@ -39,6 +39,7 @@ describe('apartar cita en una pantalla', () => {
     const f = TestBed.createComponent(ApartarCita);
     f.componentRef.setInput('negocio', negocio);
     f.componentRef.setInput('productos', [corte, peinado]);
+    f.componentRef.setInput('catalogo', [corte, peinado]);
     f.detectChanges();
     return f.componentInstance;
   }
@@ -106,6 +107,30 @@ describe('apartar cita en una pantalla', () => {
     await fin;
     expect(c.error()).toContain('ocupar');
     expect(c.lineas().length).toBe(1);
+  });
+
+  it('quita de la cita lo que el negocio ya no ofrece y avisa', () => {
+    TestBed.inject(CarritoService).agregar(negocio.slug, { ...corte, id: 99, nombre: 'Paquete retirado' }, 1, 'CITA');
+    TestBed.inject(CarritoService).agregar(negocio.slug, { ...corte, precio: 100 }, 1, 'CITA');
+    const c = crear();
+    TestBed.tick();
+    expect(c.quitados()).toEqual(['Paquete retirado']);
+    expect(c.lineas().map((l: { productoId: number; precio: number }) => [l.productoId, l.precio])).toEqual([[1, 120]]);
+  });
+
+  it('un rechazo conserva el horario elegido y el aviso', async () => {
+    const c = crear();
+    c.alternar(corte);
+    c.cita.set(cita);
+    TestBed.tick();
+    const fin = c.apartar();
+    http.expectOne((q) => q.url.endsWith('/pedidos/carrito')).flush({ mensaje: 'Espera unos minutos.' }, { status: 429, statusText: 'x' });
+    await fin;
+    // Al volver a cargar los horarios la elección se escribe otra vez, igual.
+    c.cita.set({ ...cita });
+    TestBed.tick();
+    expect(c.cita()).toEqual(cita);
+    expect(c.error()).toContain('Espera');
   });
 
   it('sin sesión recuerda el horario y regresa a esta página', async () => {

@@ -286,9 +286,8 @@ export class ElegirHorario implements OnInit {
     this.persona.set(this.seleccion()?.empleadoId ?? null);
   }
 
-  /** Después de un «ya se ocupó»: vuelve a pedir los horarios y quita la elección. */
+  /** Después de un rechazo: vuelve a pedir los horarios. La elección solo se quita si ya no está libre. */
   recargar(): void {
-    this.seleccion.set(null);
     this.disponibilidad.reload();
   }
 
