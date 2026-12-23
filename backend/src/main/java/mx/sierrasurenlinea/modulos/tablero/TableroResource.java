@@ -15,6 +15,7 @@ import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
 import mx.sierrasurenlinea.plataforma.catalogo.model.VisitaDia;
+import mx.sierrasurenlinea.plataforma.catalogo.model.VisitanteDia;
 import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
 
 import java.math.BigDecimal;
@@ -31,7 +32,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Tablero del panel: visitas y pedidos de los últimos días. El administrador ve todo
+ * Tablero del panel: visitantes, páginas vistas y pedidos de los últimos días. El administrador ve todo
  * (y puede elegir un negocio); el encargado ve solo su negocio.
  */
 @Path("/api/admin/tablero")
@@ -48,7 +49,7 @@ public class TableroResource {
     public record Dia(LocalDate dia, long visitas, long pedidos) {
     }
 
-    public record PorNegocio(String slug, String nombre, String color, long visitas, long pedidos,
+    public record PorNegocio(String slug, String nombre, String color, long visitantes, long visitas, long pedidos,
                              long entregados, BigDecimal ventas) {
     }
 
@@ -58,7 +59,17 @@ public class TableroResource {
     public record Pagina(String ruta, long visitas) {
     }
 
-    public record Tablero(int dias, LocalDate desde, LocalDate hasta, long visitas, long visitasPrevias,
+    /** De dónde llegaron (ver {@link VisitanteDia#ORIGENES}). */
+    public record PorOrigen(String origen, long visitantes) {
+    }
+
+    /**
+     * @param visitantes      navegadores distintos en el periodo; los de {@code origenes} suman lo mismo
+     * @param visitantesDesde primer día en que se contaron visitantes (null si no hay): si es posterior a
+     *                        {@code desde}, el periodo está incompleto y no se compara con los pedidos
+     */
+    public record Tablero(int dias, LocalDate desde, LocalDate hasta, long visitantes, long visitantesPrevios,
+                          LocalDate visitantesDesde, List<PorOrigen> origenes, long visitas, long visitasPrevias,
                           long pedidos, long pedidosPrevios, long entregados, long cancelados, BigDecimal ventas,
                           List<Dia> serie, List<PorNegocio> negocios, List<ProductoVisto> productos,
                           List<Pagina> paginas) {
@@ -96,6 +107,30 @@ public class TableroResource {
                 visitasPorRuta.merge(v.ruta, v.total, Long::sum);
             }
         }
+
+        // --- Visitantes ------------------------------------------------------------------
+        String ambito = solo == null ? VisitanteDia.SITIO : solo.slug;
+        List<VisitanteDia> renglones = solo == null
+                ? VisitanteDia.list("dia >= ?1", previoDesde)
+                : VisitanteDia.list("dia >= ?1 and ambito = ?2", previoDesde, ambito);
+        long visitantesPrevios = 0;
+        Map<String, Long> visitantesPorAmbito = new HashMap<>();
+        Map<String, Long> visitantesPorOrigen = new HashMap<>();
+        for (VisitanteDia v : renglones) {
+            boolean delAmbito = v.ambito.equals(ambito);
+            if (v.dia.isBefore(desde)) {
+                visitantesPrevios += delAmbito && v.esPrimeraDesde(previoDesde) ? v.total : 0;
+            } else if (v.esPrimeraDesde(desde)) {
+                visitantesPorAmbito.merge(v.ambito, v.total, Long::sum);
+                if (delAmbito) {
+                    visitantesPorOrigen.merge(v.origen, v.total, Long::sum);
+                }
+            }
+        }
+        List<PorOrigen> origenes = visitantesPorOrigen.entrySet().stream()
+                .map(e -> new PorOrigen(e.getKey(), e.getValue()))
+                .sorted(Comparator.comparingLong(PorOrigen::visitantes).reversed().thenComparing(PorOrigen::origen))
+                .toList();
 
         // --- Pedidos ---------------------------------------------------------------------
         Instant inicio = desde.atStartOfDay(VisitaDia.ZONA).toInstant();
@@ -152,7 +187,8 @@ public class TableroResource {
         List<PorNegocio> porNegocio = negocios.stream()
                 .map(x -> {
                     long[] c = conteoNegocio.getOrDefault(x.id, new long[2]);
-                    return new PorNegocio(x.slug, x.nombre, x.colorPrimario, visitasNegocio.getOrDefault(x.slug, 0L),
+                    return new PorNegocio(x.slug, x.nombre, x.colorPrimario,
+                            visitantesPorAmbito.getOrDefault(x.slug, 0L), visitasNegocio.getOrDefault(x.slug, 0L),
                             c[0], c[1], ventasNegocio.getOrDefault(x.id, BigDecimal.ZERO));
                 })
                 .sorted(Comparator.comparingLong(PorNegocio::visitas).reversed())
@@ -185,8 +221,9 @@ public class TableroResource {
         paginas.sort(Comparator.comparingLong(Pagina::visitas).reversed());
 
         long visitas = visitasPorDia.values().stream().mapToLong(Long::longValue).sum();
-        return new Tablero(n, desde, hasta, visitas, visitasPrevias, total, pedidosPrevios, entregados, cancelados,
-                ventas, serie, porNegocio, vistos, paginas.stream().limit(10).toList());
+        return new Tablero(n, desde, hasta, visitantesPorAmbito.getOrDefault(ambito, 0L), visitantesPrevios,
+                VisitanteDia.primerDia(), origenes, visitas, visitasPrevias, total, pedidosPrevios, entregados,
+                cancelados, ventas, serie, porNegocio, vistos, paginas.stream().limit(10).toList());
     }
 
     /** "/turamohoy/producto/5" → "turamohoy"; "/" → null. */

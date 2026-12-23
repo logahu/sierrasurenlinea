@@ -1,7 +1,7 @@
 .filtros-tablero { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-bottom: .75rem; select { width: auto; max-width: 100%; } }
 .periodo { margin: 0 0 1rem; }
 
-.kpis { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); margin-bottom: 1rem; }
+.kpis { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); margin-bottom: 1rem; @media (min-width: 1100px) { grid-template-columns: repeat(5, 1fr); } }
 .kpi {
   display: grid;
   gap: .15rem;
@@ -78,6 +78,7 @@ ol.ranking { counter-reset: n; }
   justify-content: space-between;
   gap: 1rem;
   font-size: .92rem;
+  strong { font-weight: 600; }
   a { color: var(--tinta); font-weight: 600; text-decoration: none; &:hover { text-decoration: underline; } }
   span { color: var(--tinta-suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
 }

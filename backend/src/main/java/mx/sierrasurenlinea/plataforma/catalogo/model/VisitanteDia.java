@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.Set;
 
@@ -51,6 +52,19 @@ public class VisitanteDia extends PanacheEntityBase {
 
     @Column(nullable = false)
     public long total;
+
+    /** El primer día con datos: antes de esa fecha no se contaban visitantes. Null si no hay. */
+    public static LocalDate primerDia() {
+        return VisitanteDia.<VisitanteDia>find("order by dia").firstResultOptional().map(v -> v.dia).orElse(null);
+    }
+
+    /**
+     * ¿Es su primera visita del periodo que empieza en {@code desde}? Quien ya había venido
+     * dentro del periodo se contó ese día.
+     */
+    public boolean esPrimeraDesde(LocalDate desde) {
+        return !dia.isBefore(desde) && diasDesde > ChronoUnit.DAYS.between(desde, dia);
+    }
 
     public static VisitanteDia nuevo(String ambito, LocalDate dia, int diasDesde, String origen) {
         VisitanteDia v = new VisitanteDia();

@@ -1,6 +1,6 @@
 <header class="panel-titulo">
   <h1>Tablero</h1>
-  <p class="ayuda">Visitas al sitio y pedidos recibidos. Las visitas cuentan una vez por persona y página en cada sesión.</p>
+  <p class="ayuda">Quién visita el sitio, de dónde llega y los pedidos recibidos. Un visitante es un navegador: cuenta una vez en el periodo aunque vea varias páginas.</p>
 </header>
 
 <div class="filtros-tablero">
@@ -26,7 +26,16 @@
 
   <section class="kpis" aria-label="Resumen">
     <div class="kpi">
-      <span class="nombre-kpi">Visitas</span>
+      <span class="nombre-kpi">Visitantes</span>
+      <strong>{{ d.visitantes ?? 0 | number }}</strong>
+      @if (conteoIncompleto(d); as inicio) {
+        <span class="cambio">contando desde el {{ inicio | date: "d 'de' MMM" }}</span>
+      } @else if (comparaVisitantes(d) && variacion(d.visitantes ?? 0, d.visitantesPrevios ?? 0); as v) {
+        @if (v.texto) { <span class="cambio" [class.sube]="v.sube === true" [class.baja]="v.sube === false">{{ v.sube === true ? '▲' : v.sube === false ? '▼' : '' }} {{ v.texto }}</span> }
+      }
+    </div>
+    <div class="kpi">
+      <span class="nombre-kpi">Páginas vistas</span>
       <strong>{{ d.visitas | number }}</strong>
       @if (variacion(d.visitas, d.visitasPrevias); as v) {
         @if (v.texto) { <span class="cambio" [class.sube]="v.sube === true" [class.baja]="v.sube === false">{{ v.sube === true ? '▲' : v.sube === false ? '▼' : '' }} {{ v.texto }}</span> }
@@ -47,11 +56,11 @@
     <div class="kpi">
       <span class="nombre-kpi">Ventas aprox.</span>
       <strong>{{ d.ventas | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong>
-      @if (conversion(); as c) { <span class="cambio">{{ c | number: '1.0-1' }} % de visitas piden</span> }
+      @if (conversion(); as c) { <span class="cambio">{{ c.valor | number: '1.0-1' }} {{ c.de }}</span> }
     </div>
   </section>
 
-  @for (g of [{ id: 'visitas', titulo: 'Visitas por día', datos: graficaVisitas() }, { id: 'pedidos', titulo: 'Pedidos por día', datos: graficaPedidos() }]; track g.id) {
+  @for (g of [{ id: 'visitas', titulo: 'Páginas vistas por día', datos: graficaVisitas() }, { id: 'pedidos', titulo: 'Pedidos por día', datos: graficaPedidos() }]; track g.id) {
     <section class="tarjeta-grafica" [attr.aria-label]="g.titulo">
       <h2>{{ g.titulo }}</h2>
       <div class="grafica" (mouseleave)="enfocado.set(null)">
@@ -76,7 +85,7 @@
           @if (f.grafica === g.id && g.datos.barras[f.i]; as b) {
             <div class="globo" [style.left.%]="((b.x + b.ancho / 2) / ancho) * 100">
               <span>{{ b.dia | date: "EEE d 'de' MMM" }}</span>
-              <strong>{{ b.valor | number }} {{ g.id === 'visitas' ? (b.valor === 1 ? 'visita' : 'visitas') : (b.valor === 1 ? 'pedido' : 'pedidos') }}</strong>
+              <strong>{{ b.valor | number }} {{ g.id === 'visitas' ? (b.valor === 1 ? 'página vista' : 'páginas vistas') : (b.valor === 1 ? 'pedido' : 'pedidos') }}</strong>
             </div>
           }
         }
@@ -87,7 +96,7 @@
   <details class="tabla-datos">
     <summary>Ver los datos por día</summary>
     <table>
-      <thead><tr><th scope="col">Día</th><th scope="col">Visitas</th><th scope="col">Pedidos</th></tr></thead>
+      <thead><tr><th scope="col">Día</th><th scope="col">Páginas vistas</th><th scope="col">Pedidos</th></tr></thead>
       <tbody>
         @for (s of d.serie; track s.dia) {
           <tr><td>{{ s.dia | date: "EEE d MMM" }}</td><td>{{ s.visitas | number }}</td><td>{{ s.pedidos | number }}</td></tr>
@@ -95,6 +104,23 @@
       </tbody>
     </table>
   </details>
+
+  <section class="tarjeta-grafica" aria-labelledby="t-origenes">
+    <h2 id="t-origenes">¿De dónde llegan?</h2>
+    @if (d.origenes?.length) {
+      <ul class="ranking">
+        @for (o of d.origenes; track o.origen) {
+          <li>
+            <div class="fila-ranking"><strong>{{ nombreOrigen(o.origen) }}</strong> <span>{{ o.visitantes | number }}</span></div>
+            <div class="riel"><span [style.width.%]="(o.visitantes / maxOrigen()) * 100"></span></div>
+          </li>
+        }
+      </ul>
+      <p class="ayuda">Cada visitante cuenta en el origen de su primera visita del periodo. WhatsApp casi nunca dice de dónde viene la persona: comparte el enlace con <code>?de=whatsapp</code> al final para distinguirlo.</p>
+    } @else {
+      <p class="ayuda">Todavía no hay visitantes contados en este periodo.</p>
+    }
+  </section>
 
   <div class="columnas-tablero">
     <section class="tarjeta-grafica" aria-labelledby="t-negocios">
@@ -104,11 +130,11 @@
           <li>
             <div class="fila-ranking">
               <a [routerLink]="['/', n.slug]" target="_blank">{{ n.nombre }}</a>
-              <span>{{ n.visitas | number }} visitas</span>
+              <span>{{ n.visitantes ?? 0 | number }} {{ n.visitantes === 1 ? 'visitante' : 'visitantes' }}</span>
             </div>
             <div class="riel"><span [style.width.%]="(n.visitas / maxNegocio()) * 100" [style.background]="n.color"></span></div>
             <small>
-              {{ n.pedidos }} {{ n.pedidos === 1 ? 'pedido' : 'pedidos' }} · {{ n.entregados }} entregados
+              {{ n.visitas | number }} {{ n.visitas === 1 ? 'página vista' : 'páginas vistas' }} · {{ n.pedidos }} {{ n.pedidos === 1 ? 'pedido' : 'pedidos' }} · {{ n.entregados }} entregados
               @if (n.ventas) { · {{ n.ventas | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} aprox. }
             </small>
           </li>
@@ -132,7 +158,7 @@
           }
         </ol>
       } @else {
-        <p class="ayuda">Todavía no hay visitas a productos en este periodo.</p>
+        <p class="ayuda">Todavía nadie ha visto productos en este periodo.</p>
       }
 
       @if (d.paginas.length) {
