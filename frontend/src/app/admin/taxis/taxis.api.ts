@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { subirFotoPerfil } from '../../compartido/foto-perfil';
-import type { EstadoViaje, ViajeTaxi } from '../../catalogo/viaje';
+import type { EstadoViaje, Nocturno, ViajeTaxi } from '../../catalogo/viaje';
 
 /** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o null. */
 export interface ChoferBreve { id: number; nombre: string; telefono: string; avatar: string | null }
@@ -112,6 +112,7 @@ export interface ResumenSitio {
   /** Los viajes se ofrecen por turno, con estos segundos para contestar. */
   rolTurnos: boolean;
   rolSegundos: number;
+  nocturno: Nocturno;
 }
 
 export interface ChoferTaxi {
@@ -191,6 +192,10 @@ export class TaxisApi {
   /** Rol de turnos: administrador o presidente. */
   configurarRol(slug: string, activo: boolean, segundos: number): Observable<ResumenSitio> {
     return this.http.put<ResumenSitio>(this.url(slug, '/rol'), { activo, segundos });
+  }
+  /** Recargo nocturno: administrador o presidente. */
+  configurarNocturno(slug: string, n: Nocturno): Observable<ResumenSitio> {
+    return this.http.put<ResumenSitio>(this.url(slug, '/nocturno'), n);
   }
   moverEnRol(slug: string, choferId: number, lugar: number): Observable<ViajesSitio> {
     return this.http.put<ViajesSitio>(this.url(slug, `/rol/${choferId}`), { lugar });

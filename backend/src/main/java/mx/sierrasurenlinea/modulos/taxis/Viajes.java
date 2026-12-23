@@ -13,6 +13,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.core.Response.Status;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
+import mx.sierrasurenlinea.plataforma.comun.Hora;
 import mx.sierrasurenlinea.plataforma.seguridad.Usuario;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
@@ -127,7 +128,7 @@ public class Viajes {
                            Instant creado, Instant asignado, Instant llego, Instant aBordo, Instant terminado,
                            Instant cancelado, String canceladoPor, String motivoCancelacion, boolean prueba,
                            List<MensajeDto> mensajes, Instant programadoPara, boolean cancelacionTardia,
-                           Oferta oferta) {
+                           Oferta oferta, BigDecimal recargo) {
     }
 
     /**
@@ -179,7 +180,8 @@ public class Viajes {
                 v.cancelacionTardia,
                 paraPasajero || !Viaje.SOLICITADO.equals(v.estado) || (v.ofertaChofer == null && !v.rolAbierto) ? null
                         : new Oferta(TaxiDtos.ChoferBreve.de(v.ofertaChofer),
-                                v.ofertaChofer == null ? null : RolDeTurnos.restan(v, Instant.now()), v.rolAbierto));
+                                v.ofertaChofer == null ? null : RolDeTurnos.restan(v, Instant.now()), v.rolAbierto),
+                v.recargo);
     }
 
     // ------------------------------------------------------------------ Pedir
@@ -209,7 +211,11 @@ public class Viajes {
         v.destinoReferencia = limpio(s.destinoReferencia());
         v.pasajeros = s.pasajeros() == null ? 1 : s.pasajeros();
         v.notas = limpio(s.notas());
-        v.estimado = estimado(n, destino);
+        // Según la hora del viaje: la programada o la de ahora.
+        v.recargo = TaxiSitio.de(n).recargoA(programado == null ? Hora.ahora().toLocalTime()
+                : programado.atZone(Hora.ZONA).toLocalTime());
+        BigDecimal tarifa = estimado(n, destino);
+        v.estimado = tarifa == null ? null : tarifa.add(v.recargo);
         if (programado != null) {
             v.estado = Viaje.PROGRAMADO;
             v.programadoPara = programado;
@@ -283,6 +289,7 @@ public class Viajes {
     }
 
     /** Precio aproximado: la tarifa de la zona de la colonia de destino (si está en el catálogo). */
+    /** La tarifa de la zona de destino, sin recargo; null si la colonia no tiene zona o el sitio no tiene esa tarifa. */
     static BigDecimal estimado(Negocio n, String destino) {
         String zona = Colonia.porNombre(destino).map(c -> c.zona).orElse(null);
         if (zona == null) {

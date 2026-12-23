@@ -109,6 +109,14 @@ public class TaxiPanelResource {
         return turno.mapaPasajero(sitio(slug), e.activo(), sesion.usuario());
     }
 
+    /** Recargo nocturno: cuánto y en qué horario. No lo cambia la base. */
+    @PUT
+    @Path("/nocturno")
+    @Transactional
+    public Resumen nocturno(@PathParam("slug") String slug, @Valid @NotNull TaxiDtos.EdicionNocturno e) {
+        return turno.cambiarNocturno(sitio(slug), e, sesion.usuario());
+    }
+
     /** Rol de turnos: activarlo o apagarlo y el tiempo para contestar. No lo cambia la base. */
     @PUT
     @Path("/rol")

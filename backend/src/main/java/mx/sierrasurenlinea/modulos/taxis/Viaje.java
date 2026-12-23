@@ -89,6 +89,10 @@ public class Viaje extends PanacheEntityBase {
     @Column(precision = 10, scale = 2)
     public BigDecimal estimado;
 
+    /** Recargo nocturno de este viaje; ya va incluido en {@link #estimado}. */
+    @Column(nullable = false, precision = 10, scale = 2)
+    public BigDecimal recargo = BigDecimal.ZERO;
+
     @Column(precision = 10, scale = 2)
     public BigDecimal cobrado;
 

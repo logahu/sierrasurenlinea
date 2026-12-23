@@ -1,14 +1,14 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { of } from 'rxjs';
+import { catchError, of } from 'rxjs';
 import { MapaUbicacion } from '../mapa/mapa-ubicacion';
 import { MapaViaje } from '../mapa/mapa-viaje';
 import { Router } from '@angular/router';
 import { mensajeDeError } from '../admin/autorizacion';
 import { ClienteSesionService } from '../cuenta/cliente-sesion';
 import { MiViaje } from './mi-viaje';
-import { ViajeTaxi, ViajesApi, cuandoTexto, fechaLocal, marcasLibres, problemaHora, programadoIso } from './viaje';
+import { ViajeTaxi, ViajesApi, cuandoTexto, fechaLocal, horaLocal, marcasLibres, problemaHora, programadoIso, recargoA } from './viaje';
 import { ColoniasService, clave } from '../colonias/colonias';
 import { Negocio, Producto } from './catalogo.model';
 import { enlaceTelefono, enlaceWhatsapp } from './contacto';
@@ -117,8 +117,11 @@ import { Dialogo } from '../compartido/dialogo';
           </p>
         }
         @if (tarifaDestino(); as t) {
-          <p class="precio"><span>Precio aproximado<small>Zona {{ t.nombre }}</small></span>
-            <strong>{{ t.precio | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong></p>
+          <p class="precio"><span>Precio aproximado<small>Zona {{ t.nombre }}@if (recargo(); as r) { · incluye {{ r | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} de recargo nocturno }</small></span>
+            <strong>{{ t.precio + recargo() | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong></p>
+        }
+        @else if (recargo(); as r) {
+          <p class="nota">A esa hora se suma un recargo nocturno de {{ r | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}.</p>
         }
         @if (falta(); as f) { <p class="falta" role="alert">{{ f }}</p> }
         <div class="acciones">
@@ -195,6 +198,11 @@ import { Dialogo } from '../compartido/dialogo';
                 <b>{{ t.precio | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</b></li>
             }
           </ul>
+          @if (nocturno.value(); as n) {
+            @if (n.monto > 0) {
+              <p class="nota">Recargo nocturno: {{ n.monto | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} más por viaje, de {{ n.inicio }} a {{ n.fin }}.</p>
+            }
+          }
           @if (extras().length) {
             <p class="nota">Extras: @for (e of extras(); track e.id) { {{ e.nombre }} {{ e.precio | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}@if (!$last) {, } }</p>
           }
@@ -313,6 +321,16 @@ export class PedirTaxi {
   private readonly router = inject(Router);
   protected readonly conCuenta = computed(() => this.sesion.cliente() !== null);
 
+  /** Recargo nocturno del sitio; si no se puede consultar, las tarifas se muestran sin él. */
+  protected readonly nocturno = rxResource({
+    params: () => this.negocio().slug,
+    stream: ({ params }) => this.viajes.nocturno(params).pipe(catchError(() => of(null))),
+  });
+  private readonly ahora = signal(Date.now());
+  /** Lo que se suma al viaje a la hora pedida (o ahora). Con hora escrita a mano (sin cuenta) no se sabe. */
+  protected readonly recargo = computed(() =>
+    this.programar() && !this.conCuenta() ? 0 : recargoA(this.nocturno.value(), this.programar() ? this.horaP() : horaLocal(this.ahora())));
+
   /** Viajes programados del pasajero (con cuenta). */
   protected readonly programados = rxResource({
     params: () => this.conCuenta(),
@@ -340,6 +358,7 @@ export class PedirTaxi {
       this.viajes.activo().subscribe({ next: (v) => this.viaje.set(v), error: () => undefined });
     }
     const reloj = setInterval(() => {
+      this.ahora.set(Date.now());
       if (!this.conCuenta() || this.viaje()) return;
       this.espera.reload();
       this.libres.reload();

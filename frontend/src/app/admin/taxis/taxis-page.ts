@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import { AdminApi } from '../admin.api';
@@ -9,7 +9,7 @@ import { SesionService } from '../sesion';
 import { Avatar } from '../../compartido/avatar';
 import { ChatViaje } from '../../catalogo/chat-viaje';
 import { enlaceTelefono } from '../../catalogo/contacto';
-import { ESTADOS_VIAJE, ViajeTaxi, cuandoTexto, minutosDesde } from '../../catalogo/viaje';
+import { ESTADOS_VIAJE, Nocturno, ViajeTaxi, cuandoTexto, minutosDesde, notaRecargo } from '../../catalogo/viaje';
 import { Marca, MapaViaje } from '../../mapa/mapa-viaje';
 import { km, minutosEnTaxi } from '../../mapa/ubicacion';
 import { esFoto } from '../../compartido/avatares';
@@ -28,6 +28,8 @@ const CHOFER_VACIO: EdicionChofer = { nombre: '', telefono: '', licencia: null, 
 export function etiquetaUnidad(u: Pick<UnidadTaxi, 'numero' | 'placas' | 'modelo'>): string {
   return ['Unidad ' + u.numero, u.placas, u.modelo].filter(Boolean).join(' · ');
 }
+
+const mismoNocturno = (a: Nocturno, b: Nocturno) => a.monto === b.monto && a.inicio === b.inicio && a.fin === b.fin;
 
 /** Los números de arriba: cómo va el sitio en este momento. */
 export function indicadoresBase(
@@ -132,7 +134,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                       <small>hace {{ minutos(v.creado) }} min · <a [href]="telefono(v.pasajero.telefono)">{{ v.pasajero.telefono }}</a></small>
                     </div>
                     <p class="ruta-b"><b>{{ v.origen }}</b>@if (v.origenReferencia) { ({{ v.origenReferencia }}) } → <b>{{ v.destino }}</b>
-                      · {{ v.pasajeros }} pas.@if (v.estimado != null) { · aprox. {{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }</p>
+                      · {{ v.pasajeros }} pas.@if (v.estimado != null) { · aprox. {{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }@if (nota(v); as n) { ({{ n }}) }</p>
                     @if (v.oferta; as o) {
                       <p class="turno-de">{{ o.abierto ? 'Nadie del rol lo tomó: asígnalo o espera a que alguien lo tome.'
                         : 'Le toca a ' + o.chofer?.nombre + ' · le quedan ' + o.restan + ' s para contestar' }}</p>
@@ -178,7 +180,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                         <small><a [href]="telefono(v.pasajero.telefono)">{{ v.pasajero.telefono }}</a></small>
                       </div>
                       <p class="ruta-b"><b>{{ v.origen }}</b>@if (v.origenReferencia) { ({{ v.origenReferencia }}) } → <b>{{ v.destino }}</b>
-                        · {{ v.pasajeros }} pas.@if (v.estimado != null) { · aprox. {{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }</p>
+                        · {{ v.pasajeros }} pas.@if (v.estimado != null) { · aprox. {{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }@if (nota(v); as n) { ({{ n }}) }</p>
                       <div class="fila">
                         <select #res [attr.aria-label]="'Chofer apartado para ' + v.folio" [disabled]="ocupado()">
                           <option value="">Sin chofer apartado</option>
@@ -480,6 +482,18 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
               <div class="acciones ancho"><button type="submit" class="btn primario" [disabled]="ocupado()">Guardar rol</button></div>
             </form>
           </section>
+          <section class="ficha">
+            <h2>Recargo nocturno</h2>
+            <p class="ayuda">Se suma a la tarifa de cada viaje dentro de este horario, y el pasajero lo ve antes de pedir.
+              En $0 no se cobra. Los viajes ya pedidos no cambian.</p>
+            <form class="form" (submit)="$event.preventDefault(); guardarNocturno()">
+              <label>Recargo por viaje (pesos)
+                <input type="number" min="0" max="500" step="1" inputmode="numeric" [value]="nocturno().monto" (input)="cambiarNocturno({ monto: +$any($event.target).value })" /></label>
+              <label>Desde <input type="time" [value]="nocturno().inicio" (input)="cambiarNocturno({ inicio: $any($event.target).value })" /></label>
+              <label>Hasta <input type="time" [value]="nocturno().fin" (input)="cambiarNocturno({ fin: $any($event.target).value })" /></label>
+              <div class="acciones ancho"><button type="submit" class="btn primario" [disabled]="ocupado()">Guardar recargo</button></div>
+            </form>
+          </section>
         }
       }
     } @else {
@@ -618,6 +632,12 @@ export class TaxisPage {
   protected readonly rol = computed(() => {
     const r = this.viajes.value()?.rol;
     return r?.activo ? r : null;
+  });
+  protected readonly nota = notaRecargo;
+  /** Lo que se está editando del recargo; al recargar el resumen se conserva mientras el sitio no cambie el suyo. */
+  protected readonly nocturno = linkedSignal<Nocturno, Nocturno>({
+    source: computed(() => this.resumen.value()?.nocturno ?? { monto: 0, inicio: '22:00', fin: '06:00' }, { equal: mismoNocturno }),
+    computation: (n) => n,
   });
   protected readonly rolActivo = signal<boolean | null>(null);
   protected readonly rolSegundos = signal<number | null>(null);
@@ -990,6 +1010,23 @@ export class TaxisPage {
         this.ocupado.set(false);
         this.resumen.set(n);
         this.aviso.set(activo ? 'Los pasajeros ya ven en el mapa los taxis libres de este sitio.' : 'El mapa de taxis libres quedó apagado para este sitio.');
+      },
+      error: this.fallo,
+    });
+  }
+
+  protected cambiarNocturno(c: Partial<Nocturno>): void {
+    this.nocturno.update((n) => ({ ...n, ...c }));
+  }
+
+  protected guardarNocturno(): void {
+    this.empezar();
+    this.api.configurarNocturno(this.slug(), this.nocturno()).subscribe({
+      next: (r) => {
+        this.ocupado.set(false);
+        this.resumen.set(r);
+        const n = r.nocturno;
+        this.aviso.set(n.monto > 0 ? `Recargo nocturno: $${n.monto} por viaje, de ${n.inicio} a ${n.fin}.` : 'El sitio ya no cobra recargo nocturno.');
       },
       error: this.fallo,
     });

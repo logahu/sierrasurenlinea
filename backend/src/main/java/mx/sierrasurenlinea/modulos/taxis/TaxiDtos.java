@@ -1,5 +1,8 @@
 package mx.sierrasurenlinea.modulos.taxis;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -24,7 +27,15 @@ public final class TaxiDtos {
     public record Resumen(String slug, String nombre, String color, String turnoInicio, String turnoFin,
                           LocalDate hoy, boolean enTurno, boolean esPresidente, long unidades, long choferes,
                           long conChoferHoy, List<UnidadHoy> unidadesHoy, boolean mapaPasajero,
-                          boolean rolTurnos, int rolSegundos) {
+                          boolean rolTurnos, int rolSegundos, Nocturno nocturno) {
+    }
+
+    /** Recargo nocturno del sitio: pesos por viaje (0 = no cobra) y su horario. */
+    public record Nocturno(BigDecimal monto, String inicio, String fin) {
+        static Nocturno de(TaxiSitio t) {
+            TaxiSitio s = t == null ? new TaxiSitio() : t;
+            return new Nocturno(s.nocturnoMonto, s.nocturnoInicio.toString(), s.nocturnoFin.toString());
+        }
     }
 
     /** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o vacío. */
@@ -115,6 +126,13 @@ public final class TaxiDtos {
             LocalDate licenciaVence,
             @Size(max = 300) String notas,
             Boolean activo) {
+    }
+
+    public record EdicionNocturno(
+            @NotNull(message = "Escribe el recargo.") @DecimalMin(value = "0", message = "El recargo no puede ser negativo.")
+            @DecimalMax(value = "500", message = "El recargo va de $0 a $500.") BigDecimal monto,
+            @NotBlank @Pattern(regexp = "\\d{2}:\\d{2}", message = "Hora como 22:00.") String inicio,
+            @NotBlank @Pattern(regexp = "\\d{2}:\\d{2}", message = "Hora como 06:00.") String fin) {
     }
 
     public record EdicionRol(boolean activo, int segundos) {

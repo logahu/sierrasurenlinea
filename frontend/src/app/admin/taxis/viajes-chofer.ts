@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 import { ChatViaje } from '../../catalogo/chat-viaje';
 import { Marca, MapaViaje } from '../../mapa/mapa-viaje';
 import { enlaceTelefono } from '../../catalogo/contacto';
-import { ESTADOS_VIAJE, RAPIDOS_CHOFER, ViajeTaxi, cuandoTexto, enlacesNavegacion, minutosDesde } from '../../catalogo/viaje';
+import { ESTADOS_VIAJE, RAPIDOS_CHOFER, ViajeTaxi, cuandoTexto, enlacesNavegacion, minutosDesde, notaRecargo } from '../../catalogo/viaje';
 import { mensajeDeError } from '../autorizacion';
 import { MisViajes, TaxisApi } from './taxis.api';
 import { Dialogo } from '../../compartido/dialogo';
@@ -37,7 +37,8 @@ export function textoLugar(lugar: number): string {
               @if (v.origenLat != null) { <small>· punto exacto</small> }</dd></div>
             <div><dt><i class="b" aria-hidden="true">B</i>Destino</dt><dd>{{ v.destino }}@if (v.destinoReferencia) { · {{ v.destinoReferencia }} }</dd></div>
             <div><dt>Pasajeros</dt><dd>{{ v.pasajeros }}</dd></div>
-            @if (v.estimado != null) { <div><dt>Aprox.</dt><dd>{{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</dd></div> }
+            @if (v.estimado != null) { <div><dt>Aprox.</dt><dd>{{ v.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}@if (nota(v); as r) { <small>&ngsp;· {{ r }}</small> }</dd></div> }
+            @else if (v.recargo) { <div><dt>Precio</dt><dd>Tarifa del sitio {{ nota(v) }}</dd></div> }
           </dl>
           @let pins = puntos(v);
           @if (pins.length) { <app-mapa-viaje [marcas]="pins" alto="12rem" descripcion="Punto de recogida y destino del viaje" /> }
@@ -88,6 +89,7 @@ export function textoLugar(lugar: number): string {
             <h2>{{ o.viaje.origen }} → {{ o.viaje.destino }}</h2>
             <p class="nota">{{ o.viaje.pasajero.nombre }} · {{ o.viaje.pasajeros }} pas.
               @if (o.viaje.estimado != null) { · aprox. {{ o.viaje.estimado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }
+              @if (nota(o.viaje); as r) { ({{ r }}) }
               @if (o.viaje.origenReferencia) { <br />{{ o.viaje.origenReferencia }} }</p>
             <div class="botones grandes">
               <button type="button" class="btn primario" (click)="tomar(o.viaje)" [disabled]="ocupado()">Aceptar viaje</button>
@@ -214,6 +216,7 @@ export class ViajesChofer {
   protected readonly estados = ESTADOS_VIAJE;
   protected readonly rapidos = RAPIDOS_CHOFER;
   protected readonly telefono = enlaceTelefono;
+  protected readonly nota = notaRecargo;
 
   constructor() {
     let segundos = 0;
