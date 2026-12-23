@@ -11,23 +11,21 @@ import { InstalarApp } from './instalar';
 import { UltimoPedido } from './cuenta/ultimo-pedido';
 import { Avatar } from './compartido/avatar';
 import { VisitasService, esRutaDelPanel, folio, rutaDeUrl } from './visitas';
-import { acentoLegible } from './color';
+import { CarruselNegocios } from './catalogo/carrusel-negocios';
 import { PapelPicado } from './temporadas/adornos';
 import { TemporadaService } from './temporadas/temporada';
 import { DialogoSitio } from './compartido/dialogo-sitio';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, PapelPicado, DialogoSitio],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, PapelPicado, DialogoSitio, CarruselNegocios],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
-  protected readonly acento = acentoLegible;
-
   private readonly api = inject(CatalogoService);
 
-  /** Negocios para el menú del encabezado. */
+  /** Negocios para el carrusel del encabezado. */
   protected readonly negocios = rxResource({ stream: () => this.api.negocios() });
   protected readonly anio = new Date().getFullYear();
   /** Visitas de la página actual, camufladas como folio en el pie (p. ej. SSL-000184). */

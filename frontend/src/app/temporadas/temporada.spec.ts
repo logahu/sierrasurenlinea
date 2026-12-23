@@ -11,6 +11,13 @@ describe('temporadaDe (calendario real)', () => {
     expect(temporadaDe(fecha(12, 26))).toBeNull();
   });
 
+  it('Reyes Magos va del 2 al 6 de enero', () => {
+    expect(temporadaDe(fecha(1, 1, 2027))).toBeNull();
+    expect(temporadaDe(fecha(1, 2, 2027))?.slug).toBe('reyes');
+    expect(temporadaDe(fecha(1, 6, 2027))?.slug).toBe('reyes');
+    expect(temporadaDe(fecha(1, 7, 2027))).toBeNull();
+  });
+
   it('fuera de temporada no hay adornos', () => {
     expect(temporadaDe(fecha(3, 15))).toBeNull();
   });

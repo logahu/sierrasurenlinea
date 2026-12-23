@@ -9,7 +9,7 @@ import { precioConUnidad } from './contacto';
 import { ORDENES, OrdenDirectorio, chipsDeGiro, filtrar, filtrosDeUrl, ordenar, urlDeFiltros } from './directorio';
 import { IconoGiro } from './icono-giro';
 import { TarjetaNegocio } from './tarjeta-negocio';
-import { Pinata } from '../temporadas/adornos';
+import { Pinata, Rosca } from '../temporadas/adornos';
 import { TemporadaService } from '../temporadas/temporada';
 
 /** Espera al escribir antes de buscar. */
@@ -21,7 +21,7 @@ const PAUSA_BUSQUEDA_MS = 200;
  */
 @Component({
   selector: 'app-inicio-page',
-  imports: [RouterLink, AvisoObra, BannerPublicidad, IconoGiro, TarjetaNegocio, Pinata],
+  imports: [RouterLink, AvisoObra, BannerPublicidad, IconoGiro, TarjetaNegocio, Pinata, Rosca],
   templateUrl: './inicio-page.html',
   styleUrl: './inicio-page.scss',
 })

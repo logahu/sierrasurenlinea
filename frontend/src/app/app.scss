@@ -27,27 +27,6 @@
   em { font-style: italic; color: var(--follaje); font-weight: 500; }
 }
 
-.menu {
-  display: flex;
-  gap: 1.25rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
-
-  a {
-    flex: none;
-    padding: .2rem 0 .65rem;
-    color: var(--tinta-suave);
-    text-decoration: none;
-    font-size: .92rem;
-    font-weight: 500;
-    border-bottom: 3px solid transparent;
-    transition: color .15s, border-color .15s;
-    &:hover { color: var(--tinta); }
-    &.activo { color: var(--acento-texto); border-bottom-color: var(--acento); }
-  }
-}
-
 // Papel picado de temporada: pegado a la barra (tapa su línea inferior).
 .adorno-temporada { margin-top: -1px; }
 

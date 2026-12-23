@@ -1,4 +1,5 @@
 @use 'temporadas/navidad';
+@use 'temporadas/reyes';
 
 /* Paleta inspirada en Oaxaca: rosa mexicano, cempasúchil, terracota y verde follaje. */
 :root {
@@ -39,8 +40,10 @@
    El calendario está en src/app/temporadas/temporada.ts. Las páginas de cada negocio
    conservan su propio tema (catalogo/temas/), que no usa estas variables. */
 :root[data-temporada='navidad'] { @include navidad.tokens; }
+:root[data-temporada='reyes'] { @include reyes.tokens; }
 @media (prefers-color-scheme: dark) {
   :root[data-temporada='navidad'] { @include navidad.tokens-oscuro; }
+  :root[data-temporada='reyes'] { @include reyes.tokens-oscuro; }
 }
 
 /* Color de acento de cada negocio (lo define la página con --acento).
