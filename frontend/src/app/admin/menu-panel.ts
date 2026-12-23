@@ -78,6 +78,7 @@ export function menuDe(q: QuienEntra): GrupoMenu[] {
         ? [
             { texto: 'Portada y publicidad', ruta: '/admin/publicidad', icono: 'portada' },
             { texto: 'Giros', ruta: '/admin/giros', icono: 'giros' },
+            { texto: 'Tema del sitio', ruta: '/admin/tema', icono: 'tema' },
             { texto: 'Colonias y envíos', ruta: '/admin/colonias', icono: 'colonias' },
           ]
         : [],

@@ -1,4 +1,5 @@
 import { CatalogoGiros, DatosGiro, GiroAdmin } from './sitio/giros';
+import { DatosTemporada, ModoTema, PanelTema, TemporadaAdmin } from './sitio/tema';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, retry, throwError, timer } from 'rxjs';
@@ -189,6 +190,19 @@ export class AdminApi {
   /** Mueve una cita a otro día, hora o persona (solo el encargado). */
   reprogramarCita(pedidoId: number, c: { fecha: string; hora: string; empleadoId: number | null }): Observable<CitaAgenda> {
     return this.http.put<CitaAgenda>(`${this.base}/agenda/citas/${pedidoId}/horario`, c);
+  }
+
+  /** Tema del sitio: modo y calendario de temporadas (solo el dueño). */
+  tema(): Observable<PanelTema> {
+    return this.http.get<PanelTema>(`${this.base}/tema`);
+  }
+
+  cambiarModoTema(modo: ModoTema, tema: string | null): Observable<PanelTema> {
+    return this.http.put<PanelTema>(`${this.base}/tema`, { modo, tema });
+  }
+
+  editarTemporada(slug: string, d: DatosTemporada): Observable<TemporadaAdmin> {
+    return this.http.put<TemporadaAdmin>(`${this.base}/tema/temporadas/${slug}`, d);
   }
 
   giros(): Observable<CatalogoGiros> {

@@ -1,4 +1,4 @@
-import { Temporada, enTemporada, temporadaActual, temporadaDe } from './temporada';
+import { Temporada, enTemporada, temaDeServidor, temporadaActual, temporadaDe } from './temporada';
 
 const fecha = (mes: number, dia: number, anio = 2026) => new Date(anio, mes - 1, dia, 12);
 
@@ -60,5 +60,24 @@ describe('temporadaActual (vista previa)', () => {
   it('un slug desconocido se ignora y manda la fecha', () => {
     expect(temporadaActual(fecha(12, 10), 'halloween')?.slug).toBe('navidad');
     expect(temporadaActual(fecha(6, 1), 'halloween')).toBeNull();
+  });
+});
+
+describe('temaDeServidor', () => {
+  it('usa el saludo del panel para una temporada que el sitio conoce', () => {
+    const t = temaDeServidor({ modo: 'FIJO', temporada: { slug: 'reyes', nombre: 'Reyes', saludo: 'Hola' }, paleta: null });
+    expect(t.temporada?.slug).toBe('reyes');
+    expect(t.temporada?.saludo).toBe('Hola');
+    expect(t.paleta).toBeNull();
+  });
+
+  it('ignora temporadas y paletas que esta versión no sabe pintar', () => {
+    expect(temaDeServidor({ modo: 'FIJO', temporada: { slug: 'halloween', nombre: 'X', saludo: 'X' }, paleta: null }))
+      .toEqual({ temporada: null, paleta: null });
+    expect(temaDeServidor({ modo: 'PALETA', temporada: null, paleta: 'neon' })).toEqual({ temporada: null, paleta: null });
+  });
+
+  it('pasa la paleta elegida', () => {
+    expect(temaDeServidor({ modo: 'PALETA', temporada: null, paleta: 'anil' })).toEqual({ temporada: null, paleta: 'anil' });
   });
 });

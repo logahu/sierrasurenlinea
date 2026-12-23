@@ -253,6 +253,12 @@ export const ADMIN_ROUTES: Routes = [
                 loadComponent: () => import('./sitio/giros-page').then((m) => m.GirosPage),
               },
               {
+                path: 'tema',
+                title: 'Tema del sitio · Panel',
+                canActivate: [soloDueno],
+                loadComponent: () => import('./sitio/tema-page').then((m) => m.TemaPage),
+              },
+              {
                 path: 'colonias',
                 title: 'Colonias · Panel',
                 canActivate: [soloDueno],
