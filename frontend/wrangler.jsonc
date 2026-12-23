@@ -4,6 +4,8 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "sierrasurenlinea",
   "compatibility_date": "2026-11-01",
+  // Vistas previas de cada rama (`npx wrangler preview`): el bloque es obligatorio aunque vaya vacío.
+  "previews": {},
   "assets": {
     "directory": "./dist/frontend/browser",
     // Angular es una SPA: rutas como /producto/5 deben responder con index.html.
