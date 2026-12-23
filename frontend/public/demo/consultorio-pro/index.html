@@ -2958,6 +2958,10 @@ const nuevaReserva = () => ({ servs: [], paso: 'servicios', persona: null, fecha
 S.b = nuevaReserva();
 
 /* =================== Render general =================== */
+// Lo que todavía no existe en la app no se muestra. Al desarrollarlo, se quita de esta lista
+// (plan del negocio: consultorio-dental/plan-del-negocio.md).
+const OCULTAS = new Set(['espera', 'pacientes', 'tablero', 'referidos', 'resenas']);
+const visible = v => !OCULTAS.has(v);
 const VISTAS = [
   ['agenda', 'Agenda', 'cal', false], ['qr', 'QR y NFC', 'qr', false], ['espera', 'Lista de espera', 'hour', true], ['recordatorios', 'Recordatorios', 'bell', true],
   ['ia', 'Recepcionista IA', 'spark', true], ['lealtad', 'Lealtad', 'star', false], ['planes', 'Básico vs Pro', 'layers', false],
@@ -2972,7 +2976,7 @@ function renderTop() {
   $('#clinicaSel').innerHTML = Object.values(DB).map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
   const pendConf = c.citas.filter(x => x.estado === 'pendiente' && x.fecha >= HOY && x.fecha <= addDays(HOY, 2)).length;
   const pendRec = Object.values(c.rec).filter(v => v === 'nuevo').length;
-  $('#side').innerHTML = `<div class="grupo">Agenda</div>` + VISTAS.map(([id, n, i, pro], k) => {
+  $('#side').innerHTML = `<div class="grupo">Agenda</div>` + VISTAS.filter(v => visible(v[0])).map(([id, n, i, pro], k) => {
     const bloq = pro === true && !PRO();
     let extra = '';
     if (bloq) extra = '<span class="lock">PRO</span>';
@@ -3194,8 +3198,8 @@ function abrirCita(id) {
   }
   const auto = pro ? `<div class="card" style="box-shadow:none;background:#faf8ff;border-color:#d0bfff"><div class="bd" style="font-size:13px">
       <div class="fila" style="justify-content:space-between"><b>WhatsApp automático</b><span class="pill pro">PRO</span></div>
-      <div class="muted" style="margin-top:6px">✓ Confirmación enviada al apartar<br>${x.estado === 'pendiente' ? '◷ Recordatorio 24 h antes con botones Confirmar / Cambiar / Cancelar' : '✓ Recordatorio 24 h antes'}<br>◷ Si cancela, el espacio se ofrece a la lista de espera</div></div></div>`
-    : `<div class="aviso-pro" style="margin:0">${ic('lock', 16)}<span><b>Pro:</b> confirmación y recordatorio automáticos por WhatsApp; si cancela, el espacio se ofrece solo.</span></div>`;
+      <div class="muted" style="margin-top:6px">✓ Confirmación enviada al apartar<br>${x.estado === 'pendiente' ? '◷ Recordatorio 24 h antes con botones Confirmar / Cambiar / Cancelar' : '✓ Recordatorio 24 h antes'}${visible('espera') ? '<br>◷ Si cancela, el espacio se ofrece a la lista de espera' : ''}</div></div></div>`
+    : `<div class="aviso-pro" style="margin:0">${ic('lock', 16)}<span><b>Pro:</b> confirmación y recordatorio automáticos por WhatsApp${visible('espera') ? '; si cancela, el espacio se ofrece solo' : ''}.</span></div>`;
   $('#capa').innerHTML = `<div class="velo" data-a="cerrar"><div class="drawer" data-stop>
     <div class="hd"><span class="av" style="background:${t.c};width:46px;height:46px;font-size:15px">${iniciales(p.nombre)}</span>
       <div style="flex:1"><h2 style="font-size:20px">${esc(p.nombre)}</h2><div class="muted">${esc(p.tel)}</div>
@@ -3210,7 +3214,7 @@ function abrirCita(id) {
       <div id="moverBox"></div>
       ${auto}
     </div>
-    <div class="acc">${acc.join('')}<button class="btn" data-a="verExp" data-id="${p.id}">${ic('file', 15)} Expediente <span class="fut">PRÓXIMO</span></button></div></div></div>`;
+    <div class="acc">${acc.join('')}${visible('pacientes') ? `<button class="btn" data-a="verExp" data-id="${p.id}">${ic('file', 15)} Expediente <span class="fut">PRÓXIMO</span></button>` : ''}</div></div></div>`;
 }
 function abrirMover(id) {
   const c = C(), x = citaById(id);
@@ -3277,6 +3281,7 @@ function cancelarCita(id) {
   else toast(PRO() ? 'Cita cancelada. El espacio quedó libre.' : 'Cita cancelada. El espacio quedó libre en el sitio para que otro paciente lo aparte.');
 }
 function candidatos(h) {
+  if (!visible('espera')) return [];
   const c = C();
   const prefOk = e => e.pref === 'Cualquiera' || (e.pref === 'Mañana' ? h.inicio < 840 : h.inicio >= 840);
   const base = c.espera.filter(e => (!e.dentistaId || e.dentistaId === h.dentistaId) && TRATS[e.trat].dur <= h.dur);
@@ -3549,7 +3554,7 @@ async function reAccion(a) {
     setPaso(3); log(`Cita cancelada · ${fmtH(x.inicio)} liberado`, 'agenda');
     await bot('Listo, cancelé tu cita. Cuando quieras volver a agendar, aquí estoy 🙂');
     const n = candidatos(x).length;
-    setPaso(4, n ? `${n} pacientes en lista de espera compatibles` : 'Sin lista de espera compatible'); ch.ok.push(4); renderChat();
+    setPaso(4, n ? `${n} pacientes en lista de espera compatibles` : 'El espacio quedó libre en el sitio'); ch.ok.push(4); renderChat();
     if (n) toast(`Se liberó ${diaRel(x.fecha)} ${fmtH(x.inicio)}. ${n} en lista de espera.`, { l: 'Ofrecer', a: 'oferta', f: x.fecha, d: x.dentistaId, h: x.inicio, dur: x.dur });
     return;
   }
@@ -3928,13 +3933,14 @@ const F_PRO = [
   'Confirmación automática por WhatsApp al apartar',
   'Recordatorio 24 h antes con botones Confirmar / Cambiar / Cancelar',
   'El paciente cambia o cancela su cita desde el mensaje',
-  'Lista de espera: los espacios cancelados se ofrecen solos',
+  ...(visible('espera') ? ['Lista de espera: los espacios cancelados se ofrecen solos'] : []),
   'Recepcionista IA en WhatsApp que agenda 24/7 (texto y audio)',
   'Resumen de las 8:00 para cada dentista',
   'Invitación automática a limpieza cada 6 meses',
   'Indicadores: inasistencias y citas por IA',
   'Placa NFC + QR para reseñas en recepción (incluida)',
 ];
+const FUTURAS = ['pacientes', 'tablero', 'referidos', 'resenas'];
 function vPlanes() {
   return `<div class="cab"><div><h1>Básico vs Pro</h1><p>Los dos usan la misma agenda. Pro agrega WhatsApp automático e inteligencia para llenar la agenda y reducir faltas.</p></div></div>
   <div class="planes">
@@ -3945,9 +3951,9 @@ function vPlanes() {
       <ul>${F_PRO.map(f => `<li><span class="c mas">+</span>${f}</li>`).join('')}</ul>
       <div class="pie-p"><button class="btn pro" data-a="probar" data-v="pro" data-m="sitio">${ic('globe', 15)} Probar como paciente</button><button class="btn pro" data-a="probar" data-v="pro" data-m="panel">${ic('panel', 15)} Ver panel Pro</button></div></div>
   </div>
-  <div class="card" style="margin-top:18px;border:2px dashed #fcc2d7;background:linear-gradient(180deg,#fff5f8,#fff)"><div class="bd" style="display:grid;gap:12px">
+  ${FUTURAS.some(visible) ? `<div class="card" style="margin-top:18px;border:2px dashed #fcc2d7;background:linear-gradient(180deg,#fff5f8,#fff)"><div class="bd" style="display:grid;gap:12px">
     <div class="fila" style="flex-wrap:wrap"><h2 style="font-size:22px">Próximamente</h2><span class="fut" style="margin:0">EXTRAS A FUTURO</span><span class="muted">Lo que el sitio puede crecer junto con el consultorio, fuera de los planes actuales.</span></div>
-    <div class="grid3">${[['pacientes', 'users', 'Expediente y odontograma', 'Historial, odontograma por caras, presupuesto y pagos.'], ['tablero', 'chart', 'Tablero', 'Ingresos, ocupación, inasistencias y de dónde llegan los pacientes.'], ['referidos', 'gift', 'Referidos', 'Código por paciente: el amigo y quien recomienda ganan.'], ['resenas', 'pin', 'Reseñas en Google Maps', 'Pide la reseña después de cada cita y responde con IA.']].map(([v, i, t, d]) => `<button class="paso-f" style="text-align:left;cursor:pointer" data-a="irFut" data-v="${v}"><span class="n" style="background:#c2255c">${ic(i, 14)}</span><b>${t}</b><span>${d}</span></button>`).join('')}</div></div></div>
+    <div class="grid3">${[['pacientes', 'users', 'Expediente y odontograma', 'Historial, odontograma por caras, presupuesto y pagos.'], ['tablero', 'chart', 'Tablero', 'Ingresos, ocupación, inasistencias y de dónde llegan los pacientes.'], ['referidos', 'gift', 'Referidos', 'Código por paciente: el amigo y quien recomienda ganan.'], ['resenas', 'pin', 'Reseñas en Google Maps', 'Pide la reseña después de cada cita y responde con IA.']].filter(([v]) => visible(v)).map(([v, i, t, d]) => `<button class="paso-f" style="text-align:left;cursor:pointer" data-a="irFut" data-v="${v}"><span class="n" style="background:#c2255c">${ic(i, 14)}</span><b>${t}</b><span>${d}</span></button>`).join('')}</div></div></div>` : ''}
   <div class="card" style="margin-top:18px"><div class="bd" style="display:grid;gap:8px">
     <b>Misma plataforma para otro consultorio</b>
     <span class="muted">Cada consultorio tiene su página, su agenda y su WhatsApp. Cambia de consultorio arriba a la derecha para verlo (la Clínica Dental del Centro tiene un solo dentista).</span></div></div>`;
@@ -3976,7 +3982,7 @@ function cerrar() { $('#capa').innerHTML = ''; S.oferta = null; S.mv = null; }
 /* =================== Eventos =================== */
 const A = {
   modo: el => { S.modo = el.dataset.v; if (S.modo === 'sitio' && S.b.paso === 'listo') S.b = nuevaReserva(); cerrar(); render(); $('#vista').scrollTop = 0; },
-  plan: el => { S.plan = el.dataset.v; render(); toast(S.plan === 'pro' ? 'Plan Pro: WhatsApp automático, lista de espera e IA' : 'Plan Básico: agenda en línea y panel'); },
+  plan: el => { S.plan = el.dataset.v; render(); toast(S.plan === 'pro' ? visible('espera') ? 'Plan Pro: WhatsApp automático, lista de espera e IA' : 'Plan Pro: WhatsApp automático e IA' : 'Plan Básico: agenda en línea y panel'); },
   probar: el => { S.plan = el.dataset.v; S.modo = el.dataset.m; S.vista = 'agenda'; S.b = nuevaReserva(); render(); $('#vista').scrollTop = 0; },
   vista: el => { S.vista = el.dataset.v; render(); $('#vista').scrollTop = 0; },
   dia: el => { S.fecha = addDays(S.fecha, +el.dataset.n * S.dias); render(); },
