@@ -11,6 +11,10 @@ on:
     paths:
       - 'android-chofer/**'
       - '.github/workflows/android-chofer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # para subir el APK al release "apps-prueba" (solo desde main)
 
 jobs:
   apk:
@@ -32,10 +36,48 @@ jobs:
           gradle-version: '8.11.1'
       - name: Pruebas unitarias
         run: gradle --no-daemon testDebugUnitTest
-      - name: APK de prueba
-        run: gradle --no-daemon assembleDebug
+      # Con la llave fija (secretos TWA_KEYSTORE_*) se compila release: mismo paquete que irá a
+      # Play y se puede instalar encima de la versión anterior. Sin ella, debug con llave temporal.
+      - name: Llave de firma
+        env:
+          KEYSTORE_B64: ${{ secrets.TWA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.TWA_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.TWA_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/sierrasur.keystore"
+            {
+              echo "CHOFER_KEYSTORE=$RUNNER_TEMP/sierrasur.keystore"
+              echo "CHOFER_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "CHOFER_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+              echo "TIPO=release"
+            } >> "$GITHUB_ENV"
+          else
+            echo "TIPO=debug" >> "$GITHUB_ENV"
+          fi
+      - name: APK
+        run: |
+          if [ "$TIPO" = "release" ]; then gradle --no-daemon assembleRelease; else gradle --no-daemon assembleDebug; fi
+          cp app/build/outputs/apk/$TIPO/*.apk "$RUNNER_TEMP/sierrasur-chofer.apk"
+      - name: Huellas (Google Maps usa la SHA-1)
+        if: env.TIPO == 'release'
+        run: |
+          keytool -list -v -keystore "$CHOFER_KEYSTORE" -alias sierrasur -storepass "$CHOFER_KEYSTORE_PASSWORD" \
+            | grep -E "SHA1:|SHA256:" | sed 's/^\s*/    /' > "$RUNNER_TEMP/huellas.txt"
+          { echo "### App del chofer (release, llave fija)"; echo '```'; cat "$RUNNER_TEMP/huellas.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: sierrasur-chofer-debug
-          path: android-chofer/app/build/outputs/apk/debug/*.apk
+          name: sierrasur-chofer-${{ env.TIPO }}
+          path: ${{ runner.temp }}/sierrasur-chofer.apk
           retention-days: 14
+      # Descarga permanente que enlaza el sitio (/apps): se reemplaza en cada merge a main.
+      - name: Publicar en el release "apps-prueba"
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view apps-prueba >/dev/null 2>&1 || gh release create apps-prueba --prerelease --target main \
+            --title "Apps Android (versión de prueba)" \
+            --notes "APK de prueba de la app de clientes y de la app del chofer. Se reemplazan en cada cambio. Descarga desde https://sierrasurenlinea.com.mx/apps" \
+            || gh release view apps-prueba >/dev/null
+          gh release upload apps-prueba "$RUNNER_TEMP/sierrasur-chofer.apk" --clobber

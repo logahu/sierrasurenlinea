@@ -81,5 +81,8 @@ app sigue funcionando pero con la barra del navegador.
 
 ## Instalar el APK en un celular
 
+Para todos: <https://sierrasurenlinea.com.mx/apps> enlaza el APK del release `apps-prueba`, que el
+workflow reemplaza en cada merge a `main`. Para probar un PR:
+
 Actions → *Android clientes (TWA)* → el run más reciente → artefacto `sierrasur-clientes` →
 descomprime el ZIP → abre `app-release-signed.apk` y permite "Instalar apps desconocidas".

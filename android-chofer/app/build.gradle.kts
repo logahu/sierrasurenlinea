@@ -20,13 +20,27 @@ android {
         buildConfigField("String", "API_URL", "\"$apiUrl\"")
     }
 
+    // Llave fija para el APK que se descarga del sitio (la misma de la app de clientes, en los
+    // secretos TWA_KEYSTORE_* del repo). Sin ella, release sale sin firmar y el CI usa debug.
+    signingConfigs {
+        val llave = System.getenv("CHOFER_KEYSTORE")
+        if (llave != null) {
+            create("fija") {
+                storeFile = file(llave)
+                storePassword = System.getenv("CHOFER_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CHOFER_KEY_ALIAS") ?: "sierrasur"
+                keyPassword = System.getenv("CHOFER_KEY_PASSWORD") ?: System.getenv("CHOFER_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
         release {
-            // La firma de release se configura después, con la llave fuera del repositorio.
+            signingConfig = signingConfigs.findByName("fija")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
