@@ -86,18 +86,42 @@ public class Usuario extends PanacheEntityBase {
     @Column(name = "sesion_id", length = 36)
     public String sesionId;
 
-    /** Roles con sesión única (un solo celular a la vez). El panel sí se usa en PC y celular. */
+    /** Igual que {@link #sesionId}, para la app Android del chofer. Las dos pueden estar abiertas a la vez. */
+    @Column(name = "sesion_app_id", length = 36)
+    public String sesionAppId;
+
+    /** Roles con sesión única (una app y un navegador a la vez). El panel sí se usa en PC y celular. */
     public boolean tieneSesionUnica() {
         return Rol.CHOFER.equals(rol);
     }
 
-    /** Inicia una sesión nueva: las anteriores de un rol con sesión única dejan de servir. */
-    public String nuevaSesion() {
+    /**
+     * Inicia una sesión nueva: la anterior del mismo tipo (app o navegador) de un rol con sesión única
+     * deja de servir.
+     */
+    public String nuevaSesion(boolean enApp) {
         if (!tieneSesionUnica()) {
             return null;
         }
-        sesionId = java.util.UUID.randomUUID().toString();
-        return sesionId;
+        String id = java.util.UUID.randomUUID().toString();
+        if (enApp) {
+            sesionAppId = id;
+        } else {
+            sesionId = id;
+        }
+        return id;
+    }
+
+    /** Cierra la app y el navegador (contraseña nueva: pudo perder el celular). */
+    public void cerrarSesiones() {
+        nuevaSesion(true);
+        nuevaSesion(false);
+    }
+
+    /** {@code sid}: el del token. Sin ninguna sesión registrada valen los tokens de antes de la sesión única. */
+    boolean sesionVigente(String sid) {
+        return !tieneSesionUnica() || (sesionId == null && sesionAppId == null)
+                || (sid != null && (sid.equals(sesionId) || sid.equals(sesionAppId)));
     }
 
     public boolean esDueno() {

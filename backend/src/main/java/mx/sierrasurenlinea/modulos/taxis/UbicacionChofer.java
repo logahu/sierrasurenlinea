@@ -49,6 +49,18 @@ public class UbicacionChofer extends PanacheEntityBase {
     @Column(nullable = false)
     public Instant actualizado;
 
+    /** La mandó la app Android; si no, el navegador. */
+    @Column(name = "desde_app", nullable = false)
+    public boolean desdeApp;
+
+    /** Sin noticias de la app en este tiempo, el navegador vuelve a mandar la ubicación. */
+    static final Duration TURNO_DE_LA_APP = Duration.ofSeconds(60);
+
+    /** La app la está mandando ahora: la del navegador se ignora, para que el taxi no brinque en el mapa. */
+    boolean laMandaLaApp(Instant ahora) {
+        return desdeApp && actualizado.isAfter(ahora.minus(TURNO_DE_LA_APP));
+    }
+
     public boolean vigente(Instant ahora) {
         return actualizado.isAfter(ahora.minus(VIGENTE));
     }

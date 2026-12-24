@@ -112,7 +112,10 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
       </section>
       }
 
-      <app-compartir-ubicacion [enServicio]="t.dia.estado === 'EN_SERVICIO' || t.dia.estado === 'OCUPADO'" />
+      @if (t.ubicacionPorApp) {
+        <p class="por-app" role="status">📱 <b>La app Sierra Sur Chofer comparte tu ubicación.</b> Puedes apagar la pantalla o cambiar de app.</p>
+      }
+      <app-compartir-ubicacion [enServicio]="!t.ubicacionPorApp && (t.dia.estado === 'EN_SERVICIO' || t.dia.estado === 'OCUPADO')" />
 
       @if (t.dia.movimientos.length) {
         <section class="dia">
@@ -158,6 +161,7 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
     .ocupado.si { padding: 1.15rem; border-radius: 1.1rem; background: #eaf3fc; border: 2px solid #1a5a96; color: #173a5c; }
     .ocupado.si .nota { color: inherit; }
     .enorme { min-height: 3.8rem; font-size: 1.15rem; font-weight: 700; }
+    .por-app { padding: .8rem 1rem; margin-bottom: 1rem; border-radius: var(--panel-radio); background: #e0f1e6; color: #1d5b35; }
     .alerta { padding: .7rem .85rem; border-radius: .7rem; background: #fdefd2; color: #6b3a00; }
     .motivos { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
     .motivos span { flex-basis: 100%; font-size: .9rem; }

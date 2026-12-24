@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -80,6 +81,7 @@ fun PantallaTurno(ui: UiEstado, vm: ChoferViewModel) {
                 Text("Cargando tu turno…")
             } else {
                 TarjetaTurno(ui.nombre, turno)
+                TarjetaViajes()
                 TarjetaUbicacion(ui, turno, vm)
                 Acciones(turno, ui.cargando, vm::accion)
             }
@@ -114,6 +116,26 @@ private fun TarjetaTurno(nombre: String?, turno: MiTurno) {
         }
     }
 }
+
+/** Los viajes se atienden en Mi turno, en el navegador; la app sigue mandando la ubicación. */
+@Composable
+private fun TarjetaViajes() {
+    val context = LocalContext.current
+    var sinNavegador by remember { mutableStateOf(false) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Mis viajes", style = MaterialTheme.typography.titleMedium)
+            Text("Se abren en el navegador. La primera vez entra con tu mismo teléfono y contraseña; " +
+                "esta app sigue compartiendo tu ubicación.", style = MaterialTheme.typography.bodySmall)
+            Button(onClick = {
+                sinNavegador = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MI_TURNO))) }.isFailure
+            }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Ver mis viajes") }
+            if (sinNavegador) Text("No se pudo abrir el navegador. Entra a $MI_TURNO", color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+private const val MI_TURNO = "https://sierrasurenlinea.com.mx/admin/mi-turno"
 
 @Composable
 private fun TarjetaUbicacion(ui: UiEstado, turno: MiTurno, vm: ChoferViewModel) {

@@ -88,7 +88,7 @@ public class AuthResource {
         limites.revisarEntrada(IpCliente.de(peticion));
         // El conteo de intentos se guarda en su propia transacción: si se lanzara el
         // error dentro de ella, la base desharía también el conteo.
-        Intento intento = QuarkusTransaction.requiringNew().call(() -> intentar(req.correo(), req.contrasena()));
+        Intento intento = QuarkusTransaction.requiringNew().call(() -> intentar(req.correo(), req.contrasena(), esAppChofer()));
         if (intento.estado() == Estado.BLOQUEADO) {
             throw Errores.de(429, "Demasiados intentos. Vuelve a intentar en " + intento.minutos()
                     + (intento.minutos() == 1 ? " minuto." : " minutos."));
@@ -111,7 +111,16 @@ public class AuthResource {
         return new SesionDto(token, expira, u);
     }
 
-    private Intento intentar(String correo, String contrasena) {
+    /**
+     * La app Android se distingue por su User-Agent. Las versiones instaladas antes de este cambio
+     * mandan el de OkHttp («okhttp/4…»); ningún navegador lo usa.
+     */
+    private boolean esAppChofer() {
+        String agente = peticion == null ? null : peticion.getHeader("User-Agent");
+        return agente != null && (agente.startsWith("SierraSurChofer/") || agente.startsWith("okhttp/"));
+    }
+
+    private Intento intentar(String correo, String contrasena, boolean enApp) {
         Usuario u = Usuario.porCorreoOTelefono(correo).orElse(null);
         if (u == null || !u.activo) {
             Contrasenas.coincide(contrasena, HASH_SIMULADO);
@@ -132,7 +141,7 @@ public class AuthResource {
         }
         u.intentosFallidos = 0;
         u.bloqueadoHasta = null;
-        String sesionId = u.nuevaSesion();
+        String sesionId = u.nuevaSesion(enApp);
         return new Intento(Estado.OK, UsuarioDto.de(u), 0, sesionId);
     }
 
