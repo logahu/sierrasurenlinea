@@ -5,7 +5,7 @@ import { enlaceComoLlegar, puntoDe } from '../../mapa/ubicacion';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Pedido } from '../admin.model';
 import { mensajeDeError } from '../autorizacion';
-import { PedidosService, hace, nombreEstado, siguientePaso, sonar } from '../pedidos';
+import { OpcionRepartidor, PedidosService, hace, llevaRepartidor, nombreEstado, siguientePaso, sonar } from '../pedidos';
 import { SesionService } from '../sesion';
 import { Dialogo } from '../../compartido/dialogo';
 
@@ -19,6 +19,11 @@ const CADA_MS = 15000;
 @Component({
   selector: 'app-pedidos-page',
   imports: [MapaUbicacion, RouterLink],
+  styles: `
+    .campo-asignar { display: grid; gap: .35rem; max-width: 24rem; margin: .6rem 0; font-weight: 600; }
+    .campo-asignar select { font: inherit; padding: .55rem .7rem; border: 1px solid var(--linea); border-radius: .7rem; background: var(--fondo); color: inherit; }
+    .campo-asignar p { margin: 0; font-weight: 400; }
+  `,
   template: `
     <header class="panel-titulo">
       <h1>Pedidos</h1>
@@ -101,6 +106,22 @@ const CADA_MS = 15000;
           }
           @if (!esDeUnNegocio()) { <p class="ayuda">{{ p.negocioNombre }}</p> }
           @if (p.repartidorNombre) { <p class="ayuda">🛵 {{ p.repartidorNombre }}</p> }
+          @if (asignando() === p.id) {
+            <div class="campo-asignar">
+              @if (opciones(); as lista) {
+                <label [attr.for]="'rep-' + p.id">¿Quién lo lleva?</label>
+                <select [id]="'rep-' + p.id" (change)="asignar(p, $any($event.target).value)" [disabled]="ocupado() === p.id">
+                  <option value="" disabled selected>Elige un repartidor</option>
+                  @for (r of lista; track r.id) {
+                    @if (r.id !== p.repartidorId) { <option [value]="r.id">{{ r.nombre }}{{ r.general ? ' (general)' : '' }}</option> }
+                  }
+                  @if (p.repartidorId && p.estado === 'ACEPTADO') { <option value="libre">Dejarlo libre para otro</option> }
+                </select>
+                @if (!lista.length) { <p class="ayuda">Este negocio no tiene repartidores activos. Dalos de alta en Usuarios.</p> }
+                @else if (p.estado === 'NUEVO') { <p class="ayuda">Al asignarlo, el pedido queda aceptado.</p> }
+              } @else { <p class="ayuda">Cargando repartidores…</p> }
+            </div>
+          }
 
           <!-- En los encargos WhatsApp es opcional: qué piden, dónde se recoge y quién paga solo está aquí. -->
           <details [open]="activos() && ['MANDADO', 'VIAJE', 'COMIDA'].includes(p.modo)">
@@ -111,6 +132,10 @@ const CADA_MS = 15000;
           <div class="acciones-fila">
             @if (siguiente(p); as s) {
               <button type="button" class="btn primario" (click)="mover(p, s.estado)" [disabled]="ocupado() === p.id">{{ s.texto }}</button>
+            }
+            @if (!sesion.esRepartidor() && llevaRepartidor(p)) {
+              <button type="button" class="btn secundario" (click)="elegirRepartidor(p)" [attr.aria-expanded]="asignando() === p.id">
+                {{ asignando() === p.id ? 'Cerrar' : p.repartidorId ? 'Cambiar repartidor' : 'Asignar repartidor' }}</button>
             }
             <a class="btn secundario" [href]="'tel:' + p.clienteTelefono">📞 Llamar</a>
             <a class="btn secundario" [href]="whatsapp(p)" target="_blank" rel="noopener">💬 WhatsApp</a>
@@ -236,6 +261,43 @@ export class PedidosPage {
         this.error.set(mensajeDeError(e));
         this.cargar();
       },
+    });
+  }
+
+  protected readonly llevaRepartidor = llevaRepartidor;
+  /** Pedido al que se le está eligiendo repartidor (uno a la vez) y sus opciones. */
+  protected readonly asignando = signal<number | null>(null);
+  protected readonly opciones = signal<OpcionRepartidor[] | null>(null);
+
+  protected elegirRepartidor(p: Pedido): void {
+    if (this.asignando() === p.id) {
+      this.asignando.set(null);
+      return;
+    }
+    this.asignando.set(p.id);
+    this.opciones.set(null);
+    this.servicio.repartidores(p.id).subscribe({
+      next: (r) => this.asignando() === p.id && this.opciones.set(r),
+      error: (e) => {
+        this.asignando.set(null);
+        this.error.set(mensajeDeError(e));
+      },
+    });
+  }
+
+  protected asignar(p: Pedido, valor: string): void {
+    this.ocupado.set(p.id);
+    const fin = (error: string | null) => {
+      this.ocupado.set(null);
+      this.asignando.set(null);
+      this.error.set(error);
+    };
+    this.servicio.asignar(p.id, valor === 'libre' ? null : Number(valor)).subscribe({
+      next: () => {
+        fin(null);
+        this.cargar();
+      },
+      error: (e) => fin(mensajeDeError(e)),
     });
   }
 

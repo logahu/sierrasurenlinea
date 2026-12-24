@@ -129,6 +129,23 @@ public class Notificador {
         }
     }
 
+    /** Aviso a quienes atienden ese pedido (p. ej. «el cliente lo canceló»). No bloquea ni falla. */
+    public void avisoAlNegocio(Long pedidoId, String titulo, String cuerpo) {
+        try {
+            record Datos(String titulo, List<Destino> destinos) {
+            }
+            Datos d = QuarkusTransaction.requiringNew().call(() -> {
+                Pedido p = Pedido.findById(pedidoId);
+                return p == null ? null : new Datos((p.prueba ? "🧪 PRUEBA · " : "") + titulo, quienesAtienden(p));
+            });
+            if (d != null) {
+                enviar(d.titulo(), cuerpo, "pedido-" + pedidoId, "/admin/pedidos", d.destinos());
+            }
+        } catch (RuntimeException e) {
+            LOG.warnf(e, "No se pudo avisar al negocio del pedido %d", pedidoId);
+        }
+    }
+
     /** Si el cliente escribió una colonia que no está en el catálogo, avisa a los administradores. */
     public void coloniaSolicitada(Long pedidoId) {
         try {

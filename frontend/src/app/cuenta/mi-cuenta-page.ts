@@ -12,7 +12,7 @@ import { BotonAvisos } from './boton-avisos';
 import { MapaUbicacion } from '../mapa/mapa-ubicacion';
 import { Punto, puntoDe } from '../mapa/ubicacion';
 import { ElegirAvatar } from '../compartido/elegir-avatar';
-import { MINIMO_CONTRASENA, estadoParaCliente } from './cuenta.model';
+import { MINIMO_CONTRASENA, MiPedido, estadoParaCliente } from './cuenta.model';
 
 @Component({
   selector: 'app-mi-cuenta-page',
@@ -65,6 +65,7 @@ import { MINIMO_CONTRASENA, estadoParaCliente } from './cuenta.model';
                   Folio {{ p.folio }} · {{ p.creado | date: "d MMM y, h:mm a" }}
                   @if (p.cuando && p.cuando !== 'Lo antes posible') { · para {{ p.cuando }} }
                   @if (p.totalEstimado) { · {{ p.totalEstimado | currency: 'MXN' : 'symbol-narrow' }} aprox. }
+                  @if (conSeguimiento(p)) { · <a [routerLink]="['/', p.negocioSlug]">Ver en qué va</a> }
                 </small>
               </li>
             } @empty {
@@ -192,6 +193,9 @@ export class MiCuentaPage {
   private readonly router = inject(Router);
   private readonly avisos = inject(AvisosCliente);
   protected readonly estado = estadoParaCliente;
+  /** Los encargos en curso se siguen en la página del negocio. */
+  protected readonly conSeguimiento = (p: MiPedido) =>
+    !!p.negocioSlug && ['MANDADO', 'VIAJE', 'COMIDA'].includes(p.modo) && ['NUEVO', 'ACEPTADO', 'EN_CAMINO'].includes(p.estado);
   protected readonly minimo = MINIMO_CONTRASENA;
 
   protected readonly pedidos = rxResource({ stream: () => this.sesion.pedidos() });
