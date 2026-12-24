@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.modulos.taxis;
 
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -134,12 +135,13 @@ public class ChoferResource {
 
     @GET
     @Path("/viajes")
-    @Transactional
     public MisViajes viajes() {
-        Usuario u = sesion.usuario();
-        rol.alDia(u.negocio.id, Instant.now());
-        viajes.procesarProgramados(Instant.now());
-        return misViajes(u);
+        Long sitio = sesion.alEntrar(() -> sesion.usuario().negocio.id);
+        rol.alDia(sitio, Instant.now());
+        return QuarkusTransaction.requiringNew().call(() -> {
+            viajes.procesarProgramados(Instant.now());
+            return misViajes(sesion.usuario());
+        });
     }
 
     @POST

@@ -1,8 +1,8 @@
 package mx.sierrasurenlinea.modulos.taxis;
 
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
-import jakarta.transaction.Transactional;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -64,12 +64,17 @@ public class BaseEnTv {
 
     @GET
     @PermitAll
-    @Transactional
     public BaseTv base(@PathParam("token") String token) {
-        Negocio n = pantallas.abrir(token, Modulo.TAXIS);
+        Long id = QuarkusTransaction.requiringNew().call(() -> pantallas.abrir(token, Modulo.TAXIS).id);
         Instant ahora = Instant.now();
-        rol.alDia(n.id, ahora);
-        viajes.procesarProgramados(ahora);
+        rol.alDia(id, ahora);
+        return QuarkusTransaction.requiringNew().call(() -> {
+            viajes.procesarProgramados(ahora);
+            return base(Negocio.findById(id), ahora);
+        });
+    }
+
+    private BaseTv base(Negocio n, Instant ahora) {
         TaxiSitio t = TaxiSitio.de(n);
         ViajesSitio v = Viajes.deSitio(n);
         return new BaseTv(n.nombre, n.colorPrimario, Hora.ahora(), t.turnoInicio.toString(), t.turnoFin.toString(),

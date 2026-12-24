@@ -314,6 +314,31 @@ class RolDeTurnosTest {
         como(dueno).body(Map.of("activo", true, "segundos", 5)).when().put(sitio + "/rol").then().statusCode(400);
     }
 
+    /** Más consultas a la vez que conexiones a la base: cada una debe usar solo una, o se quedan esperando entre sí. */
+    @Test
+    void muchasConsultasALaVezNoAgotanLasConexiones() throws Exception {
+        Chofer ana = chofer("Ana Rol");
+        String pantallas = "/api/admin/pantallas/" + SLUG + "/taxis";
+        var creada = como(dueno).body(Map.of("nombre", "TV de carga")).when().post(pantallas).then().statusCode(201).extract();
+        String url = creada.path("url");
+        String tv = "/api/pantalla/taxis/" + url.substring(url.lastIndexOf('/') + 1);
+        var hilos = Executors.newFixedThreadPool(24);
+        try {
+            List<Callable<Integer>> tareas = new java.util.ArrayList<>();
+            for (int i = 0; i < 40; i++) {
+                tareas.add(() -> como(ana.token()).when().get("/api/chofer/viajes").statusCode());
+                tareas.add(() -> como(dueno).when().get(sitio + "/viajes").statusCode());
+                tareas.add(() -> given().when().get(tv).statusCode());
+            }
+            for (var f : hilos.invokeAll(tareas)) {
+                assertEquals(200, f.get());
+            }
+        } finally {
+            hilos.shutdownNow();
+            como(dueno).when().delete(pantallas + "/" + creada.path("id")).then().statusCode(204);
+        }
+    }
+
     /** Consultas, rechazos y cambios al mismo tiempo: sin bloqueos cruzados y con una sola oferta por viaje. */
     @Test
     void aguantaVariosALaVez() throws Exception {

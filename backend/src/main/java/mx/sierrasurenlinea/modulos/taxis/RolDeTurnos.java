@@ -88,7 +88,10 @@ public class RolDeTurnos {
 
     // ------------------------------------------------------------------ Poner al día
 
-    /** Pone al día la fila y las ofertas del sitio, en su propia transacción. Sin rol no hace nada. */
+    /**
+     * Pone al día la fila y las ofertas del sitio, en su propia transacción. Sin rol no hace nada. No se llama
+     * dentro de otra: cada petición ocuparía dos conexiones y, con varias a la vez, se quedarían esperando.
+     */
     public void alDia(Long negocioId, Instant ahora) {
         boolean ofrecio = QuarkusTransaction.requiringNew().call(() -> {
             TaxiSitio t = TaxiSitio.findById(negocioId);
