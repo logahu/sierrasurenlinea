@@ -229,7 +229,8 @@
 
 .panel-titulo { margin-bottom: 1.25rem; }
 
-// Entrada
+// Entrada: centrada en la ventana, no en la columna de lectura del panel.
+.panel:has(> app-entrar-page) { max-width: none; }
 .entrar {
   max-width: 24rem;
   margin: 2rem auto;

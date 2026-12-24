@@ -83,16 +83,18 @@ export class EntrarPage {
       .pipe(
         finalize(() => {
           clearTimeout(aviso);
-          this.enviando.set(false);
           this.despertando.set(false);
         }),
       )
       .subscribe({
         next: () => {
           const destino = this.volver();
-          void this.router.navigateByUrl(destino?.startsWith('/admin') ? destino : this.sesion.inicio());
+          // Sigue en «Entrando…» hasta que abra la pantalla, para que no se pueda enviar otra vez.
+          void this.router.navigateByUrl(destino?.startsWith('/admin') ? destino : this.sesion.inicio())
+            .finally(() => this.enviando.set(false));
         },
         error: (e) => {
+          this.enviando.set(false);
           this.error.set(mensajeDeError(e));
           this.form.controls.contrasena.reset();
         },
