@@ -110,6 +110,14 @@ public class TaxiPanelResource {
         return turno.mapaPasajero(sitio(slug), e.activo(), sesion.usuario());
     }
 
+    /** Si se puede pedir taxi sin cuenta. No lo cambia la base. */
+    @PUT
+    @Path("/invitados")
+    @Transactional
+    public Resumen invitados(@PathParam("slug") String slug, @NotNull TaxiDtos.EdicionInvitados e) {
+        return turno.invitados(sitio(slug), e.activo(), sesion.usuario());
+    }
+
     /** Recargo nocturno: cuánto y en qué horario. No lo cambia la base. */
     @PUT
     @Path("/nocturno")

@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -53,6 +53,8 @@ export interface ViajeTaxi {
   mensajes: MensajeViaje[];
   /** Hora pedida (viaje programado); null = ahora. */
   programadoPara: string | null;
+  /** Lo pidió sin cuenta: su celular no está confirmado. */
+  invitado?: boolean;
   /** El pasajero lo canceló a menos de 15 min de la hora. */
   cancelacionTardia: boolean;
   /** Rol de turnos (solo base y chofer): a quién se le ofrece y los segundos que le quedan, o si quedó abierto. */
@@ -216,6 +218,35 @@ export function enlacesNavegacion(lugar: string, lat?: number | null, lng?: numb
 export const RAPIDOS_PASAJERO = ['Ya voy saliendo', 'Estoy en la esquina', 'Espérame 5 minutos', '¿Dónde vienes?'];
 export const RAPIDOS_CHOFER = ['Voy en camino', 'Ya llegué', 'Estoy afuera', 'Llego en 5 minutos'];
 
+const CLAVE_INVITADO = 'ssl:viaje-invitado';
+
+/** Clave del viaje que se pidió sin cuenta en este navegador; sin ella no se puede volver a ver. */
+export function leerClaveInvitado(): string | null {
+  try {
+    return localStorage.getItem(CLAVE_INVITADO);
+  } catch {
+    return null;
+  }
+}
+
+/** null la borra. */
+export function guardarClaveInvitado(clave: string | null): void {
+  try {
+    if (clave) localStorage.setItem(CLAVE_INVITADO, clave);
+    else localStorage.removeItem(CLAVE_INVITADO);
+  } catch {
+    /* sin almacenamiento: el viaje solo se ve mientras la página siga abierta */
+  }
+}
+
+/** Qué le falta al invitado para pedir (o null si nada). El servidor revisa lo mismo. */
+export function faltaInvitado(nombre: string, telefono: string, acepta: boolean): string | null {
+  if (!nombre.trim()) return 'Escribe tu nombre.';
+  if (telefono.replace(/\D/g, '').length < 10) return 'Escribe los 10 dígitos de tu celular.';
+  if (!acepta) return 'Para pedir, acepta el aviso de privacidad y los términos.';
+  return null;
+}
+
 /** El pasajero: pide un taxi al sitio, sigue su viaje, escribe y cancela. */
 @Injectable({ providedIn: 'root' })
 export class ViajesApi {
@@ -253,5 +284,32 @@ export class ViajesApi {
   }
   escribir(id: number, texto: string): Observable<ViajeTaxi> {
     return this.http.post<ViajeTaxi>(`${this.base}/viajes/${id}/mensajes`, { texto });
+  }
+
+  // ---- Sin cuenta: la clave del viaje va en la cabecera X-Viaje
+  private readonly sinCuenta = `${environment.apiUrl}/taxis/invitado`;
+  private con(clave: string) {
+    return { headers: new HttpHeaders({ 'X-Viaje': clave }), params: { 'ngsw-bypass': 'true' } };
+  }
+  /** Si el sitio acepta viajes sin cuenta. */
+  aceptaInvitados(sitio: string): Observable<{ activo: boolean }> {
+    return this.http.get<{ activo: boolean }>(`${this.sinCuenta}/sitios/${encodeURIComponent(sitio)}`);
+  }
+  pedirSinCuenta(sitio: string, quien: { nombre: string; telefono: string; acepta: boolean }, viaje: SolicitudViaje):
+    Observable<{ clave: string; viaje: ViajeTaxi }> {
+    return this.http.post<{ clave: string; viaje: ViajeTaxi }>(`${this.sinCuenta}/sitios/${encodeURIComponent(sitio)}/viajes`, { ...quien, viaje });
+  }
+  verSinCuenta(clave: string): Observable<ViajeTaxi> {
+    return this.http.get<ViajeTaxi>(`${this.sinCuenta}/viaje`, this.con(clave));
+  }
+  cancelarSinCuenta(clave: string, motivo: string | null): Observable<ViajeTaxi> {
+    return this.http.post<ViajeTaxi>(`${this.sinCuenta}/viaje/cancelar`, { motivo }, this.con(clave));
+  }
+  escribirSinCuenta(clave: string, texto: string): Observable<ViajeTaxi> {
+    return this.http.post<ViajeTaxi>(`${this.sinCuenta}/viaje/mensajes`, { texto }, this.con(clave));
+  }
+  /** Con sesión y el mismo celular: el viaje sin cuenta pasa a la cuenta. */
+  sumarInvitado(clave: string): Observable<ViajeTaxi> {
+    return this.http.post<ViajeTaxi>(`${this.base}/invitado/sumar`, {}, { headers: { 'X-Viaje': clave } });
   }
 }

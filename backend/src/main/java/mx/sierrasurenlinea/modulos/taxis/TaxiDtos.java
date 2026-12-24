@@ -27,7 +27,7 @@ public final class TaxiDtos {
     public record Resumen(String slug, String nombre, String color, String turnoInicio, String turnoFin,
                           LocalDate hoy, boolean enTurno, boolean esPresidente, long unidades, long choferes,
                           long conChoferHoy, List<UnidadHoy> unidadesHoy, boolean mapaPasajero,
-                          boolean rolTurnos, int rolSegundos, Nocturno nocturno) {
+                          boolean rolTurnos, int rolSegundos, Nocturno nocturno, boolean invitados) {
     }
 
     /** Recargo nocturno del sitio: pesos por viaje (0 = no cobra) y su horario. */
@@ -156,6 +156,9 @@ public final class TaxiDtos {
     }
 
     public record EdicionFoto(@Size(max = 500) String avatar) {
+    }
+
+    public record EdicionInvitados(boolean activo) {
     }
 
     public record EdicionMapaPasajero(boolean activo) {

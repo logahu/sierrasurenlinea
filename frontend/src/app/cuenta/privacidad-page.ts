@@ -27,7 +27,7 @@ import { cambiarNoContar, noContar } from '../visitantes';
   template: `
     <article>
       <h1>Aviso de privacidad</h1>
-      <p class="vigencia">Versión 2026-12-23 · Última actualización: 23 de diciembre de 2026</p>
+      <p class="vigencia">Versión 2026-12-24 · Última actualización: 24 de diciembre de 2026</p>
 
       <h2>1. Responsable de tus datos personales</h2>
       <p>
@@ -55,6 +55,11 @@ import { cambiarNoContar, noContar } from '../visitantes';
         Solo pedimos los datos necesarios para atenderte. No recabamos datos personales sensibles ni datos de tarjetas:
         si un negocio acepta pago en línea, pagas en la página de Mercado Pago y nosotros solo recibimos el estado del
         pago, la forma de pago y, en su caso, el número de meses. Tu contraseña se guarda cifrada y nadie, ni siquiera nuestro personal, puede leerla.
+      </p>
+
+      <p>
+        Si pides un taxi <strong>sin crear cuenta</strong> recabamos tu nombre, tu celular, dónde te recogen, a dónde vas y,
+        si los marcas, esos puntos en el mapa. La base del sitio y el chofer que te atiende ven esos datos para darte el servicio.
       </p>
 
       <h2>3. Finalidades del tratamiento</h2>
@@ -118,10 +123,15 @@ import { cambiarNoContar, noContar } from '../visitantes';
         como registro de las operaciones de cada negocio, pero sin tus datos personales.
       </p>
 
+      <p>
+        Los datos de los viajes pedidos sin cuenta se eliminan a los 90 días de haberlos pedido; el viaje se conserva solo
+        como registro del sitio, sin tu nombre, celular ni ubicación.
+      </p>
+
       <h2>7. Uso de almacenamiento en tu navegador</h2>
       <p>
         Guardamos en tu navegador lo que el sitio necesita para funcionar: tu sesión (para que no tengas que
-        iniciarla en cada visita), tu carrito y tus preferencias. Al cerrar sesión se elimina la información de tu
+        iniciarla en cada visita), tu carrito, tus preferencias y, si pediste un taxi sin cuenta, la clave para ver ese viaje. Al cerrar sesión se elimina la información de tu
         sesión de este dispositivo.
       </p>
       <p>

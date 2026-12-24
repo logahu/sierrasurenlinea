@@ -128,7 +128,7 @@ public class Viajes {
                            Instant creado, Instant asignado, Instant llego, Instant aBordo, Instant terminado,
                            Instant cancelado, String canceladoPor, String motivoCancelacion, boolean prueba,
                            List<MensajeDto> mensajes, Instant programadoPara, boolean cancelacionTardia,
-                           Oferta oferta, BigDecimal recargo) {
+                           Oferta oferta, BigDecimal recargo, boolean invitado) {
     }
 
     /**
@@ -181,7 +181,7 @@ public class Viajes {
                 paraPasajero || !Viaje.SOLICITADO.equals(v.estado) || (v.ofertaChofer == null && !v.rolAbierto) ? null
                         : new Oferta(TaxiDtos.ChoferBreve.de(v.ofertaChofer),
                                 v.ofertaChofer == null ? null : RolDeTurnos.restan(v, Instant.now()), v.rolAbierto),
-                v.recargo);
+                v.recargo, v.invitado);
     }
 
     // ------------------------------------------------------------------ Pedir
@@ -200,11 +200,23 @@ public class Viajes {
                 throw Errores.de(Status.CONFLICT, "Ya tienes " + MAX_PROGRAMADOS + " viajes programados. Espera a que pase uno o cancela alguno.");
             }
         }
+        return crear(new Pasajero(c, c.nombre, c.telefono, c.probador, null), n, s);
+    }
+
+    /** Quién viaja: con cuenta, o un invitado ({@code cliente} null) con la huella de su clave. */
+    record Pasajero(Cliente cliente, String nombre, String telefono, boolean prueba, String invitadoHash) {
+    }
+
+    /** Guarda el viaje (ya validado) y avisa a la base y a los choferes. */
+    Viaje crear(Pasajero quien, Negocio n, Solicitud s) {
+        Instant programado = s.programadoPara();
         Ubicacion punto = Ubicacion.de(s.lat(), s.lng());
         String origen = limpio(s.origen());
         String destino = limpio(s.destino());
         Viaje v = new Viaje();
         v.negocio = n;
+        v.invitado = quien.cliente() == null;
+        v.invitadoHash = quien.invitadoHash();
         v.origenColonia = origen;
         v.origenReferencia = limpio(s.origenReferencia());
         v.destinoColonia = destino;
@@ -236,10 +248,10 @@ public class Viajes {
         p.negocio = n;
         p.tipo = "Viaje en taxi";
         p.modo = MODO;
-        p.cliente = c;
-        p.clienteNombre = c.nombre;
-        p.clienteTelefono = c.telefono;
-        p.prueba = c.probador;
+        p.cliente = quien.cliente();
+        p.clienteNombre = quien.nombre();
+        p.clienteTelefono = quien.telefono();
+        p.prueba = quien.prueba();
         p.entregar = recortar(origen + (v.origenReferencia == null ? "" : " · " + v.origenReferencia), 300);
         p.colonia = origen;
         p.cuando = programado == null ? "Ahora" : cuando(programado);
@@ -258,7 +270,9 @@ public class Viajes {
         v.pedido = p;
         v.creado = p.creado;
         v.persist();
-        Bitacora.anotar(c, n, ENTIDAD, p.id, programado == null ? "Pidió el viaje " + p.folio
+        if (quien.cliente() == null) {
+            Bitacora.delSistema(n, ENTIDAD, p.id, p.clienteNombre + " pidió sin cuenta el viaje " + p.folio, origen + " → " + destino);
+        } else Bitacora.anotar(quien.cliente(), n, ENTIDAD, p.id, programado == null ? "Pidió el viaje " + p.folio
                 : "Programó el viaje " + p.folio + " para " + cuando(programado), origen + " → " + destino);
         nuevo.fire(new ViajeNuevo(p.id, n.id, RolDeTurnos.activo(n)));
         return v;
@@ -665,6 +679,8 @@ public class Viajes {
         String accion = "Canceló el viaje " + v.pedido.folio;
         if (cliente != null) {
             Bitacora.anotar(cliente, v.negocio, ENTIDAD, v.id, accion, m);
+        } else if (usuario == null) {
+            Bitacora.delSistema(v.negocio, ENTIDAD, v.id, v.pedido.clienteNombre + " (sin cuenta) canceló el viaje " + v.pedido.folio, m);
         } else {
             Bitacora.anotar(usuario, v.negocio, ENTIDAD, v.id, accion, m);
         }
@@ -737,7 +753,7 @@ public class Viajes {
         };
     }
 
-    private static String limpio(String s) {
+    static String limpio(String s) {
         if (s == null) return null;
         String t = s.trim().replaceAll("\\s+", " ");
         return t.isEmpty() ? null : t;
