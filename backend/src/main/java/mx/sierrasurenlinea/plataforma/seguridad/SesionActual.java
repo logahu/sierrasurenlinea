@@ -39,7 +39,7 @@ public class SesionActual {
             if (u == null || !u.activo || !jwt.getGroups().contains(u.rol)) {
                 throw Errores.de(Status.UNAUTHORIZED, "Tu sesión ya no es válida. Vuelve a entrar.");
             }
-            if (u.tieneSesionUnica() && u.sesionId != null && !u.sesionId.equals(sesionDelToken())) {
+            if (!u.sesionVigente(sesionDelToken())) {
                 throw Errores.de(Status.UNAUTHORIZED, SESION_EN_OTRO_CELULAR);
             }
             usuario = u;
@@ -69,6 +69,12 @@ public class SesionActual {
             throw Errores.de(Status.FORBIDDEN, "Solo puedes editar tu negocio.");
         }
         return n;
+    }
+
+    /** La petición viene de la app Android del chofer (no del navegador). */
+    public boolean esDeLaApp() {
+        String sid = sesionDelToken();
+        return sid != null && sid.equals(usuario().sesionAppId);
     }
 
     private String sesionDelToken() {

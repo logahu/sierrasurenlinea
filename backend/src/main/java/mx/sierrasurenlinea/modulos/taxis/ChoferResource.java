@@ -44,7 +44,7 @@ public class ChoferResource {
                           boolean enTurno, LocalDate hoy, TaxiDtos.UnidadDto unidad, boolean esTitular,
                           String asignadoPor, String licencia, LocalDate licenciaVence, boolean licenciaVencida,
                           String nombre, String avatar, Asistencia.EstadoDia dia, List<String> acciones,
-                          int minutosComida, Instant proximoProgramado) {
+                          int minutosComida, Instant proximoProgramado, boolean ubicacionPorApp) {
     }
 
     /** Si tiene un viaje apartado de aquí a este tiempo, se le advierte al marcarse ocupado. */
@@ -105,11 +105,16 @@ public class ChoferResource {
             throw Errores.de(jakarta.ws.rs.core.Response.Status.CONFLICT, "Tu ubicación solo se comparte mientras estás en servicio.");
         }
         UbicacionChofer x = UbicacionChofer.findById(u.id);
+        boolean app = sesion.esDeLaApp();
+        if (!app && x != null && x.laMandaLaApp(Instant.now())) {
+            return jakarta.ws.rs.core.Response.noContent().build();
+        }
         if (x == null) {
             x = new UbicacionChofer();
             x.choferId = u.id;
             x.negocio = u.negocio;
         }
+        x.desdeApp = app;
         x.lat = p.lat();
         x.lng = p.lng();
         x.precision = m.precision() == null ? null : (int) Math.min(99_999, Math.round(m.precision()));
@@ -126,7 +131,12 @@ public class ChoferResource {
     @Path("/ubicacion")
     @Transactional
     public jakarta.ws.rs.core.Response dejarDeCompartir() {
-        UbicacionChofer.borrar(sesion.usuario().id);
+        Usuario u = sesion.usuario();
+        UbicacionChofer x = UbicacionChofer.findById(u.id);
+        // Cada quien apaga lo suyo: el navegador no quita la que manda la app.
+        if (x != null && (sesion.esDeLaApp() || !x.laMandaLaApp(Instant.now()))) {
+            UbicacionChofer.borrar(u.id);
+        }
         return jakarta.ws.rs.core.Response.noContent().build();
     }
 
@@ -270,6 +280,7 @@ public class ChoferResource {
                 Asistencia.MINUTOS_COMIDA,
                 Viaje.<Viaje>find("chofer = ?1 and estado = ?2 and programadoPara <= ?3 order by programadoPara", u,
                         Viaje.PROGRAMADO, Instant.now().plus(PROGRAMADO_PRONTO)).firstResultOptional()
-                        .map(v -> v.programadoPara).orElse(null));
+                        .map(v -> v.programadoPara).orElse(null),
+                UbicacionChofer.<UbicacionChofer>findByIdOptional(u.id).filter(x -> x.laMandaLaApp(Instant.now())).isPresent());
     }
 }

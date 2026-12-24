@@ -8,6 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import mx.com.sierrasurenlinea.chofer.BuildConfig
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -67,6 +68,8 @@ class Api(private val base: String) {
                 .url(base.trimEnd('/') + ruta)
                 .method(metodo, cuerpo)
                 .header("Accept", "application/json")
+                // El servidor distingue por aquí la sesión de la app de la del navegador (AuthResource).
+                .header("User-Agent", "SierraSurChofer/${BuildConfig.VERSION_NAME}")
                 .apply { if (token != null) header("Authorization", "Bearer $token") }
                 .build()
             try {

@@ -190,6 +190,7 @@ public class AdminUsuarioResource {
         u.contrasenaHash = Contrasenas.cifrar(req.nueva());
         u.intentosFallidos = 0;
         u.bloqueadoHasta = null;
+        u.cerrarSesiones(); // solo al chofer, que es quien tiene sesión única
         Bitacora.anotar(sesion.usuario(), u.negocio, Bitacora.USUARIO, u.id, "Puso una contraseña nueva a " + u.nombre, null);
     }
 

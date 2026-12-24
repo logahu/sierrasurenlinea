@@ -171,6 +171,8 @@ export interface MiTurno {
   minutosComida: number;
   /** Hora de su viaje programado si es en los próximos 60 min. */
   proximoProgramado: string | null;
+  /** La app Android está mandando la ubicación: el navegador no hace falta. */
+  ubicacionPorApp?: boolean;
 }
 
 /** Panel de un sitio de taxis (administrador, presidente y base) y el turno del chofer. */
