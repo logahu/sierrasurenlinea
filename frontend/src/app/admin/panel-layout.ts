@@ -20,8 +20,8 @@ import { NegocioEnMenu } from './negocio-en-menu';
   encapsulation: ViewEncapsulation.None,
   styleUrl: './panel.scss',
   template: `
-    <div class="panel-marco" [class.con-menu]="!!sesion.usuario()" [class.con-negocio]="!!enMenu.acento()" [style.--panel-acento]="enMenu.acento()">
-      @if (sesion.usuario(); as u) {
+    <div class="panel-marco" [class.con-menu]="!!usuario()" [class.con-negocio]="!!enMenu.acento()" [style.--panel-acento]="enMenu.acento()">
+      @if (usuario(); as u) {
         <!-- Escritorio: menú lateral agrupado -->
         <nav class="panel-lateral" aria-label="Panel">
           @if (negocio(); as n) {
@@ -120,6 +120,8 @@ export class PanelLayout {
   protected readonly barra = computed(() => principales(this.menu()));
   protected readonly mas = computed(() => secundarias(this.menu()));
   protected readonly masAbierto = signal(false);
+  /** Con quién se arma el menú. En la entrada no hay: si saliera al aceptar la contraseña, recorrería el formulario. */
+  protected readonly usuario = computed(() => (this.enMenu.url().startsWith('/admin/entrar') ? null : this.sesion.usuario()));
   /** Pendientes que quedan escondidos en «Más» (para avisar en el botón). */
   protected readonly cuentaMas = computed(() =>
     this.mas().flatMap((g) => g.opciones).reduce((s, o) => s + this.cuenta(o.contador), 0),
