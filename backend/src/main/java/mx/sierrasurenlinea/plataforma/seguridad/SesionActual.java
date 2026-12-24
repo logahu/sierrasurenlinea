@@ -1,5 +1,7 @@
 package mx.sierrasurenlinea.plataforma.seguridad;
 
+import java.util.function.Supplier;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -43,6 +45,20 @@ public class SesionActual {
             usuario = u;
         }
         return usuario;
+    }
+
+    /**
+     * Para revisar permisos antes de algo que abre su propia transacción: corre en una corta y suelta la
+     * conexión al terminar. No guarda al usuario, porque sus datos ya no servirían en la siguiente.
+     */
+    public <T> T alEntrar(Supplier<T> revision) {
+        return QuarkusTransaction.requiringNew().call(() -> {
+            try {
+                return revision.get();
+            } finally {
+                usuario = null;
+            }
+        });
     }
 
     /** El negocio, si existe y el usuario puede editarlo. */

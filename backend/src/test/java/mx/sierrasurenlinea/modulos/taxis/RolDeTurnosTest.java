@@ -78,6 +78,10 @@ class RolDeTurnosTest {
         });
     }
 
+    private void estado(String estado) {
+        como(dueno).body(Map.of("estado", estado)).when().put("/api/admin/negocios/" + SLUG + "/estado").then().statusCode(200);
+    }
+
     private void activar(boolean activo) {
         como(dueno).body(Map.of("activo", activo, "segundos", 30)).when().put(sitio + "/rol").then().statusCode(200)
                 .body("rolTurnos", equalTo(activo)).body("rolSegundos", equalTo(30));
@@ -126,6 +130,34 @@ class RolDeTurnosTest {
 
     private static ValidatableResponse hace(Chofer c, int viaje, String que, Object cuerpo) {
         return como(c.token()).body(cuerpo).when().post("/api/chofer/viajes/" + viaje + "/" + que).then();
+    }
+
+    @Test
+    void laTvDeLaBaseMuestraElTableroSinDatosDelPasajero() {
+        Chofer luis = chofer("Luis Rol Pérez");
+        pedir(pasajero());
+        String pantallas = "/api/admin/pantallas/" + SLUG + "/taxis";
+        String url = como(dueno).body(Map.of("nombre", "TV de la base")).when().post(pantallas).then().statusCode(201).extract().path("url");
+        String tv = "/api/pantalla/taxis/" + url.substring(url.lastIndexOf('/') + 1);
+        // El sitio está en pruebas: se ven también los viajes de las cuentas de prueba.
+        String cuerpo = given().when().get(tv).then().statusCode(200)
+                .body("sitio", equalTo("Sitio Azteca"))
+                .body("viajes.origen", contains("Centro")).body("viajes.destino", contains("Barrio de San José"))
+                .body("viajes.estado", contains("SOLICITADO")).body("viajes.ofrecidoA", contains("Luis R."))
+                .body("rol.chofer", contains("Luis R.")).body("rol[0].ofrecido", org.hamcrest.Matchers.notNullValue())
+                .body("unidades.find { it.chofer == 'Luis R.' }.estado", equalTo("EN_SERVICIO"))
+                .extract().asString();
+        org.junit.jupiter.api.Assertions.assertFalse(cuerpo.contains("Paty") || cuerpo.contains("telefono"), cuerpo);
+        estado("PUBLICO");
+        try {
+            given().when().get(tv).then().statusCode(200).body("viajes", empty());
+        } finally {
+            estado("PRUEBAS");
+        }
+        como(luis.token()).when().get(pantallas).then().statusCode(403);
+        int id = como(dueno).when().get(pantallas).then().extract().path("[0].id");
+        como(dueno).when().delete(pantallas + "/" + id).then().statusCode(204);
+        given().when().get(tv).then().statusCode(410);
     }
 
     @Test
@@ -280,6 +312,31 @@ class RolDeTurnosTest {
         como(entrar(tel, "clave-segura-9")).body(Map.of("activo", false, "segundos", 30)).when().put(sitio + "/rol")
                 .then().statusCode(403);
         como(dueno).body(Map.of("activo", true, "segundos", 5)).when().put(sitio + "/rol").then().statusCode(400);
+    }
+
+    /** Más consultas a la vez que conexiones a la base: cada una debe usar solo una, o se quedan esperando entre sí. */
+    @Test
+    void muchasConsultasALaVezNoAgotanLasConexiones() throws Exception {
+        Chofer ana = chofer("Ana Rol");
+        String pantallas = "/api/admin/pantallas/" + SLUG + "/taxis";
+        var creada = como(dueno).body(Map.of("nombre", "TV de carga")).when().post(pantallas).then().statusCode(201).extract();
+        String url = creada.path("url");
+        String tv = "/api/pantalla/taxis/" + url.substring(url.lastIndexOf('/') + 1);
+        var hilos = Executors.newFixedThreadPool(24);
+        try {
+            List<Callable<Integer>> tareas = new java.util.ArrayList<>();
+            for (int i = 0; i < 40; i++) {
+                tareas.add(() -> como(ana.token()).when().get("/api/chofer/viajes").statusCode());
+                tareas.add(() -> como(dueno).when().get(sitio + "/viajes").statusCode());
+                tareas.add(() -> given().when().get(tv).statusCode());
+            }
+            for (var f : hilos.invokeAll(tareas)) {
+                assertEquals(200, f.get());
+            }
+        } finally {
+            hilos.shutdownNow();
+            como(dueno).when().delete(pantallas + "/" + creada.path("id")).then().statusCode(204);
+        }
     }
 
     /** Consultas, rechazos y cambios al mismo tiempo: sin bloqueos cruzados y con una sola oferta por viaje. */

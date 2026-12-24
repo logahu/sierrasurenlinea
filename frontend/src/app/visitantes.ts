@@ -46,9 +46,10 @@ function es(host: string, dominio: string): boolean {
   return host === dominio || host.endsWith(`.${dominio}`);
 }
 
-/** El primer segmento de la ruta. Si no es un negocio, el servidor lo ignora. */
+/** El primer segmento de la ruta (en /qr/{negocio}/…, el segundo). Si no es un negocio, el servidor lo ignora. */
 export function negocioDeRuta(ruta: string): string | null {
-  return ruta.split('/')[1] || null;
+  const partes = ruta.split('/');
+  return partes[partes[1] === 'qr' ? 2 : 1] || null;
 }
 
 /** Hoy en México, como "2026-12-23" (el día se cuenta igual en el servidor). */

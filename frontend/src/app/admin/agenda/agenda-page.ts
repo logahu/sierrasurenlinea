@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AdminApi } from '../admin.api';
 import { AgendaPanel, BloqueoAgenda, CitaAgenda, EstadoPedido, Profesional } from '../admin.model';
+import { PantallasTv } from '../pantallas-tv';
 import { mensajeDeError } from '../autorizacion';
 import { PedidosService } from '../pedidos';
 import { SesionService } from '../sesion';
@@ -225,7 +226,7 @@ export function respuestaCliente(c: Pick<CitaAgenda, 'respuestaCliente' | 'estad
  */
 @Component({
   selector: 'app-agenda-page',
-  imports: [RouterLink, Avatar, NuevaCita],
+  imports: [RouterLink, Avatar, NuevaCita, PantallasTv],
   template: `
     <header class="cabecera">
       <div>
@@ -246,6 +247,8 @@ export function respuestaCliente(c: Pick<CitaAgenda, 'respuestaCliente' | 'estad
         </select>
       </label>
     }
+
+    @if (negocio() && !sesion.esEmpleado()) { <app-pantallas-tv [slug]="negocio()" modulo="agenda" /> }
 
     @if (vista() === 'dia' && datos()) {
       <dl class="indicadores">

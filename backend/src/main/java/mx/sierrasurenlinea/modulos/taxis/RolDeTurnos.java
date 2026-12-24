@@ -88,7 +88,10 @@ public class RolDeTurnos {
 
     // ------------------------------------------------------------------ Poner al día
 
-    /** Pone al día la fila y las ofertas del sitio, en su propia transacción. Sin rol no hace nada. */
+    /**
+     * Pone al día la fila y las ofertas del sitio, en su propia transacción. Sin rol no hace nada. No se llama
+     * dentro de otra: cada petición ocuparía dos conexiones y, con varias a la vez, se quedarían esperando.
+     */
     public void alDia(Long negocioId, Instant ahora) {
         boolean ofrecio = QuarkusTransaction.requiringNew().call(() -> {
             TaxiSitio t = TaxiSitio.findById(negocioId);
@@ -262,7 +265,8 @@ public class RolDeTurnos {
         }
         List<Long> fila = LugarEnRol.fila(chofer.negocio.id).stream().map(l -> l.choferId).toList();
         int i = fila.indexOf(chofer.id);
-        Viaje v = Viaje.<Viaje>find("ofertaChofer = ?1 and estado = ?2", chofer, Viaje.SOLICITADO).firstResult();
+        Viaje v = Viaje.<Viaje>find("ofertaChofer = ?1 and estado = ?2", chofer, Viaje.SOLICITADO)
+                .stream().filter(x -> x.ofertaVence != null).findFirst().orElse(null);
         return new MiRol(true, t.rolSegundos, i < 0 ? null : i + 1, fila.size(), v == null ? null : v.id,
                 v == null ? null : restan(v, Instant.now()));
     }
@@ -281,8 +285,9 @@ public class RolDeTurnos {
         }
         Map<Long, String> unidades = ChoferDia.<ChoferDia>list("unidad.negocio = ?1 and llave.fecha = ?2", n, Hora.hoy())
                 .stream().collect(Collectors.toMap(d -> d.chofer.id, d -> d.unidad.numero, (a, b) -> a));
+        // El viaje pudo leerse antes en esta misma consulta, cuando aún no se ofrecía: Hibernate conserva esos datos.
         Map<Long, Viaje> ofertas = Viaje.<Viaje>list("negocio = ?1 and estado = ?2 and ofertaChofer is not null", n,
-                Viaje.SOLICITADO).stream().collect(Collectors.toMap(v -> v.ofertaChofer.id, Function.identity(), (a, b) -> a));
+                Viaje.SOLICITADO).stream().filter(v -> v.ofertaChofer != null).collect(Collectors.toMap(v -> v.ofertaChofer.id, Function.identity(), (a, b) -> a));
         Instant ahora = Instant.now();
         List<LugarDto> fila = new ArrayList<>();
         for (LugarEnRol l : LugarEnRol.fila(n.id)) {

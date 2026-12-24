@@ -1,5 +1,6 @@
 package mx.sierrasurenlinea.modulos.taxis;
 
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -259,12 +260,13 @@ public class TaxiPanelResource {
 
     @GET
     @Path("/viajes")
-    @Transactional
     public ViajesSitio viajes(@PathParam("slug") String slug) {
-        Negocio n = sitio(slug);
-        rol.alDia(n.id, Instant.now());
-        viajes.procesarProgramados(Instant.now());
-        return Viajes.deSitio(n);
+        Long id = sesion.alEntrar(() -> sitio(slug).id);
+        rol.alDia(id, Instant.now());
+        return QuarkusTransaction.requiringNew().call(() -> {
+            viajes.procesarProgramados(Instant.now());
+            return Viajes.deSitio(sitio(slug));
+        });
     }
 
     /** La base asigna (o reasigna) el viaje a un chofer en servicio. */

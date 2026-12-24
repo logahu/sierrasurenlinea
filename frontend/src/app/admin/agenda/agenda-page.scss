@@ -14,7 +14,7 @@
 }
 
 .negocio { display: flex; gap: .5rem; align-items: center; font-weight: 600; margin-bottom: .75rem; }
-.negocio select { width: auto; }
+.negocio select { width: auto; min-width: 0; }
 .controles { display: flex; justify-content: space-between; gap: .75rem; flex-wrap: wrap; align-items: center; margin-bottom: .75rem; }
 .navegacion { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; }
 .navegacion .btn { min-width: 2.75rem; min-height: 2.75rem; }
