@@ -115,6 +115,47 @@ public class ViajeClienteResource {
         return Viajes.dto(v, true);
     }
 
+    // ------------------------------------------------------------------ Calificar y quejarse
+
+    @Inject
+    Opiniones opiniones;
+
+    @POST
+    @Path("/viajes/{id}/calificacion")
+    @Transactional
+    public Viajes.ViajeDto calificar(@PathParam("id") Long id, @Valid @NotNull Opiniones.NuevaCalificacion c) {
+        Viaje v = mio(id, true);
+        opiniones.calificar(v, c);
+        return Viajes.dto(v, true);
+    }
+
+    /** El último viaje que terminé y no he calificado (o 204). */
+    @GET
+    @Path("/viajes/por-calificar")
+    @Transactional
+    public Response porCalificar() {
+        return Opiniones.porCalificar(sesion.cliente()).map(v -> Response.ok(Viajes.dto(v, true)).build())
+                .orElseGet(() -> Response.noContent().build());
+    }
+
+    @GET
+    @Path("/quejas")
+    @Transactional
+    public java.util.List<Opiniones.QuejaDto> quejas() {
+        return Opiniones.mias(sesion.cliente());
+    }
+
+    @POST
+    @Path("/sitios/{slug}/quejas")
+    @Transactional
+    public Response quejarse(@PathParam("slug") String slug, @Valid @NotNull Opiniones.NuevaQueja q) {
+        Cliente c = sesion.cliente();
+        Negocio n = Negocio.visiblePorSlug(slug, c.probador)
+                .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe ese sitio."));
+        Viaje v = q.viajeId() == null ? null : mio(q.viajeId(), false);
+        return Response.status(Status.CREATED).entity(opiniones.levantar(c, n, q, v)).build();
+    }
+
     @Inject
     Invitados invitados;
 

@@ -264,6 +264,33 @@ public class TaxiPanelResource {
         return turno.mapa(sitio(slug));
     }
 
+    // ------------------------------------------------------------------ Calificaciones y quejas (presidente)
+
+    @Inject
+    Opiniones opiniones;
+
+    @GET
+    @Path("/calificaciones")
+    @Transactional
+    public Opiniones.Resumen calificaciones(@PathParam("slug") String slug) {
+        return opiniones.resumen(sitio(slug), sesion.usuario());
+    }
+
+    @GET
+    @Path("/quejas")
+    @Transactional
+    public List<Opiniones.QuejaDto> quejas(@PathParam("slug") String slug) {
+        return opiniones.delSitio(sitio(slug), sesion.usuario());
+    }
+
+    @PUT
+    @Path("/quejas/{id}")
+    @Transactional
+    public List<Opiniones.QuejaDto> responderQueja(@PathParam("slug") String slug, @PathParam("id") Long id,
+                                                   @Valid @NotNull Opiniones.RespuestaQueja r) {
+        return opiniones.responder(sitio(slug), id, r, sesion.usuario());
+    }
+
     // ------------------------------------------------------------------ Viajes
 
     @GET

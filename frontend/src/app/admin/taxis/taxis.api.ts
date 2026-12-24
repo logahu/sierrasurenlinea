@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { subirFotoPerfil } from '../../compartido/foto-perfil';
-import type { EstadoViaje, Nocturno, ViajeTaxi } from '../../catalogo/viaje';
+import type { EstadoViaje, Nocturno, Promedio, Queja, ViajeTaxi } from '../../catalogo/viaje';
 
 /** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o null. */
 export interface ChoferBreve { id: number; nombre: string; telefono: string; avatar: string | null }
@@ -54,6 +54,13 @@ export interface LugarRol {
 export interface RolSitio { activo: boolean; segundos: number; fila: LugarRol[] }
 
 export interface ViajesSitio { activos: ViajeTaxi[]; programados: ViajeTaxi[]; deHoy: ViajeTaxi[]; rol?: RolSitio }
+
+/** Calificaciones del sitio: el promedio, el de cada chofer (los más bajos primero) y las recientes. */
+export interface Calificaciones {
+  sitio: Promedio;
+  choferes: { chofer: ChoferBreve; promedio: number; total: number }[];
+  recientes: { id: number; viaje: string; nombreChofer: string; estrellas: number; comentario: string | null; creado: string; prueba: boolean }[];
+}
 
 /** Un taxi en el mapa de la base; {@code vigente}: ubicación de los últimos 3 min. */
 export interface TaxiMapa {
@@ -175,6 +182,8 @@ export interface MiTurno {
   proximoProgramado: string | null;
   /** La app Android está mandando la ubicación: el navegador no hace falta. */
   ubicacionPorApp?: boolean;
+  /** Su promedio; null con menos de 3 calificaciones. */
+  calificacion?: Promedio | null;
 }
 
 /** Panel de un sitio de taxis (administrador, presidente y base) y el turno del chofer. */
@@ -263,6 +272,17 @@ export class TaxisApi {
   }
   escribirViaje(slug: string, id: number, texto: string): Observable<ViajesSitio> {
     return this.http.post<ViajesSitio>(this.url(slug, `/viajes/${id}/mensajes`), { texto });
+  }
+
+  /** Quejas y calificaciones: administrador o presidente. */
+  quejas(slug: string): Observable<Queja[]> {
+    return this.http.get<Queja[]>(this.url(slug, '/quejas'));
+  }
+  responderQueja(slug: string, id: number, estado: 'EN_REVISION' | 'RESUELTA', respuesta: string | null): Observable<Queja[]> {
+    return this.http.put<Queja[]>(this.url(slug, `/quejas/${id}`), { estado, respuesta });
+  }
+  calificaciones(slug: string): Observable<Calificaciones> {
+    return this.http.get<Calificaciones>(this.url(slug, '/calificaciones'));
   }
 
   mapa(slug: string): Observable<TaxiMapa[]> {

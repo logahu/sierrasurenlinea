@@ -44,7 +44,8 @@ public class ChoferResource {
                           boolean enTurno, LocalDate hoy, TaxiDtos.UnidadDto unidad, boolean esTitular,
                           String asignadoPor, String licencia, LocalDate licenciaVence, boolean licenciaVencida,
                           String nombre, String avatar, Asistencia.EstadoDia dia, List<String> acciones,
-                          int minutosComida, Instant proximoProgramado, boolean ubicacionPorApp) {
+                          int minutosComida, Instant proximoProgramado, boolean ubicacionPorApp,
+                          Opiniones.Promedio calificacion) {
     }
 
     /** Si tiene un viaje apartado de aquí a este tiempo, se le advierte al marcarse ocupado. */
@@ -281,6 +282,7 @@ public class ChoferResource {
                 Viaje.<Viaje>find("chofer = ?1 and estado = ?2 and programadoPara <= ?3 order by programadoPara", u,
                         Viaje.PROGRAMADO, Instant.now().plus(PROGRAMADO_PRONTO)).firstResultOptional()
                         .map(v -> v.programadoPara).orElse(null),
-                UbicacionChofer.<UbicacionChofer>findByIdOptional(u.id).filter(x -> x.laMandaLaApp(Instant.now())).isPresent());
+                UbicacionChofer.<UbicacionChofer>findByIdOptional(u.id).filter(x -> x.laMandaLaApp(Instant.now())).isPresent(),
+                Opiniones.delChofer(u));
     }
 }
