@@ -19,7 +19,7 @@ Los pasos (crear la llave, guardarla en GitHub, versiones) están en `android-cl
 ## 3. Verificar el dominio (para que no salga la barra del navegador)
 1. Junta las huellas SHA-256: la de tu llave (sale en el resumen del workflow) y, cuando
    publiques, la de Play Console → la app → **Configuración → Integridad de la app → Firma de apps**.
-2. Pásala para ponerla en `frontend/public/.well-known/assetlinks.json` (hoy está vacío: `[]`):
+2. Pásala para ponerla en `frontend/public/.well-known/assetlinks.json` (ya tiene la de la llave propia; falta la de Play):
    ```json
    [{
      "relation": ["delegate_permission/common.handle_all_urls"],
