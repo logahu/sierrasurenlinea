@@ -6,7 +6,8 @@ import { textoSobre } from './publicidad';
 
 /**
  * Tarjeta de un negocio en el directorio de la portada. Toda la tarjeta es un enlace a su
- * página. Etiquetas: Patrocinado, Nuevo, +18 y «en pruebas».
+ * página. El logo (o las iniciales) va sobre una placa con relieve: cuadrada, o más ancha si
+ * la imagen es apaisada. Etiquetas: Patrocinado, Nuevo, +18 y «en pruebas».
  */
 @Component({
   selector: 'app-tarjeta-negocio',
@@ -16,9 +17,9 @@ import { textoSobre } from './publicidad';
     <a class="tarjeta" [routerLink]="['/', n.slug]" [style.--c]="n.colorPrimario">
       <span class="portada">
         @if (n.portadaUrl) {
-          <img [src]="n.portadaUrl" alt="" width="320" height="200" loading="lazy" />
+          <span class="placa"><img [src]="n.portadaUrl" alt="" width="320" height="200" loading="lazy" /></span>
         } @else {
-          <span class="iniciales" [style.color]="sobre()" aria-hidden="true">{{ ini() }}</span>
+          <span class="placa iniciales" [style.color]="sobre()" aria-hidden="true">{{ ini() }}</span>
         }
         @if (etiquetas().length) {
           <span class="etiquetas">
