@@ -6,6 +6,7 @@ import { Avatar } from '../compartido/avatar';
 import { BotonAvisos } from '../cuenta/boton-avisos';
 import { ChatViaje } from './chat-viaje';
 import { Marca, MapaViaje } from '../mapa/mapa-viaje';
+import { RouterLink } from '@angular/router';
 import { enlaceTelefono } from './contacto';
 import {
   ESTADOS_VIAJE, PASOS_VIAJE, RAPIDOS_PASAJERO, ViajeTaxi, ViajesApi, activo, describirUnidad, minutosDesde, pasoDe,
@@ -23,7 +24,7 @@ const PASOS: Record<string, string> = {
  */
 @Component({
   selector: 'app-mi-viaje',
-  imports: [Avatar, ChatViaje, CurrencyPipe, BotonAvisos, MapaViaje],
+  imports: [Avatar, ChatViaje, CurrencyPipe, BotonAvisos, MapaViaje, RouterLink],
   template: `
     @let v = viaje();
     <section class="viaje" [style.--sitio]="legible(v.color)" aria-live="polite">
@@ -87,7 +88,12 @@ const PASOS: Record<string, string> = {
         <app-chat-viaje [mensajes]="v.mensajes" yo="PASAJERO" [rapidos]="rapidos" [ocupado]="ocupado()"
                         [nombres]="{ PASAJERO: 'Tú', CHOFER: v.chofer?.nombre ?? 'Chofer', BASE: 'Base ' + v.sitio }"
                         vacio="Escríbele al chofer o a la base si necesitas algo." (enviar)="escribir($event)" />
-        <app-boton-avisos titulo="Recibe un aviso cuando tu taxi vaya en camino y cuando llegue." />
+        @if (!clave()) { <app-boton-avisos titulo="Recibe un aviso cuando tu taxi vaya en camino y cuando llegue." /> }
+        @else { <p class="nota">Deja abierta esta página: sin cuenta no te llegan avisos cuando el taxi llegue.</p> }
+      }
+      @if (clave() && v.estado !== 'CANCELADO') {
+        <p class="nota">Pediste sin cuenta. Si <a routerLink="/cuenta/registro" [queryParams]="{ volver: '/' + v.sitioSlug }">creas tu cuenta</a>
+          con el mismo celular, este viaje queda en tu historial y cuenta para el programa de lealtad del sitio, si lo tiene.</p>
       }
       @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
 
@@ -143,6 +149,8 @@ const PASOS: Record<string, string> = {
 export class MiViaje {
   protected readonly legible = acentoLegible;
   readonly inicial = input.required<ViajeTaxi>();
+  /** Clave del viaje si se pidió sin cuenta. */
+  readonly clave = input<string | null>(null);
   /** El pasajero quiere pedir otro (el viaje ya terminó o se canceló). */
   readonly otro = output<void>();
 
@@ -183,7 +191,7 @@ export class MiViaje {
     const reloj = setInterval(() => {
       this.ahora.set(Date.now());
       if (this.vivo() && !this.ocupado()) {
-        this.api.ver(this.viaje().id).subscribe({ next: (v) => this.actual.set(v), error: () => undefined });
+        this.ver().subscribe({ next: (v) => this.actual.set(v), error: () => undefined });
       }
     }, 6_000);
     inject(DestroyRef).onDestroy(() => clearInterval(reloj));
@@ -194,7 +202,8 @@ export class MiViaje {
   }
 
   protected escribir(texto: string): void {
-    this.hacer(this.api.escribir(this.viaje().id, texto));
+    const k = this.clave();
+    this.hacer(k ? this.api.escribirSinCuenta(k, texto) : this.api.escribir(this.viaje().id, texto));
   }
 
   protected async cancelar(): Promise<void> {
@@ -202,7 +211,13 @@ export class MiViaje {
       titulo: '¿Cancelar tu taxi?', etiqueta: 'Motivo (opcional)', multilinea: true,
       aceptar: 'Cancelar taxi', cancelar: 'No, regresar', peligro: true });
     if (motivo === null) return;
-    this.hacer(this.api.cancelar(this.viaje().id, motivo || null));
+    const k = this.clave();
+    this.hacer(k ? this.api.cancelarSinCuenta(k, motivo || null) : this.api.cancelar(this.viaje().id, motivo || null));
+  }
+
+  private ver() {
+    const k = this.clave();
+    return k ? this.api.verSinCuenta(k) : this.api.ver(this.viaje().id);
   }
 
   private hacer(peticion: ReturnType<ViajesApi['ver']>): void {

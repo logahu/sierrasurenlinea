@@ -113,6 +113,8 @@ export interface ResumenSitio {
   rolTurnos: boolean;
   rolSegundos: number;
   nocturno: Nocturno;
+  /** Se puede pedir sin cuenta. */
+  invitados: boolean;
 }
 
 export interface ChoferTaxi {
@@ -196,6 +198,10 @@ export class TaxisApi {
   /** Rol de turnos: administrador o presidente. */
   configurarRol(slug: string, activo: boolean, segundos: number): Observable<ResumenSitio> {
     return this.http.put<ResumenSitio>(this.url(slug, '/rol'), { activo, segundos });
+  }
+  /** Pedir sin cuenta: administrador o presidente. */
+  invitados(slug: string, activo: boolean): Observable<ResumenSitio> {
+    return this.http.put<ResumenSitio>(this.url(slug, '/invitados'), { activo });
   }
   /** Recargo nocturno: administrador o presidente. */
   configurarNocturno(slug: string, n: Nocturno): Observable<ResumenSitio> {

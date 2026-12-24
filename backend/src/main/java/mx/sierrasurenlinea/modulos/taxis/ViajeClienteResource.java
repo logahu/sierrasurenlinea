@@ -115,6 +115,17 @@ public class ViajeClienteResource {
         return Viajes.dto(v, true);
     }
 
+    @Inject
+    Invitados invitados;
+
+    /** El viaje que pedí sin cuenta (con este mismo celular) pasa a mi cuenta. */
+    @POST
+    @Path("/invitado/sumar")
+    @Transactional
+    public Viajes.ViajeDto sumarInvitado(@jakarta.ws.rs.HeaderParam(InvitadoResource.CLAVE) String clave) {
+        return Viajes.dto(invitados.sumarACuenta(sesion.cliente(), clave), true);
+    }
+
     private Viaje mio(Long id, boolean bloquear) {
         Viaje v = bloquear ? Viajes.paraCambiar(id) : Viaje.findById(id);
         Cliente c = sesion.cliente();

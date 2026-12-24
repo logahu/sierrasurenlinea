@@ -4,11 +4,11 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { MapaUbicacion } from '../mapa/mapa-ubicacion';
 import { MapaViaje } from '../mapa/mapa-viaje';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { mensajeDeError } from '../admin/autorizacion';
 import { ClienteSesionService } from '../cuenta/cliente-sesion';
 import { MiViaje } from './mi-viaje';
-import { ViajeTaxi, ViajesApi, cuandoTexto, fechaLocal, horaLocal, marcasLibres, problemaHora, programadoIso, recargoA } from './viaje';
+import { ViajeTaxi, ViajesApi, cuandoTexto, faltaInvitado, fechaLocal, guardarClaveInvitado, leerClaveInvitado, horaLocal, marcasLibres, problemaHora, programadoIso, recargoA } from './viaje';
 import { ColoniasService, clave } from '../colonias/colonias';
 import { Negocio, Producto } from './catalogo.model';
 import { enlaceTelefono, enlaceWhatsapp } from './contacto';
@@ -17,22 +17,23 @@ import { Dialogo } from '../compartido/dialogo';
 
 /**
  * Página de un sitio de taxis (giro Transporte). Con cuenta, el pasajero pide el taxi desde la app y
- * sigue su viaje (chofer, unidad, mensajes); sin cuenta, o para una hora programada, lo pide por
+ * sigue su viaje (chofer, unidad, mensajes). Si el sitio lo activa, también puede pedir sin cuenta, solo para
+ * ahora. Si no, sin cuenta, o para una hora programada, lo pide por
  * WhatsApp o llama a la base. Ve las tarifas por zona y el precio aproximado según la colonia de destino.
  */
 @Component({
   selector: 'app-pedir-taxi',
-  imports: [CurrencyPipe, MiViaje, MapaUbicacion, MapaViaje],
+  imports: [CurrencyPipe, RouterLink, MiViaje, MapaUbicacion, MapaViaje],
   template: `
     <section class="taxi" [class.con-viaje]="!!viaje()" aria-labelledby="t-pedir">
       @if (viaje(); as v) {
         <div class="columna">
           <h2 id="t-pedir">Tu viaje</h2>
           @if (v.sitioSlug !== negocio().slug) { <p class="nota">Este viaje lo pediste a {{ v.sitio }}.</p> }
-          <app-mi-viaje [inicial]="v" (otro)="viaje.set(null)" />
+          <app-mi-viaje [inicial]="v" [clave]="clave()" (otro)="otro()" />
         </div>
       } @else {
-      <form class="hoja" (submit)="$event.preventDefault(); pedirEnApp()" novalidate>
+      <form class="hoja" (submit)="$event.preventDefault(); enviar()" novalidate>
         <h2 id="t-pedir">Pide tu taxi</h2>
         <div class="segmento" role="group" aria-label="¿Cuándo lo necesitas?">
           <button type="button" [class.on]="!programar()" [attr.aria-pressed]="!programar()" (click)="programar.set(false)">Ahora</button>
@@ -123,6 +124,19 @@ import { Dialogo } from '../compartido/dialogo';
         @else if (recargo(); as r) {
           <p class="nota">A esa hora se suma un recargo nocturno de {{ r | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}.</p>
         }
+        @if (puedeSinCuenta()) {
+          <fieldset class="invitado">
+            <legend>¿Sin cuenta? Pide como invitado</legend>
+            <div class="fecha-hora">
+              <label>Tu nombre <input maxlength="80" autocomplete="name" [value]="nombre()" (input)="nombre.set($any($event.target).value)" /></label>
+              <label>Tu celular <input type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="951 123 4567" [value]="celular()" (input)="celular.set($any($event.target).value)" /></label>
+            </div>
+            <p class="nota">Ves quién te recoge, su foto, su unidad y sus placas, igual que con cuenta. Pero no puedes programar viajes, no queda
+              historial ni cuenta para el programa de lealtad. De noche o a más de 15 km se necesita una cuenta.</p>
+            <label class="acepto"><input type="checkbox" [checked]="acepta()" (change)="acepta.set($any($event.target).checked)" />
+              <span>Acepto el <a routerLink="/privacidad" target="_blank">aviso de privacidad</a> y los <a routerLink="/terminos" target="_blank">términos</a>.</span></label>
+          </fieldset>
+        }
         @if (falta(); as f) { <p class="falta" role="alert">{{ f }}</p> }
         <div class="acciones">
           @if (programar() && conCuenta()) {
@@ -132,6 +146,10 @@ import { Dialogo } from '../compartido/dialogo';
             <button type="button" class="btn-wa" (click)="pedir()">Programar por WhatsApp</button>
           } @else if (conCuenta()) {
             <button type="submit" class="btn-app" [disabled]="enviando()">{{ enviando() ? 'Pidiendo…' : 'Pedir taxi' }}</button>
+            <button type="button" class="btn-wa sec" (click)="pedir()">Por WhatsApp</button>
+          } @else if (puedeSinCuenta()) {
+            <button type="submit" class="btn-app" [disabled]="enviando()">{{ enviando() ? 'Pidiendo…' : 'Pedir como invitado' }}</button>
+            <button type="button" class="btn-tel" (click)="entrar()">Entrar a mi cuenta</button>
             <button type="button" class="btn-wa sec" (click)="pedir()">Por WhatsApp</button>
           } @else {
             <button type="button" class="btn-app" (click)="entrar()">Entrar y pedir desde la app</button>
@@ -143,7 +161,7 @@ import { Dialogo } from '../compartido/dialogo';
           @if (programar() && conCuenta()) { Verás aquí tus viajes programados; 20 minutos antes empieza a buscarse tu taxi. }
           @else if (programar()) { Los viajes a una hora se confirman con la base por WhatsApp. }
           @else if (conCuenta()) { Verás quién te recoge, su unidad y placas, y podrás escribirle. }
-          @else { Con tu cuenta ves quién te recoge, su unidad y placas, y le escribes al chofer. }
+          @else if (!puedeSinCuenta()) { Con tu cuenta ves quién te recoge, su unidad y placas, y le escribes al chofer. }
         </p>
         @if (listo(); as l) { <p class="listo" role="status">✓ {{ l }}</p> }
       </form>
@@ -234,6 +252,10 @@ import { Dialogo } from '../compartido/dialogo';
     .fecha-hora label, .campo { display: grid; gap: .25rem; font-weight: 600; font-size: .9rem; min-width: 0; }
     .fecha-hora input, .campo input { font: inherit; font-size: 1rem; min-width: 0; padding: .6rem .7rem; border: 1px solid var(--linea); border-radius: .7rem; background: var(--fondo); color: inherit; }
 
+    .invitado { display: grid; gap: .7rem; margin: 0; padding: .9rem; border: 1.5px solid var(--linea); border-radius: .9rem; min-width: 0; }
+    .invitado legend { font-weight: 700; padding: 0 .35rem; }
+    .acepto { display: flex; gap: .6rem; align-items: flex-start; font-size: .92rem; line-height: 1.4; }
+    .acepto input { flex: none; width: 1.25rem; height: 1.25rem; margin: .05rem 0 0; }
     .puntos { display: grid; gap: .6rem; }
     .punto { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: .7rem; padding: .75rem .8rem; border: 1.5px solid var(--linea); border-radius: .9rem; }
     .punto:focus-within { border-color: var(--acento-texto); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 18%, transparent); }
@@ -321,6 +343,18 @@ export class PedirTaxi {
   private readonly router = inject(Router);
   protected readonly conCuenta = computed(() => this.sesion.cliente() !== null);
 
+  /** Clave del viaje pedido sin cuenta en este navegador. */
+  protected readonly clave = signal<string | null>(null);
+  protected readonly nombre = signal('');
+  protected readonly celular = signal('');
+  protected readonly acepta = signal(false);
+  private readonly invitados = rxResource({
+    params: () => (this.conCuenta() ? undefined : this.negocio().slug),
+    stream: ({ params }) => this.viajes.aceptaInvitados(params).pipe(catchError(() => of({ activo: false }))),
+  });
+  /** Sin cuenta, para ahora, y el sitio lo permite. */
+  protected readonly puedeSinCuenta = computed(() => !this.conCuenta() && !this.programar() && this.invitados.value()?.activo === true);
+
   /** Recargo nocturno del sitio; si no se puede consultar, las tarifas se muestran sin él. */
   protected readonly nocturno = rxResource({
     params: () => this.negocio().slug,
@@ -354,8 +388,21 @@ export class PedirTaxi {
 
   constructor() {
     // Si ya tiene un viaje en curso, se muestra en lugar del formulario.
+    const clave = leerClaveInvitado();
     if (this.sesion.activa()) {
-      this.viajes.activo().subscribe({ next: (v) => this.viaje.set(v), error: () => undefined });
+      const activo = () => this.viajes.activo().subscribe({ next: (v) => this.viaje.set(v), error: () => undefined });
+      if (clave) {
+        // Pidió sin cuenta y luego entró: el viaje pasa a su cuenta (si es el mismo celular).
+        this.viajes.sumarInvitado(clave).subscribe({
+          next: (v) => { guardarClaveInvitado(null); this.viaje.set(v); },
+          error: (e) => { if (e?.status === 404 || e?.status === 409) guardarClaveInvitado(null); activo(); },
+        });
+      } else activo();
+    } else if (clave) {
+      this.viajes.verSinCuenta(clave).subscribe({
+        next: (v) => { this.clave.set(clave); this.viaje.set(v); },
+        error: (e) => { if (e?.status === 404) guardarClaveInvitado(null); },
+      });
     }
     const reloj = setInterval(() => {
       this.ahora.set(Date.now());
@@ -394,6 +441,56 @@ export class PedirTaxi {
     void this.router.navigate(['/cuenta/entrar'], { queryParams: { volver: '/' + this.negocio().slug } });
   }
 
+  protected enviar(): void {
+    if (this.puedeSinCuenta()) this.pedirSinCuenta();
+    else this.pedirEnApp();
+  }
+
+  /** «Pedir otro taxi» al terminar: el viaje sin cuenta deja de verse en este navegador. */
+  protected otro(): void {
+    if (this.clave()) guardarClaveInvitado(null);
+    this.clave.set(null);
+    this.viaje.set(null);
+  }
+
+  private pedirSinCuenta(): void {
+    if (!this.origen().trim()) return this.falta.set('Escribe dónde te recogemos.');
+    if (!this.destino().trim()) return this.falta.set('Escribe a dónde vas.');
+    const f = faltaInvitado(this.nombre(), this.celular(), this.acepta());
+    if (f) return this.falta.set(f);
+    this.falta.set(null);
+    this.enviando.set(true);
+    this.viajes.pedirSinCuenta(this.negocio().slug, { nombre: this.nombre().trim(), telefono: this.celular(), acepta: true }, this.solicitud(null)).subscribe({
+      next: (r) => {
+        this.enviando.set(false);
+        guardarClaveInvitado(r.clave);
+        this.clave.set(r.clave);
+        this.viaje.set(r.viaje);
+      },
+      error: (e) => {
+        this.enviando.set(false);
+        this.falta.set(mensajeDeError(e));
+      },
+    });
+  }
+
+  private solicitud(programadoPara: string | null) {
+    const p = this.punto();
+    return {
+      origen: this.origen().trim(),
+      origenReferencia: this.referencia().trim() || null,
+      lat: p?.lat ?? null,
+      lng: p?.lng ?? null,
+      destino: this.destino().trim(),
+      destinoReferencia: this.refDestino().trim() || null,
+      destinoLat: this.puntoDestino()?.lat ?? null,
+      destinoLng: this.puntoDestino()?.lng ?? null,
+      pasajeros: this.pasajeros(),
+      notas: null,
+      programadoPara,
+    };
+  }
+
   /** Pide el taxi desde la app (con cuenta). */
   protected pedirEnApp(): void {
     if (!this.conCuenta()) return this.pedir();
@@ -407,20 +504,7 @@ export class PedirTaxi {
     this.falta.set(null);
     this.listo.set(null);
     this.enviando.set(true);
-    const p = this.punto();
-    this.viajes.pedir(this.negocio().slug, {
-      origen: this.origen().trim(),
-      origenReferencia: this.referencia().trim() || null,
-      lat: p?.lat ?? null,
-      lng: p?.lng ?? null,
-      destino: this.destino().trim(),
-      destinoReferencia: this.refDestino().trim() || null,
-      destinoLat: this.puntoDestino()?.lat ?? null,
-      destinoLng: this.puntoDestino()?.lng ?? null,
-      pasajeros: this.pasajeros(),
-      notas: null,
-      programadoPara: programado,
-    }).subscribe({
+    this.viajes.pedir(this.negocio().slug, this.solicitud(programado)).subscribe({
       next: (v) => {
         this.enviando.set(false);
         if (v.estado === 'PROGRAMADO') {

@@ -48,7 +48,7 @@ public class ClienteResource {
     mx.sierrasurenlinea.plataforma.fotos.Avatares avatares;
 
     /** Versión vigente del aviso de privacidad (cámbiala si cambias el texto del aviso). */
-    public static final String VERSION_PRIVACIDAD = "2026-12-23";
+    public static final String VERSION_PRIVACIDAD = "2026-12-24";
     /** Versión vigente de los términos y condiciones (cámbiala si cambias su texto). */
     public static final String VERSION_TERMINOS = "2026-12-10";
     static final Duration DURACION_SESION = Duration.ofDays(30);

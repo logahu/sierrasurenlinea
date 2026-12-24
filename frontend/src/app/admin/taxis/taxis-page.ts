@@ -136,6 +136,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                       <span [class]="'chip ' + estadosViaje[v.estado].clase">{{ estadosViaje[v.estado].texto }}</span>
                       <strong>{{ v.folio }} · {{ v.pasajero.nombre }}</strong>
                       @if (v.prueba) { <span class="tag">prueba</span> }
+                      @if (v.invitado) { <span class="tag">sin cuenta</span> }
                       <small>hace {{ minutos(v.creado) }} min · <a [href]="telefono(v.pasajero.telefono)">{{ v.pasajero.telefono }}</a></small>
                     </div>
                     <p class="ruta-b"><b>{{ v.origen }}</b>@if (v.origenReferencia) { ({{ v.origenReferencia }}) } → <b>{{ v.destino }}</b>
@@ -499,6 +500,14 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
               <label>Hasta <input type="time" [value]="nocturno().fin" (input)="cambiarNocturno({ fin: $any($event.target).value })" /></label>
               <div class="acciones ancho"><button type="submit" class="btn primario" [disabled]="ocupado()">Guardar recargo</button></div>
             </form>
+          </section>
+          <section class="ficha">
+            <h2>Pedir sin cuenta: {{ r.invitados ? 'activo' : 'apagado' }}</h2>
+            <p class="ayuda">El pasajero pide con su nombre y su celular, solo para ahora y a menos de 15 km de la base. De noche se
+              le pide una cuenta, y también si deja plantado al chofer 2 veces. <b>Su celular no se confirma con un código</b>: en
+              «Viajes» sale con la etiqueta «sin cuenta» para que la base le llame si tiene dudas.</p>
+            <div class="acciones"><button type="button" class="btn" [class.primario]="!r.invitados" [disabled]="ocupado()"
+              (click)="cambiarInvitados(!r.invitados)">{{ r.invitados ? 'Apagar' : 'Activar' }}</button></div>
           </section>
         }
       }
@@ -1017,6 +1026,18 @@ export class TaxisPage {
         this.ocupado.set(false);
         this.resumen.set(n);
         this.aviso.set(activo ? 'Los pasajeros ya ven en el mapa los taxis libres de este sitio.' : 'El mapa de taxis libres quedó apagado para este sitio.');
+      },
+      error: this.fallo,
+    });
+  }
+
+  protected cambiarInvitados(activo: boolean): void {
+    this.empezar();
+    this.api.invitados(this.slug(), activo).subscribe({
+      next: (n) => {
+        this.ocupado.set(false);
+        this.resumen.set(n);
+        this.aviso.set(activo ? 'Ya se puede pedir taxi sin cuenta.' : 'Para pedir taxi se necesita una cuenta.');
       },
       error: this.fallo,
     });
