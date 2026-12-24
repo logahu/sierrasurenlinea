@@ -102,7 +102,8 @@ const CADA_MS = 15000;
           @if (!esDeUnNegocio()) { <p class="ayuda">{{ p.negocioNombre }}</p> }
           @if (p.repartidorNombre) { <p class="ayuda">🛵 {{ p.repartidorNombre }}</p> }
 
-          <details>
+          <!-- En los encargos WhatsApp es opcional: qué piden, dónde se recoge y quién paga solo está aquí. -->
+          <details [open]="activos() && ['MANDADO', 'VIAJE', 'COMIDA'].includes(p.modo)">
             <summary>Ver el pedido completo</summary>
             <pre class="mensaje-pedido">{{ p.mensaje }}</pre>
           </details>

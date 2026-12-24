@@ -207,7 +207,7 @@ export function guiaDe(
         { titulo: 'Escribe tu lista', detalle: 'Detalla qué necesitas que hagamos: productos, cantidades, marcas o indicaciones. En comida a domicilio, elige el lugar y los platillos.' },
         { titulo: 'Dinos dónde y cuándo', detalle: 'Indica dónde entregamos (puedes compartir tu ubicación), tu zona para calcular la tarifa y si lo quieres ya o a una hora.' },
         { titulo: 'Elige cómo se paga la compra', detalle: 'Si hay que comprar algo, indica si el repartidor lo adelanta (hasta el tope que marca la página) o si le das el dinero antes.' },
-        ENVIAR,
+        { titulo: 'Inicia sesión y envía', detalle: 'Toca "Realizar pedido". Tu encargo se registra con un folio y te llamamos o escribimos para confirmarte. Si quieres, también puedes mandarlo por WhatsApp.' },
       ],
       consejos: [
         'La tarifa de cada zona aparece en la página de Encarguitos; el total de la compra se paga aparte al recibir.',

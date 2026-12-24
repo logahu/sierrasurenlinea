@@ -1,24 +1,48 @@
-<section class="pedir" aria-labelledby="titulo-lista">
-  <form class="libreta" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
-    <h2 id="titulo-lista" class="mano">Tu lista del mandado</h2>
+@if (enviado(); as e) {
+  <section class="hoja listo" role="status">
+    <span class="palomita" aria-hidden="true">✓</span>
+    <h2>¡Listo! Recibimos tu encargo</h2>
+    <p class="folio">{{ e.tipo }} · Folio <strong>{{ e.folio }}</strong></p>
+    <p>{{ negocio().nombre }} ya lo tiene. Te llamamos o escribimos para confirmarte el total y el tiempo de llegada.</p>
+    <app-boton-avisos titulo="¿Quieres saber en qué va tu encargo?" />
+    <div class="acciones">
+      <a class="btn-app" routerLink="/cuenta">Ver mi encargo</a>
+      <a class="btn-sec wa" [href]="e.whatsapp" target="_blank" rel="noopener">Enviar también por WhatsApp</a>
+      <button type="button" class="btn-sec" (click)="otro()">Hacer otro encargo</button>
+    </div>
+  </section>
+} @else {
+<ng-template #accion>
+  @if (intentado() && faltan().length) {
+    <p class="faltan" role="alert">Falta: {{ faltan().join(', ') }}.</p>
+  }
+  @if (error(); as e) {
+    <p class="faltan" role="alert">{{ e }}</p>
+    @if (porWhatsapp(); as url) {
+      <div class="acciones">
+        <a class="btn-sec" routerLink="/cuenta">Revisar en Mi cuenta</a>
+        <a class="btn-sec wa" [href]="url" target="_blank" rel="noopener">Mandar por WhatsApp</a>
+      </div>
+    }
+  }
+  <button type="submit" class="btn-app" form="form-encargo" [disabled]="enviando()">
+    @if (enviando()) { Registrando tu pedido… } @else if (!cliente.cliente()) { Iniciar sesión para enviar } @else { Realizar pedido }
+  </button>
+  @if (tarda()) { <p class="nota" role="status">Estamos despertando el servidor; puede tardar hasta un minuto. No cierres la página.</p> }
+</ng-template>
+
+<section class="pantalla" aria-labelledby="titulo-lista">
+  <form id="form-encargo" class="hoja" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+    <h2 id="titulo-lista">Haz tu encargo</h2>
 
     @if (cliente.cliente(); as c) {
-      <p class="cuenta-aviso con-sesion">
-        Pedido a nombre de <strong>{{ c.nombre }}</strong>. Tus datos ya están listos.
-        <a routerLink="/cuenta">Mi cuenta</a>
-      </p>
+      <p class="nota">A nombre de <strong>{{ c.nombre }}</strong>. <a routerLink="/cuenta">Mi cuenta</a></p>
     } @else {
-      <div class="cuenta-aviso" role="note">
-        <p>
-          <strong>Para realizar un pedido es necesario contar con una cuenta.</strong>
-          Así tus pedidos llegan con datos verificados, el negocio te atiende con mayor confianza y tus próximas
-          visitas son más ágiles.
-        </p>
-        <p class="cuenta-acciones">
-          <a class="btn-cuenta" routerLink="/cuenta/entrar" [queryParams]="{ volver: aqui() }">Iniciar sesión</a>
-          <a class="btn-cuenta claro" routerLink="/cuenta/registro" [queryParams]="{ volver: aqui() }">Crear cuenta</a>
-        </p>
-      </div>
+      <p class="cuenta-aviso" role="note">
+        Para pedir necesitas una cuenta.
+        <a routerLink="/cuenta/entrar" [queryParams]="{ volver: aqui() }">Inicia sesión</a> o
+        <a routerLink="/cuenta/registro" [queryParams]="{ volver: aqui() }">crea la tuya</a>. Puedes llenar tu encargo antes: se conserva.
+      </p>
     }
 
     <fieldset class="tipos">
@@ -237,44 +261,41 @@
       </label>
     }
 
-    <div class="par">
+    <div class="puntos">
       @if (!comida()) {
-      <div class="campo" [class.con-error]="falta('dónde lo recogemos', 'dónde te recogemos')">
-        <label class="etiqueta" for="recoger">{{ opcion().etiquetaRecoger }}</label>
-        <input id="recoger" formControlName="recoger" type="text"
-               [placeholder]="viaje() ? 'Calle y una referencia (ej. frente a la iglesia)' : 'Tienda, mercado o dirección'" />
-        @if (viaje()) {
-          @if (datos().ubicacion) {
-            <p class="ubicacion">
-              📍 Ubicación agregada <a [href]="datos().ubicacion" target="_blank" rel="noopener">ver en el mapa</a>
-              <button type="button" class="enlace" (click)="quitarUbicacion()">quitar</button>
-            </p>
-          } @else {
-            <button type="button" class="ubicar" (click)="usarUbicacion()" [disabled]="ubicando()">
-              {{ ubicando() ? 'Buscando tu ubicación…' : '📍 Usar mi ubicación actual' }}
-            </button>
-          }
-          @if (errorUbicacion()) { <small class="aviso-ubicacion">{{ errorUbicacion() }}</small> }
-        }
-      </div>
+        <div class="punto" [class.con-error]="falta('dónde lo recogemos', 'dónde te recogemos')">
+          <i class="a" aria-hidden="true">A</i>
+          <div>
+            <label for="recoger">{{ opcion().etiquetaRecoger }}</label>
+            <input id="recoger" formControlName="recoger" type="text"
+                   [placeholder]="viaje() ? 'Calle y una referencia (ej. frente a la iglesia)' : 'Tienda, mercado o dirección'" />
+            @if (viaje()) {
+              <div class="ubicacion">
+                @if (datos().ubicacion) {
+                  <span class="marcado">✓ Ubicación agregada</span>
+                  <a class="mini" [href]="datos().ubicacion" target="_blank" rel="noopener">Ver en el mapa</a>
+                  <button type="button" class="mini" (click)="quitarUbicacion()">Quitar</button>
+                } @else {
+                  <button type="button" class="mini" (click)="usarUbicacion()" [disabled]="ubicando()">
+                    {{ ubicando() ? 'Buscando tu ubicación…' : '📍 Usar mi ubicación' }}</button>
+                }
+              </div>
+              @if (errorUbicacion()) { <small class="aviso-ubicacion">{{ errorUbicacion() }}</small> }
+            }
+          </div>
+        </div>
+      } @else if (lugar(); as r) {
+        <div class="punto">
+          <i class="a" aria-hidden="true">A</i>
+          <div><span class="fijo">Lo recogemos en</span><strong>{{ r.nombre }}</strong></div>
+        </div>
       }
-      <label class="campo" [class.con-error]="falta('a dónde lo llevamos', 'a dónde vas')">
-        <span class="etiqueta">{{ textos().entregar }}</span>
-        <input formControlName="entregar" type="text" autocomplete="street-address" placeholder="Calle, número y una referencia" />
-      </label>
-    </div>
-
-    @if (!viaje()) {
-      <div class="campo campo-mapa">
-        <span class="etiqueta">Marca en el mapa dónde entregamos <small>(recomendado)</small></span>
-        <app-mapa-ubicacion [(punto)]="puntoEntrega" />
-      </div>
-    }
-
-    <div class="par">
-      <div class="campo">
-        <label class="campo" [class.con-error]="falta('tu colonia', 'la colonia de destino')">
-          <span class="etiqueta">{{ viaje() ? 'Colonia o comunidad de destino' : 'Colonia o comunidad' }}</span>
+      <div class="punto" [class.con-error]="falta('a dónde lo llevamos', 'a dónde vas', 'tu colonia', 'la colonia de destino', 'la zona de entrega', 'la zona de destino')">
+        <i class="b" aria-hidden="true">B</i>
+        <div>
+          <label for="entregar">{{ textos().entregar }}</label>
+          <input id="entregar" formControlName="entregar" type="text" autocomplete="street-address" placeholder="Calle, número y una referencia" />
+          <label class="ref">{{ viaje() ? 'Colonia o comunidad de destino' : 'Colonia o comunidad' }}
           <select (change)="col.elegir($any($event.target).value)">
             <option value="" disabled [selected]="!col.valor()">{{ col.cargando() ? 'Cargando…' : 'Elige tu colonia o comunidad' }}</option>
             @for (g of col.grupos(); track g.tipo) {
@@ -284,51 +305,56 @@
             }
             <option [value]="otra" [selected]="col.esOtra()">➕ Otra (no está en la lista)</option>
           </select>
-        </label>
-        @if (col.esOtra()) {
-          <label class="campo colonia-otra" [class.con-error]="falta('tu colonia', 'la colonia de destino')">
-            <span class="etiqueta">Escribe tu colonia o comunidad</span>
-            <input type="text" maxlength="100" [value]="col.seleccion()?.nombre ?? ''"
-                   (input)="col.escribir($any($event.target).value)" placeholder="Ej. Colonia Las Flores" />
-            <small class="nota-colonia">La agregaremos a la lista; tu encargo se atiende igual.</small>
           </label>
-        }
-      </div>
-      @if (tarifaColonia(); as t) {
-        <div class="campo">
-          <span class="etiqueta">{{ textos().zona }}</span>
-          <p class="tarifa-colonia">{{ t.nombre }} · <strong>{{ precio(t) }}</strong></p>
+          @if (col.esOtra()) {
+            <label class="ref">Escribe tu colonia o comunidad
+              <input type="text" maxlength="100" [value]="col.seleccion()?.nombre ?? ''"
+                     (input)="col.escribir($any($event.target).value)" placeholder="Ej. Colonia Las Flores" />
+            </label>
+            <small>La agregaremos a la lista; tu encargo se atiende igual.</small>
+          }
+          @if (tarifaColonia(); as t) {
+            <p class="tarifa-colonia">{{ textos().zona }}: {{ t.nombre }} · <strong>{{ precio(t) }}</strong></p>
+          } @else if (col.seleccion()) {
+            <label class="ref">{{ textos().zona }}
+              <select formControlName="zona">
+                <option value="" disabled>Elige la más cercana</option>
+                @for (z of zonas(); track z.id) { <option [value]="'' + z.id">{{ z.nombre }} ({{ precio(z) }})</option> }
+              </select>
+            </label>
+            <small>Te confirmamos el costo.</small>
+          }
+          @if (!viaje()) {
+            <div class="ubicacion">
+              @if (puntoEntrega()) {
+                <span class="marcado">✓ Punto marcado: llegamos justo ahí</span>
+                <button type="button" class="mini" (click)="puntoEntrega.set(null)">Quitar</button>
+              }
+              <button type="button" class="mini" (click)="mapaEntrega.set(!mapaEntrega())" [attr.aria-expanded]="mapaEntrega()">
+                {{ mapaEntrega() ? 'Ocultar mapa' : puntoEntrega() ? 'Ver en el mapa' : '🗺️ Marcar en el mapa' }}</button>
+            </div>
+          }
         </div>
-      } @else {
-        <label class="campo" [class.con-error]="falta('la zona de entrega', 'la zona de destino')">
-          <span class="etiqueta">{{ textos().zona }}</span>
-          <select formControlName="zona">
-            <option value="" disabled>Elige tu zona</option>
-            @for (z of zonas(); track z.id) {
-              <option [value]="'' + z.id">{{ z.nombre }} ({{ precio(z) }})</option>
-            }
-          </select>
-          @if (col.seleccion()) { <small class="nota-colonia">Elige la zona más cercana; te confirmamos el costo.</small> }
-        </label>
-      }
+      </div>
+      @if (mapaEntrega() && !viaje()) { <app-mapa-ubicacion class="mapa" [(punto)]="puntoEntrega" /> }
     </div>
 
-    <div class="par">
-      <fieldset class="campo cuando" [class.con-error]="falta('a qué hora lo necesitas')">
-        <legend class="etiqueta">¿Para cuándo?</legend>
-        <div class="fila">
-          @if (!opcion().soloProgramado) {
-            <label class="pastilla"><input type="radio" formControlName="cuando" value="ahora" /> Lo antes posible</label>
-            <label class="pastilla"><input type="radio" formControlName="cuando" value="programado" /> Reservar</label>
-          } @else {
-            <span class="nota-reserva">Por ahora solo con reservación.</span>
-          }
-          @if (datos().cuando === 'programado' || opcion().soloProgramado) {
-            <input class="hora" formControlName="fecha" type="date" [min]="hoy" aria-label="Fecha (vacío = hoy)" />
-            <input class="hora" formControlName="hora" type="time" aria-label="Hora" />
-          }
+    <div class="campo" [class.con-error]="falta('a qué hora lo necesitas')">
+      <span class="etiqueta" id="t-cuando">¿Para cuándo?</span>
+      @if (opcion().soloProgramado) {
+        <p class="nota-reserva">Por ahora solo con reservación.</p>
+      } @else {
+        <div class="segmento" role="group" aria-labelledby="t-cuando">
+          <button type="button" [class.on]="!programado()" [attr.aria-pressed]="!programado()" (click)="cuando('ahora')">Ahora</button>
+          <button type="button" [class.on]="programado()" [attr.aria-pressed]="programado()" (click)="cuando('programado')">A una hora</button>
         </div>
-      </fieldset>
+      }
+      @if (programado()) {
+        <div class="fecha-hora">
+          <label>Día <small>(vacío = hoy)</small><input formControlName="fecha" type="date" [min]="hoy" /></label>
+          <label>Hora<input formControlName="hora" type="time" /></label>
+        </div>
+      }
     </div>
 
     @if (viaje()) {
@@ -372,34 +398,38 @@
       </label>
     </div>
 
-    @if (intentado() && faltan().length) {
-      <p class="faltan" role="alert">Para enviar tu encargo falta: {{ faltan().join(', ') }}.</p>
-    }
-
-    <button type="submit" class="enviar" [disabled]="enviando()">@if (enviando()) { Registrando tu pedido… } @else if (!cliente.cliente()) {
-        Iniciar sesión para enviar
-      } @else {
-        Realizar pedido
-      }</button>
-    <p class="nota">
-      @if (!cliente.cliente()) {
-        Guardamos lo que llevas escrito: al iniciar sesión regresas aquí para enviarlo.
-      } @else if (viaje()) {
-        Se abre WhatsApp con tu viaje ya escrito. Te confirmamos el precio y en cuántos minutos llega la moto.
-      } @else {
-        Se abre WhatsApp con tu lista ya escrita. Antes de salir te confirmamos el total y el tiempo de llegada.
-      }
-    </p>
+    <div class="barra">
+      <p class="total"><span>{{ resumen().etiqueta }}</span>
+        <strong>{{ resumen().total === null ? '—' : precio({ precio: resumen().total!, unidadPrecio: null }) }}</strong></p>
+      <ng-container [ngTemplateOutlet]="accion" />
+    </div>
   </form>
+
+  <aside class="lado">
+  <section class="hoja resumen" aria-labelledby="titulo-resumen">
+    <h3 id="titulo-resumen">Resumen</h3>
+    <ul>
+      @for (r of resumen().renglones; track r.texto) {
+        <li><span>{{ r.texto }}</span>
+          @if (r.monto === null) { <small>{{ r.nota }}</small> } @else { <b>{{ precio({ precio: r.monto, unidadPrecio: null }) }}</b> }</li>
+      }
+    </ul>
+    <p class="total"><span>{{ resumen().etiqueta }}</span>
+      <strong>{{ resumen().total === null ? '—' : precio({ precio: resumen().total!, unidadPrecio: null }) }}</strong></p>
+    <ng-container [ngTemplateOutlet]="accion" />
+    <p class="nota">Antes de salir te confirmamos el total y el tiempo de llegada.</p>
+  </section>
+  </aside>
 </section>
 
+<div class="abajo">
 @if (tarifas().length) {
-  <section class="tarifas" aria-labelledby="titulo-tarifas">
-    <h2 id="titulo-tarifas">Tarifas por zona</h2>
-    @if (hayViajes()) { <h3>Mandados</h3> }
+  <section class="hoja tarifas" aria-labelledby="titulo-tarifas">
+    <h3 id="titulo-tarifas">Tarifas por zona</h3>
+    @if (hayViajes()) { <h4>Mandados</h4> }
     <ul>
       @for (z of zonasMandado(); track z.id) {
-        <li>
+        <li [class.elegida]="datos().zona === '' + z.id">
           <span class="zona"><strong>{{ z.nombre }}</strong>@if (z.descripcion) { <small>{{ z.descripcion }}</small> }</span>
           <span class="costo">{{ precio(z) }}</span>
         </li>
@@ -412,10 +442,10 @@
       }
     </ul>
     @if (hayViajes() && zonasViaje().length) {
-      <h3>Viajes en moto</h3>
+      <h4>Viajes en moto</h4>
       <ul>
         @for (z of zonasViaje(); track z.id) {
-          <li>
+          <li [class.elegida]="datos().zona === '' + z.id">
             <span class="zona"><strong>{{ z.nombre }}</strong>@if (z.descripcion) { <small>{{ z.descripcion }}</small> }</span>
             <span class="costo">{{ precio(z) }}</span>
           </li>
@@ -425,11 +455,11 @@
   </section>
 }
 
-<section class="como" aria-labelledby="titulo-como">
-  <h2 id="titulo-como">Cómo funciona</h2>
+<section class="hoja como" aria-labelledby="titulo-como">
+  <h3 id="titulo-como">Cómo funciona</h3>
   <ol>
     <li><strong>Haz tu lista</strong><span>Escribe qué necesitas y a dónde lo llevamos.</span></li>
-    <li><strong>Te confirmamos</strong><span>Por WhatsApp te decimos el total y en cuánto tiempo llegamos.</span></li>
+    <li><strong>Te confirmamos</strong><span>Te llamamos o escribimos con el total y en cuánto tiempo llegamos.</span></li>
     <li><strong>Te lo llevamos</strong><span>En moto, con el ticket de lo que compramos.</span></li>
   </ol>
   <p class="reglas">
@@ -437,3 +467,5 @@
     Si es más, pagas antes por transferencia.
   </p>
 </section>
+</div>
+}
