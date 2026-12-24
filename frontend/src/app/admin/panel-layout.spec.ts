@@ -5,7 +5,6 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { PanelLayout } from './panel-layout';
-import { TianguisAdminApi } from './tianguis/tianguis-admin.api';
 import { AdminApi } from './admin.api';
 import { PedidosService } from './pedidos';
 import { SesionService } from './sesion';
@@ -22,7 +21,6 @@ it('el menú del panel no sale en la entrada aunque ya haya sesión', async () =
       provideHttpClient(), provideHttpClientTesting(),
       provideRouter([{ path: 'admin', component: PanelLayout, children: [{ path: 'entrar', component: Vacia }, { path: 'cuenta', component: Vacia }] }]),
       { provide: PedidosService, useValue: { nuevos: () => 0 } }, { provide: AdminApi, useValue: {} },
-      { provide: TianguisAdminApi, useValue: { porAtender: () => 0 } },
       { provide: SesionService, useValue: { usuario, veAgenda: no, veTianguis: no, veSitioTaxi: no, esDueno: si, activa: si, token: () => null } },
     ],
   });
