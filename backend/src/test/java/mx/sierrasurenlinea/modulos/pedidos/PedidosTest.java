@@ -66,6 +66,13 @@ class PedidosTest {
         int id = como(ana).body(pedido("Ana")).when().post("/api/pedidos").then().statusCode(201).extract().path("id");
         // Aparece en "mis pedidos".
         como(ana).when().get("/api/clientes/pedidos").then().statusCode(200).body("id", hasItem(id));
+        // Para cuándo es: lo ven el cliente y el panel; es opcional.
+        Map<String, Object> programado = pedido("Ana");
+        programado.put("cuando", "sábado, 26 de diciembre a las 18:30");
+        int conHora = como(ana).body(programado).when().post("/api/pedidos").then().statusCode(201).extract().path("id");
+        como(ana).when().get("/api/clientes/pedidos").then()
+                .body("find { it.id == " + conHora + " }.cuando", equalTo("sábado, 26 de diciembre a las 18:30"))
+                .body("find { it.id == " + id + " }.cuando", equalTo(null));
         Map<String, Object> malo = pedido("Ana");
         malo.put("telefono", "123");
         como(ana).body(malo).when().post("/api/pedidos").then().statusCode(400);

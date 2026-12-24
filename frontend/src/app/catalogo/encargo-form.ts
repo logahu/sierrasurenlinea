@@ -1,11 +1,14 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, ElementRef, afterNextRender, Injector, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ClienteSesionService } from '../cuenta/cliente-sesion';
 import { MapaUbicacion } from '../mapa/mapa-ubicacion';
 import { Punto, puntoDe } from '../mapa/ubicacion';
 import { UltimoPedido } from '../cuenta/ultimo-pedido';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { mensajeDeError } from '../admin/autorizacion';
+import { BotonAvisos } from '../cuenta/boton-avisos';
 import { environment } from '../../environments/environment';
 import { firstValueFrom, of } from 'rxjs';
 import { CatalogoService } from './catalogo.service';
@@ -21,17 +24,17 @@ import { enlaceWhatsapp, precioConUnidad } from './contacto';
 import {
   DatosEncargo, ENCARGO_VACIO, TIPOS_ENCARGO, TOPE_ADELANTO, UNIDAD_VIAJE, armarMensajeEncargo,
   LineaComida, PedidoComida, camposFaltantes, porPersona, subtotalLinea, datosDelPedido, enlaceMapa, esComida, esViaje, etiquetas, opcionDe, subtotalComida, textoPagoCompra,
-  zonasPara,
+  resumenEncargo, zonasPara,
 } from './encargo';
 
 /**
  * Página de un negocio de tipo SERVICIO (Encarguitos): la "lista del mandado" y los
  * viajes en moto. Para enviar se necesita la cuenta del cliente: el pedido se registra
- * (panel y repartidores) y se abre WhatsApp con el mensaje y el folio.
+ * (panel y repartidores) y la página muestra el folio; WhatsApp es un botón opcional.
  */
 @Component({
   selector: 'app-encargo-form',
-  imports: [ReactiveFormsModule, RouterLink, MapaUbicacion],
+  imports: [ReactiveFormsModule, RouterLink, MapaUbicacion, NgTemplateOutlet, BotonAvisos],
   templateUrl: './encargo-form.html',
   styleUrl: './encargo-form.scss',
 })
@@ -238,18 +241,21 @@ export class EncargoForm {
 
   protected readonly faltan = computed(() => {
     const f = camposFaltantes(this.datos(), this.opcion(), this.pedidoComida());
-    return this.col.falta() ? [this.viaje() ? 'la colonia de destino' : 'tu colonia', ...f] : f;
+    if (!this.col.falta()) return f;
+    // Sin colonia todavía no se pregunta la zona: pedir las dos confunde.
+    return [...f.filter((x) => !x.startsWith('la zona')), this.viaje() ? 'la colonia de destino' : 'tu colonia'];
   });
   /** Solo se muestran los errores después del primer intento de enviar. */
   protected readonly intentado = signal(false);
   protected readonly ubicando = signal(false);
   protected readonly errorUbicacion = signal<string | null>(null);
-  protected readonly hoy = new Date().toISOString().slice(0, 10);
+  /** Hoy en hora local (con UTC, después de las 6 pm ya sería mañana). */
+  protected readonly hoy = new Date().toLocaleDateString('sv');
 
   protected readonly mensaje = computed(() =>
     armarMensajeEncargo(
       this.datos(),
-      this.tarifas().find((t) => String(t.id) === this.datos().zona),
+      this.zonaElegida(),
       this.tope(),
       this.opcion(),
       this.pedidoComida(),
@@ -344,44 +350,101 @@ export class EncargoForm {
     this.form.controls.ubicacion.setValue('');
   }
 
+  private readonly zonaElegida = computed(() => this.tarifas().find((t) => String(t.id) === this.datos().zona));
+  /** Costo a la vista mientras se llena el pedido. */
+  protected readonly resumen = computed(() => resumenEncargo(this.opcion(), this.zonaElegida(), this.pedidoComida()));
+  protected readonly programado = computed(() => this.datos().cuando === 'programado' || this.opcion().soloProgramado);
+  protected readonly mapaEntrega = signal(false);
+
   protected readonly enviando = signal(false);
+  /** El servidor gratuito puede tardar en despertar: se avisa en lugar de dejar al cliente adivinando. */
+  protected readonly tarda = signal(false);
+  protected readonly error = signal<string | null>(null);
+  /** Falló sin respuesta clara: se ofrece WhatsApp para no perder el encargo. */
+  protected readonly porWhatsapp = signal<string | null>(null);
+  protected readonly enviado = signal<{ folio: string; tipo: string; whatsapp: string } | null>(null);
   private readonly http = inject(HttpClient);
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  protected cuando(valor: DatosEncargo['cuando']): void {
+    this.form.controls.cuando.setValue(valor);
+  }
 
   /**
-   * Registra el pedido (para el panel y los repartidores) y abre WhatsApp con el folio.
-   * Si el servidor tarda (Render dormido) no se hace esperar al cliente: WhatsApp se abre
-   * sin folio y el registro se completa en segundo plano.
+   * Registra el pedido para el panel y los repartidores. No se da por enviado hasta que el servidor
+   * responde, porque ya no se abre WhatsApp como respaldo.
    */
   protected async enviar(): Promise<void> {
+    if (this.enviando()) return;
     if (!this.cliente.activa()) {
-      guardarBorrador({
-        datos: this.form.getRawValue(), lugarId: this.lugarId(), lineasComida: this.lineasComida(), personas: this.personas(),
-        colonia: this.col.seleccion(),
-      });
-      void this.router.navigate(['/cuenta/entrar'], { queryParams: { volver: this.aqui(), pedido: 1 } });
+      this.irAEntrar();
       return;
     }
     this.intentado.set(true);
-    if (this.faltan().length || this.enviando()) return;
-    // La ventana se abre ya (con el clic) para que el navegador no la bloquee.
-    const ventana = window.open('', '_blank');
-    this.enviando.set(true);
-    const zona = this.tarifas().find((t) => String(t.id) === this.datos().zona);
-    const datos = datosDelPedido(this.datos(), this.opcion(), this.negocio().slug, this.mensaje(), zona, this.pedidoComida());
-    const registro = firstValueFrom(this.http.post<{ folio: string }>(`${environment.apiUrl}/pedidos`, datos));
-    const folio = await Promise.race([
-      registro.then((r) => r.folio).catch(() => undefined),
-      new Promise<undefined>((ok) => setTimeout(() => ok(undefined), 6000)),
-    ]);
-    this.ultimoPedido.registrar(folio, this.negocio().nombre);
-    const mensaje = armarMensajeEncargo(this.datos(), zona, this.tope(), this.opcion(), this.pedidoComida(), folio);
-    const url = enlaceWhatsapp(this.negocio().whatsapp, mensaje);
-    this.enviando.set(false);
-    if (ventana) {
-      ventana.location.href = url;
-    } else {
-      window.location.href = url;
+    this.error.set(null);
+    this.porWhatsapp.set(null);
+    if (this.faltan().length) {
+      this.mostrar('.con-error');
+      return;
     }
+    const zona = this.zonaElegida();
+    const datos = datosDelPedido(this.datos(), this.opcion(), this.negocio().slug, this.mensaje(), zona, this.pedidoComida());
+    const whatsapp = (folio?: string) =>
+      enlaceWhatsapp(
+        this.negocio().whatsapp,
+        armarMensajeEncargo(this.datos(), zona, this.tope(), this.opcion(), this.pedidoComida(), folio),
+      );
+    this.enviando.set(true);
+    const espera = setTimeout(() => this.tarda.set(true), 5000);
+    try {
+      const { folio } = await firstValueFrom(this.http.post<{ folio: string }>(`${environment.apiUrl}/pedidos`, datos));
+      this.ultimoPedido.registrar(folio, this.negocio().nombre);
+      this.enviado.set({ folio, tipo: datos.tipo, whatsapp: whatsapp(folio) });
+      this.mostrar('.listo');
+    } catch (e) {
+      const estado = e instanceof HttpErrorResponse ? e.status : 0;
+      if (estado === 401) {
+        this.irAEntrar();
+      } else if (estado >= 400 && estado < 500) {
+        this.error.set(mensajeDeError(e));
+      } else {
+        this.error.set('No pudimos confirmar que tu encargo llegó. Revisa en Mi cuenta si aparece antes de volver a enviarlo, o mándalo por WhatsApp.');
+        this.porWhatsapp.set(whatsapp());
+      }
+    } finally {
+      clearTimeout(espera);
+      this.tarda.set(false);
+      this.enviando.set(false);
+    }
+  }
+
+  /** Limpia lo del encargo anterior; se quedan los datos de quien pide y a dónde se entrega. */
+  protected otro(): void {
+    this.form.patchValue({ detalle: '', recoger: '', ubicacion: '', cuando: 'ahora', fecha: '', hora: '', equipaje: false });
+    this.lineasComida.set([]);
+    this.personas.set(['']);
+    this.personaActiva.set('');
+    this.lugarId.set(null);
+    this.armando.set(null);
+    this.intentado.set(false);
+    this.enviado.set(null);
+  }
+
+  private irAEntrar(): void {
+    guardarBorrador({
+      datos: this.form.getRawValue(), lugarId: this.lugarId(), lineasComida: this.lineasComida(), personas: this.personas(),
+      colonia: this.col.seleccion(),
+    });
+    void this.router.navigate(['/cuenta/entrar'], { queryParams: { volver: this.aqui(), pedido: 1 } });
+  }
+
+  /** Lleva la pantalla a esa parte cuando ya se pintó. */
+  private mostrar(selector: string): void {
+    afterNextRender(
+      () => this.elemento.nativeElement.querySelector(selector)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }),
+      { injector: this.injector },
+    );
   }
 
   protected falta(...campos: string[]): boolean {

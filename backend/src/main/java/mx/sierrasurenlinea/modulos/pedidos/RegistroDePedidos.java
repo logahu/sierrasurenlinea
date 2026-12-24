@@ -103,6 +103,7 @@ public class RegistroDePedidos {
                 p.lat = punto.lat();
                 p.lng = punto.lng();
             }
+            p.cuando = limpio(req.cuando());
             p.totalEstimado = req.total();
             List<PedidoLinea> lineas = List.of();
             if (TipoEncargo.COMIDA.equals(req.modo()) && req.comida() != null) {

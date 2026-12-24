@@ -1,6 +1,6 @@
 // Encarguitos · mandados en moto
-// Idea: la bolsa del mandado de plástico tejido (naranja, verde y azul) y la
-// lista escrita en una hoja de libreta. El formulario vive en encargo-form.
+// Idea: la bolsa del mandado de plástico tejido (naranja, verde y azul) en la
+// portada de Estudio Melgarejo. El formulario vive en encargo-form.
 
 $naranja: #d9480f;
 $verde: #2b8a3e;
@@ -29,27 +29,13 @@ $azul: #1864ab;
 @mixin catalogo {
   @include tokens;
 
-  .encabezado {
-    padding: 4.5rem 0 1.75rem;
-    h1 { font-size: clamp(3rem, 10vw, 5.2rem); line-height: .9; letter-spacing: -.01em; color: var(--t-tinta); }
-    .eslogan { font-family: var(--t-fuente-titulo); font-size: 1.6rem; font-weight: 600; color: $naranja; }
-  }
-  // Franja de bolsa del mandado: tejido de plástico a rayas, de orilla a orilla.
-  .adorno {
-    display: block;
-    position: absolute;
-    top: 0;
-    left: calc(50% - 50vw);
-    right: calc(50% - 50vw);
-    height: 2.75rem;
-    background:
-      repeating-linear-gradient(90deg,
-        rgb(217 72 15 / .9) 0 .8rem, transparent .8rem 1.6rem,
-        rgb(43 138 62 / .9) 1.6rem 2.4rem, transparent 2.4rem 3.2rem,
-        rgb(24 100 171 / .9) 3.2rem 4rem, transparent 4rem 4.8rem),
-      repeating-linear-gradient(0deg,
-        rgb(217 72 15 / .55) 0 .8rem, #fff .8rem 1.6rem,
-        rgb(43 138 62 / .55) 1.6rem 2.4rem, #fff 2.4rem 3.2rem);
-    border-bottom: 3px solid var(--t-tinta);
-  }
+  // Franja de la portada: el tejido de la bolsa del mandado.
+  --portada-franja:
+    repeating-linear-gradient(90deg,
+      rgb(217 72 15 / .9) 0 .8rem, transparent .8rem 1.6rem,
+      rgb(43 138 62 / .9) 1.6rem 2.4rem, transparent 2.4rem 3.2rem,
+      rgb(24 100 171 / .9) 3.2rem 4rem, transparent 4rem 4.8rem),
+    repeating-linear-gradient(0deg,
+      rgb(217 72 15 / .55) 0 .8rem, #fff .8rem 1.6rem,
+      rgb(43 138 62 / .55) 1.6rem 2.4rem, #fff 2.4rem 3.2rem);
 }

@@ -40,7 +40,9 @@ public final class PedidoDtos {
             Double lat,
             Double lng,
             /** Comida a domicilio: lugar y órdenes por persona (el total lo calcula el servidor). */
-            @Valid ComidaPedida comida) {
+            @Valid ComidaPedida comida,
+            /** Para cuándo es ("Lo antes posible" o el día y la hora); opcional. */
+            @Size(max = 120) String cuando) {
     }
 
     /** Un platillo pedido: cuántos, con qué opciones y una nota. */

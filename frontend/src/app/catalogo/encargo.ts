@@ -198,6 +198,52 @@ export function textoCuando(d: DatosEncargo, opcion: TipoEncargo, hoy = new Date
   return `el ${fecha} a las ${d.hora}`;
 }
 
+/** Para guardar: siempre con el día completo, porque «hoy» cambia de sentido al leerlo mañana. */
+export function cuandoGuardado(d: DatosEncargo, opcion: TipoEncargo, hoy = new Date()): string {
+  if (d.cuando === 'ahora' && !opcion.soloProgramado) return 'Lo antes posible';
+  const [a, m, dia] = d.fecha ? d.fecha.split('-').map(Number) : [hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate()];
+  const fecha = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(a, m - 1, dia));
+  return `${fecha} a las ${d.hora}`;
+}
+
+export interface Resumen {
+  /** `monto` null = todavía no se sabe; `nota` dice por qué. */
+  renglones: { texto: string; monto: number | null; nota?: string }[];
+  etiqueta: string;
+  /** null mientras no se conozca la tarifa de la zona. */
+  total: number | null;
+}
+
+/** Lo que se le muestra al cliente antes de pedir: envío o viaje, comida y lo que falta por saber. */
+export function resumenEncargo(opcion: TipoEncargo, zona: Producto | undefined, comida?: PedidoComida): Resumen {
+  const viaje = esViaje(opcion);
+  const envio = zona
+    ? { texto: viaje ? zona.nombre : `Envío · ${zona.nombre}`, monto: zona.precio }
+    : { texto: viaje ? 'Viaje' : 'Envío', monto: null, nota: 'según tu colonia' };
+  if (esComida(opcion)) {
+    const sub = subtotalComida(comida);
+    const piezas = (comida?.lineas ?? []).reduce((s, l) => s + l.cantidad, 0);
+    return {
+      renglones: [
+        piezas
+          ? { texto: `Comida · ${piezas} ${piezas === 1 ? 'platillo' : 'platillos'}`, monto: sub }
+          : { texto: 'Comida', monto: null, nota: 'elige tus platillos' },
+        envio,
+      ],
+      etiqueta: 'Total aproximado',
+      total: zona && piezas ? sub + zona.precio : null,
+    };
+  }
+  if (viaje) return { renglones: [envio], etiqueta: 'Precio aproximado', total: zona?.precio ?? null };
+  return {
+    renglones: opcion.manejaDinero
+      ? [{ texto: opcion.icono === 'recibo' ? 'Lo que pagamos por ti' : 'Tu compra', monto: null, nota: 'según el ticket' }, envio]
+      : [envio],
+    etiqueta: opcion.manejaDinero ? 'Envío (aparte de tu compra)' : 'Envío',
+    total: zona?.precio ?? null,
+  };
+}
+
 /** Enlace de Google Maps para unas coordenadas. */
 export function enlaceMapa(lat: number, lng: number): string {
   return `https://maps.google.com/?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
@@ -283,6 +329,7 @@ export function datosDelPedido(
     comida: esComida(opcion) && comida ? comidaParaServidor(comida) : null,
     colonia: d.colonia?.trim() || null,
     coloniaOtra: !!d.coloniaOtra,
+    cuando: cuandoGuardado(d, opcion),
     total,
     lat: d.puntoEntrega?.lat ?? null,
     lng: d.puntoEntrega?.lng ?? null,

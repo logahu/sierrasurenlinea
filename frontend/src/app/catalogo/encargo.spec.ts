@@ -1,7 +1,7 @@
 import { Producto } from './catalogo.model';
 import { TipoEncargo } from './catalogo.model';
 import {
-  ENCARGO_VACIO, PedidoComida, TIPOS_ENCARGO, armarMensajeEncargo, datosDelPedido, subtotalComida, telefonoValido, camposFaltantes, enlaceMapa, opcionDe, textoCuando, zonasDeEntrega, zonasPara,
+  ENCARGO_VACIO, PedidoComida, TIPOS_ENCARGO, armarMensajeEncargo, datosDelPedido, subtotalComida, telefonoValido, camposFaltantes, enlaceMapa, opcionDe, textoCuando, cuandoGuardado, resumenEncargo, zonasDeEntrega, zonasPara,
 } from './encargo';
 
 const tarifa = (id: number, nombre: string, precio: number, unidadPrecio: string): Producto => ({
@@ -64,6 +64,23 @@ describe('encargo', () => {
   it('en pagos con transferencia lo dice claro', () => {
     const msg = armarMensajeEncargo({ ...completo, tipo: 'pagos', pagoCompra: 'cliente-paga-antes' }, centro);
     expect(msg).toContain('*Pago:* Pago el monto a pagar antes, por transferencia');
+  });
+
+  it('guarda el día completo, nunca «hoy»', () => {
+    const hoy = new Date(2026, 11, 24);
+    expect(cuandoGuardado(completo, TIPOS_ENCARGO[0], hoy)).toBe('Lo antes posible');
+    const d = { ...completo, cuando: 'programado' as const, hora: '18:30' };
+    expect(cuandoGuardado(d, TIPOS_ENCARGO[0], hoy)).toBe('jueves, 24 de diciembre a las 18:30');
+    expect(cuandoGuardado({ ...d, fecha: '2026-12-26' }, TIPOS_ENCARGO[0], hoy)).toBe('sábado, 26 de diciembre a las 18:30');
+    expect(datosDelPedido(completo, TIPOS_ENCARGO[0], 'encarguitos', 'x', centro).cuando).toBe('Lo antes posible');
+  });
+
+  it('el resumen no da por cobrado lo que todavía no se sabe', () => {
+    expect(resumenEncargo(TIPOS_ENCARGO[0], undefined).total).toBeNull();
+    const compra = resumenEncargo(TIPOS_ENCARGO[0], centro);
+    expect(compra.renglones.map((r) => r.monto)).toEqual([null, 30]);
+    expect(compra).toMatchObject({ etiqueta: 'Envío (aparte de tu compra)', total: 30 });
+    expect(resumenEncargo(TIPOS_ENCARGO[1], centro).renglones).toHaveLength(1);
   });
 
   describe('viaje en moto', () => {
@@ -137,6 +154,12 @@ describe('encargo', () => {
     it('pide al menos un platillo, no un detalle', () => {
       expect(camposFaltantes({ ...datos, detalle: '' }, comida, pedido)).toEqual([]);
       expect(camposFaltantes(datos, comida, { restaurante: fonda, lineas: [] })).toEqual(['qué platillos quieres']);
+    });
+
+    it('el resumen suma comida y envío', () => {
+      expect(resumenEncargo(comida, centro, pedido)).toMatchObject({ etiqueta: 'Total aproximado', total: 230 });
+      expect(resumenEncargo(comida, centro, pedido).renglones[0].texto).toBe('Comida · 3 platillos');
+      expect(resumenEncargo(comida, centro, { restaurante: fonda, lineas: [] }).total).toBeNull();
     });
 
     it('arma el pedido con cantidades, subtotal y total aproximado', () => {
