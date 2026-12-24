@@ -396,13 +396,22 @@ label.f input,label.f select,label.f textarea{border:1px solid var(--linea);bord
 @keyframes brillo2{50%{background:#fff9db}}
 
 /* ---------- Modo TV ---------- */
+body.tv main{background:#17110f;color:#fff}
+body.tv .tv-head .btn{background:#2c2420;border-color:#5b4c43;color:#fff}
+.tv-cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:start;font-size:clamp(15px,1.2vw,24px)}
+.tv-cols section{background:#211a17;border:1px solid #3a302b;border-radius:14px;padding:14px;display:grid;gap:9px}
+.tv-cols h2{margin:0;font-size:1.3em;color:#fff}.tv-cols p{margin:0;color:#a89a8e}
+.tv-cols article{display:grid;gap:2px;padding:10px 13px;border-radius:11px;background:#2c2420;border-left:5px solid #5b4c43}
+.tv-cols article.ahora{position:static;height:auto;background:#173f2b;border-left-color:#4fc58a}
+.tv-cols article strong{font-size:1.25em}.tv-cols article span{color:#cbbfb3}
+.tv-cols .h{display:flex;justify-content:space-between;gap:8px;font-weight:700;color:#fff}.tv-cols .h i{font-style:normal;font-size:.72em;border-radius:99px;padding:2px 9px;background:#4fc58a;color:#0c2417}.tv-cols .h i.pc{background:#ffb52e;color:#3a2600}
 .tv-head{display:none}
 body.tv #app{grid-template-columns:1fr;grid-template-rows:1fr}
 body.tv .top,body.tv .side,body.tv .solo-panel{display:none!important}
 body.tv main{padding:16px 20px}
 body.tv .tv-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
 body.tv .tv-head h1{font-size:28px}
-body.tv .tv-head .reloj{font-size:30px;color:var(--tinta);margin-left:auto;font-family:var(--fd)}
+body.tv .tv-head .reloj{font-size:30px;color:#fff;margin-left:auto;font-family:var(--fd)}
 
 @media (max-width:1100px){.grid2,.pac-grid{grid-template-columns:1fr}.lista-p{max-height:300px}.ia-grid{grid-template-columns:1fr}.tel{position:static;max-width:380px;margin:0 auto}.dos,.planes{grid-template-columns:1fr}}
 @media (max-width:860px){
@@ -3100,14 +3109,25 @@ function sitioListo() {
 
 /* =================== PANEL: Agenda =================== */
 const PX = 1.5;
+/* La TV de recepción: quién sigue con cada dentista. Del paciente solo nombre e inicial; sin teléfono, notas ni alergias. */
+function vTV() {
+  const c = C(), n = nowMin();
+  const corto = t => { const p = t.split(' '); return p[0] + (p[1] ? ' ' + p[1][0] + '.' : ''); };
+  return `<div class="tv-head">${ic('tooth', 30)}<h1>${esc(c.nombre)} · ${cap(fechaLarga(HOY))}</h1><span class="reloj" data-reloj>${relojTxt()}</span><button class="btn" data-a="tv">Salir de pantalla TV</button></div>
+  <div class="tv-cols">${c.dentistas.map(d => {
+    const todas = c.citas.filter(x => x.fecha === HOY && x.dentistaId === d.id && !['cancelada', 'noasistio'].includes(x.estado)).sort((a, b) => a.inicio - b.inicio);
+    const v = todas.filter(x => x.estado !== 'completada' && x.inicio + x.dur > n), pas = todas.length - v.length;
+    return `<section><h2>${esc(d.nombre)}</h2>${v.slice(0, 5).map(x => { const ya = x.inicio <= n; return `<article class="${ya ? 'ahora' : ''}"><div class="h">${fmtH(x.inicio)}${ya ? '<i>Ahora</i>' : x.estado === 'pendiente' ? '<i class="pc">Por confirmar</i>' : ''}</div><strong>${esc(corto(pacById(x.pacienteId).nombre))}</strong><span>${servTxt(x)}</span></article>`; }).join('') || `<p>${pas ? 'Ya no hay más citas hoy' : 'Sin citas hoy'}</p>`}
+      ${v.length > 5 ? `<p>y ${v.length - 5} más</p>` : ''}${pas ? `<p>${pas} ${pas === 1 ? 'terminada' : 'terminadas'}</p>` : ''}</section>`; }).join('')}</div>`;
+}
 function vAgenda() {
+  if (document.body.classList.contains('tv')) return vTV();
   const c = C(), f = S.fecha, h = horario(f), pro = PRO();
   const delDia = c.citas.filter(x => x.fecha === f);
   const activas = delDia.filter(x => x.estado !== 'cancelada');
   const huecos = h ? libres(c, f, c.dentistas.map(d => d.id), 30, f === HOY ? nowMin() : 0).length : 0;
   const pend = activas.filter(x => x.estado === 'pendiente').length;
-  let html = `<div class="tv-head">${ic('tooth', 30)}<h1>${esc(c.nombre)} · ${cap(fechaLarga(f))}</h1><span class="reloj" data-reloj>${relojTxt()}</span><button class="btn" data-a="tv">Salir de pantalla TV</button></div>
-  <div class="solo-panel">
+  let html = `<div>
   <div class="cab"><div><h1>Agenda</h1><p>${esc(c.nombre)} · haz clic en un espacio vacío para agendar</p></div>
     <div class="fila" style="flex-wrap:wrap"><button class="btn" data-a="tv">${ic('tv', 16)} Pantalla TV</button><button class="btn pri" data-a="nueva">${ic('plus', 16)} Nueva cita</button></div></div>
   <div class="kpis">
@@ -3603,21 +3623,21 @@ const DEMO_URL = 'https://sierrasurenlinea.com.mx/demo/consultorio-pro/';
 function qrSvg(texto) { try { const q = qrcode(0, 'M'); q.addData(texto); q.make(); return q.createSvgTag(4, 8).replace('<svg ', '<svg class="qr-svg" '); } catch (e) { return '<div class="vacio">QR</div>'; } }
 function vQR() {
   const c = C(), pro = PRO(), slug = c.id;
-  const lugares = [['🏥', 'Mostrador de recepción', 'Placa NFC con QR de reseñas: el paciente acerca su celular al pagar.'], ['🪑', 'Sala de espera', 'Cartel con QR para apartar la siguiente cita o ver servicios.'], ['📇', 'Tarjeta de próxima cita', 'QR para cambiar o confirmar la cita desde el celular.'], ['🧾', 'Recetas y presupuestos', 'QR a la página del consultorio para volver a agendar.'], ['🚪', 'Puerta y fachada', 'QR con horario: agenda aunque el consultorio esté cerrado.'], ['📱', 'Redes sociales', 'El mismo enlace corto en Facebook, Instagram y WhatsApp.']];
+  const lugares = [['🏥', 'Mostrador de recepción', 'Placa NFC con QR de reseñas: el paciente acerca su celular al pagar.'], ['🪑', 'Sala de espera', 'Cartel con QR para apartar la siguiente cita o ver servicios.'], ['📇', 'Tarjeta de próxima cita', 'QR para volver a agendar desde el celular.'], ['🧾', 'Recetas y presupuestos', 'QR a la página del consultorio para volver a agendar.'], ['🚪', 'Puerta y fachada', 'QR con horario: agenda aunque el consultorio esté cerrado.'], ['📱', 'Redes sociales', 'El mismo enlace corto en Facebook, Instagram y WhatsApp.']];
   return `<div class="cab"><div><h1>Códigos QR y NFC</h1><p>Del consultorio al celular: el paciente escanea o acerca su teléfono y llega a la página para agendar o a Google para dejar su reseña.</p></div>
-    <button class="btn" data-a="toast" data-t="Se descargarían los QR en PDF listos para imprimir: cartel, tarjetas de cita y etiquetas">⬇ Descargar para imprimir</button></div>
+    <button class="btn" data-a="toast" data-t="Se descargaría cada código en un cartel listo para imprimir">⬇ Descargar para imprimir</button></div>
   <div class="grid3">
-    <div class="card qr-card"><div class="bd"><div class="qr-box">${qrSvg(DEMO_URL)}</div><b>QR para agendar</b><span class="codigo">sierrasurenlinea.com.mx/q/${slug}</span><span class="muted">Abre la página del consultorio con la agenda en línea.</span><span class="qr-stat">84 escaneos este mes</span></div></div>
-    <div class="card qr-card"><div class="bd"><div class="qr-box">${qrSvg(DEMO_URL + '#resenas')}</div><b>QR para reseñas</b><span class="codigo">sierrasurenlinea.com.mx/q/${slug}-resena</span><span class="muted">Abre directo la ventana para escribir la reseña en Google Maps.</span><span class="qr-stat">31 escaneos este mes</span></div></div>
+    <div class="card qr-card"><div class="bd"><div class="qr-box">${qrSvg(DEMO_URL)}</div><b>QR para agendar</b><span class="codigo">sierrasurenlinea.com.mx/qr/${slug}/agendar</span><span class="muted">Abre la página del consultorio con la agenda en línea.</span><span class="qr-stat">84 escaneos en 30 días</span></div></div>
+    <div class="card qr-card"><div class="bd"><div class="qr-box">${qrSvg(DEMO_URL + '#resenas')}</div><b>QR para reseñas</b><span class="codigo">sierrasurenlinea.com.mx/qr/${slug}/resena</span><span class="muted">Abre directo la ventana para escribir la reseña en Google Maps.</span><span class="qr-stat">31 escaneos en 30 días</span></div></div>
     <div class="card qr-card"><div class="bd"><div class="placa"><div class="nfc-ico">${ic('nfc', 40)}</div><b>Acerca tu celular</b><span>y déjanos tu reseña en Google</span><div class="mini-qr">${qrSvg(DEMO_URL + '#resenas')}</div><small>${esc(c.nombre)}</small></div>
-      <b>Placa NFC + QR ${pro ? '<span class="pill pro">Incluida en Pro</span>' : '<span class="pill demo">Accesorio para Básico</span>'}</b><span class="muted">Se acerca el celular y se abre la reseña, sin escanear. El QR de la misma placa sirve para teléfonos sin NFC.</span><span class="qr-stat">22 toques este mes</span></div></div>
+      <b>Placa NFC + QR ${pro ? '<span class="pill pro">Incluida en Pro</span>' : '<span class="pill demo">Accesorio para Básico</span>'}</b><span class="muted">Se acerca el celular y se abre la reseña, sin escanear. El QR de la misma placa sirve para teléfonos sin NFC.</span></div></div>
   </div>
   <p class="muted" style="font-size:12px;margin:8px 2px 16px">En esta demostración los códigos abren la demo; en el consultorio, cada uno abre su destino real.</p>
   <div class="dos">
     <div class="card"><div class="hd"><h3>Dónde ponerlos</h3></div><div class="bd grid2" style="gap:10px">${lugares.map(([e, t, d]) => `<div class="premio"><span class="em">${e}</span><div class="i"><b>${t}</b><div class="muted" style="font-size:13px">${d}</div></div></div>`).join('')}</div></div>
     <div class="card"><div class="hd"><h3>QR dinámicos</h3></div><div class="bd" style="display:grid;gap:8px">
-      <div>✓ <b>Se cambia el destino sin reimprimir:</b> si el consultorio cambia de dirección, de enlace de reseñas o de plan, el mismo QR impreso sigue funcionando.</div>
-      <div>✓ <b>Cuenta los escaneos</b> de cada código para saber qué cartel o qué lugar funciona mejor.</div>
+      <div>✓ <b>Se cambia el destino sin reimprimir:</b> si cambia el enlace de reseñas, el mismo QR impreso sigue funcionando.</div>
+      <div>✓ <b>Cuenta los escaneos</b> de cada código: hoy, en 30 días y en total.</div>
       <div>✓ <b>Sin premios por reseñar:</b> la placa invita a todos los pacientes por igual, como pide Google.</div></div></div>
   </div>`;
 }
