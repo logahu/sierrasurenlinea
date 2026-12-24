@@ -97,7 +97,7 @@ table.t tr.clic:hover td{background:var(--fondo)}
 .vacio{padding:22px;text-align:center;color:var(--suave)}
 .fila{display:flex;align-items:center;gap:10px}
 .g2c{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px;align-items:start}
-.pila{display:grid;gap:16px}
+.pila{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);min-width:0}
 .est{color:#f59f00;letter-spacing:1px;white-space:nowrap}
 .num{font-variant-numeric:tabular-nums}
 
@@ -318,15 +318,16 @@ label.f input[readonly]{background:var(--fondo)}
 #toasts{position:fixed;left:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:60;max-width:380px}
 .toast{background:var(--tinta);color:#fff;border-radius:12px;padding:11px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;animation:sube .2s ease;font-weight:500}
 
-@media (max-width:1100px){.g2c{grid-template-columns:1fr}}
+@media (max-width:1100px){.g2c{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
-  #app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr}
   .side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--linea);padding:6px 8px}
   .side .grupo,.side .pie{display:none}
   .nav{width:auto;white-space:nowrap}
-  .demo-grid{grid-template-columns:1fr}
+  .demo-grid{grid-template-columns:minmax(0,1fr)}
   .tel{position:static;margin:0 auto;width:100%;max-width:380px}
   main{padding:16px 14px 60px}
+  .card .hd{flex-wrap:wrap}.card .hd .chips-x{max-width:100%;flex:0 1 auto}
   .top .der .reloj{display:none}
 }
 </style>
@@ -439,9 +440,9 @@ const SITIOS = [
   { id:'miahuatlan', nombre:'Sitio Miahuatlán',    color:'#a61e4d', colorNom:'Vino',     base:Z('Centro'),          tipo:'taxi', n:45, presidente:'Rodolfo García Vásquez', encargado2:'Encargado vespertino', encargado:'Esteban Ruiz' },
   { id:'libertad',   nombre:'Sitio Libertad',      color:'#1c7ed6', colorNom:'Azul',     base:Z('Santa Cecilia'),   tipo:'taxi', n:45, presidente:'Aurelio Martínez Cruz', encargado2:'Encargado vespertino', encargado:'Marcelino Cruz' },
   { id:'azteca',     nombre:'Sitio Azteca',        color:'#e8590c', colorNom:'Naranja',  base:Z('Emiliano Zapata'), tipo:'taxi', n:45, presidente:'Fidencio López Ramírez', encargado2:'Encargado vespertino', encargado:'Delfino Ramírez' },
-  { id:'universidad',nombre:'Sitio Universidad',   color:'#2f9e44', colorNom:'Verde',    base:Z('Universitaria'),   tipo:'taxi', n:45, presidente:'Ezequiel Santiago Ruiz', encargado2:'Encargado vespertino', encargado:'Leonel Santiago' },
+  { id:'universidad',nombre:'Sitio Universidad',   color:'#d49b00', colorNom:'Amarillo', base:Z('Universitaria'),   tipo:'taxi', n:45, presidente:'Ezequiel Santiago Ruiz', encargado2:'Encargado vespertino', encargado:'Leonel Santiago' },
   { id:'porfirio',   nombre:'Sitio Porfirio Díaz', color:'#6741d9', colorNom:'Morado',   base:Z('Porfirio Díaz'),   tipo:'taxi', n:45, presidente:'Crispín Mendoza Aquino', encargado2:'Encargado vespertino', encargado:'Cirilo Mendoza' },
-  { id:'octubre',    nombre:'Sitio 3 de Octubre',  color:'#d49b00', colorNom:'Amarillo', base:Z('3 de Octubre'),    tipo:'taxi', n:45, presidente:'Pánfilo Hernández Luna', encargado2:'Encargado vespertino', encargado:'Apolinar Vásquez' },
+  { id:'octubre',    nombre:'Sitio 3 de Octubre',  color:'#2f9e44', colorNom:'Verde',    base:Z('3 de Octubre'),    tipo:'taxi', n:45, presidente:'Pánfilo Hernández Luna', encargado2:'Encargado vespertino', encargado:'Apolinar Vásquez' },
   { id:'colect',     nombre:'Colectivos (ejemplo)',color:'#495057', colorNom:'Gris',     base:Z('Centro'),          tipo:'colectivo', n:6, presidente:'Representante de colectivos', encargado2:'Encargado vespertino', encargado:'Base de colectivos' },
 ];
 SITIOS.forEach((s, i) => s.tel = '951 572 0' + (110 + i * 110));
