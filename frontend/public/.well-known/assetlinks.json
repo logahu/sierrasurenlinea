@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "mx.com.sierrasurenlinea.app",
+      "sha256_cert_fingerprints": [
+        "5D:82:B9:31:92:D5:3B:00:42:AF:84:03:27:9A:89:4D:5C:B6:B6:CA:B2:62:B7:04:1F:41:A1:8B:79:24:6F:C8"
+      ]
+    }
+  }
+]
