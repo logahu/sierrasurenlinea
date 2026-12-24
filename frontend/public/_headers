@@ -1,0 +1,21 @@
+# Cabeceras de seguridad que Cloudflare agrega a cada archivo del sitio (Workers, assets estáticos).
+#
+# Lo que ya se aplica no cambia nada para quien visita el sitio. La política completa de contenido
+# va en modo «solo avisar» (Report-Only): lo que no permita sale en la consola del navegador, sin
+# bloquearlo. Cuando pase unos días sin avisos se cambia el nombre a Content-Security-Policy.
+#
+# Si el sitio empieza a cargar algo de otro dominio (mapa, video, tipografía) hay que agregarlo aquí.
+# connect-src repite los de imágenes y tipografías porque el service worker los pide con fetch.
+# El 'sha256' es el script que Angular mete en index.html al compilar; lo cuida scripts/revisar-cabeceras.mjs.
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), usb=(), geolocation=(self)
+  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'self'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://fotos.sierrasurenlinea.com.mx https://tile.openstreetmap.org https://i.ytimg.com; connect-src 'self' https://turamohoy-api.onrender.com https://*.r2.cloudflarestorage.com https://fotos.sierrasurenlinea.com.mx https://tile.openstreetmap.org https://i.ytimg.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com https://www.instagram.com; media-src 'self' blob: https://fotos.sierrasurenlinea.com.mx; form-action 'self'
+
+# Las demos son páginas sueltas con su código adentro.
+/demo/*
+  ! Content-Security-Policy-Report-Only

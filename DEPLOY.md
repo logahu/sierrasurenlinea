@@ -123,7 +123,9 @@ el repo ya incluye `frontend/wrangler.jsonc`. En **Settings → Build** usa:
 | Deploy command | `npx wrangler deploy` |
 
 El sitio quedará en `https://sierrasurenlinea.<tu-cuenta>.workers.dev`; `render.yaml`
-ya permite ese dominio en CORS.
+solo permite en CORS la cuenta `hugo-logarcia`: con otra, cambia `CORS_ORIGINS`.
+
+Las cabeceras de seguridad están en `frontend/public/_headers`.
 
 > Si el nombre `turamohoy` ya existe en Pages y te asignan otro (p. ej.
 > `turamohoy-abc.pages.dev`), cambia `turamohoy` por ese nombre en la variable
