@@ -110,6 +110,14 @@ class ControlEscolarTest {
                 .body("errores.renglon", org.hamcrest.Matchers.contains(3, 4, 5, 7));
         como(dueno).when().get(base + "/alumnos").then().statusCode(200).body("", hasSize(0));
 
+        // Sin confirmar, «solo correctos» tampoco guarda; un archivo sin nada bueno no se aplica.
+        como(dueno).contentType("text/csv; charset=UTF-8").body(conErrores).queryParam("soloCorrectos", true)
+                .when().post(base + "/alumnos/importar").then().statusCode(200).body("aplicado", equalTo(false)).body("nuevos", equalTo(2));
+        como(dueno).contentType("text/csv; charset=UTF-8").body("nombre;apellido_paterno;curp\nCarlos;Ruiz;MAL\n")
+                .queryParam("confirmar", true).queryParam("soloCorrectos", true)
+                .when().post(base + "/alumnos/importar").then().statusCode(200).body("aplicado", equalTo(false)).body("errores", hasSize(1));
+        como(dueno).when().get(base + "/alumnos").then().statusCode(200).body("", hasSize(0));
+
         // Corregido: se guarda todo; el tutor que se repite por teléfono es uno solo.
         String bien = "nombre,apellido_paterno,curp,nivel,grado,grupo,tutor_nombre,tutor_telefono,parentesco\n"
                 + "Lucía,Martínez,MARL160304MOCRPSA6,PRIMARIA,1,A,Rosa Ruiz,951 222 3344,MADRE\n"
@@ -129,6 +137,22 @@ class ControlEscolarTest {
         como(dueno).contentType("text/csv; charset=UTF-8").body(bien).queryParam("confirmar", true)
                 .when().post(base + "/alumnos/importar").then().statusCode(200)
                 .body("aplicado", equalTo(true)).body("nuevos", equalTo(0)).body("omitidos", equalTo(3));
+    }
+
+    @Test
+    void importaSoloLosRenglonesCorrectosSiSePide() {
+        String dueno = Sesiones.dueno();
+        String base = escuela(dueno, "Colegio Importado en partes", true);
+        String csv = "nombre,apellido_paterno,curp\nLucía,Martínez,MARL160304MOCRPSA6\nCarlos,Ruiz,RUGC170915HOCZRRA4\n";
+        como(dueno).contentType("text/csv; charset=UTF-8").body(csv).queryParam("confirmar", true).queryParam("soloCorrectos", true)
+                .when().post(base + "/alumnos/importar").then().statusCode(200)
+                .body("aplicado", equalTo(true)).body("nuevos", equalTo(1)).body("errores.renglon", org.hamcrest.Matchers.contains(3));
+        como(dueno).when().get(base + "/alumnos").then().statusCode(200).body("", hasSize(1));
+
+        // Se corrige el que faltó y se sube el mismo archivo: el primero ya estaba.
+        como(dueno).contentType("text/csv; charset=UTF-8").body(csv.replace("RRA4", "RRA5")).queryParam("confirmar", true)
+                .when().post(base + "/alumnos/importar").then().statusCode(200)
+                .body("aplicado", equalTo(true)).body("nuevos", equalTo(1)).body("omitidos", equalTo(1));
     }
 
     @Test

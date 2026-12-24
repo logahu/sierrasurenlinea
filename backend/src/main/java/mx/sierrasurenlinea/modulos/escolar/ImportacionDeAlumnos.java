@@ -23,8 +23,8 @@ import static mx.sierrasurenlinea.modulos.escolar.ConfiguracionEscolar.ENTIDAD;
 
 /**
  * Alta masiva de alumnos desde un CSV (Excel → Guardar como CSV), para dar de alta una escuela en
- * minutos. Primero se revisa todo el archivo sin guardar nada (vista previa) y solo se aplica si no
- * hay errores: es todo o nada. Un alumno cuya CURP ya está en la escuela se omite.
+ * minutos. Primero se revisa todo el archivo sin guardar nada (vista previa). Si hay errores no se guarda
+ * nada, salvo que se pida guardar solo los renglones correctos. Un alumno cuya CURP ya está en la escuela se omite.
  *
  * <p>Columnas (el orden no importa; las obligatorias van marcadas):
  * nombre*, apellido_paterno*, apellido_materno, curp*, nivel, grado, grupo,
@@ -52,7 +52,7 @@ public class ImportacionDeAlumnos {
     record Renglon(int numero, EdicionAlumno alumno, Grupo grupo, EdicionTutor tutor) {
     }
 
-    public Resultado importar(Negocio n, String csv, boolean confirmar, Usuario quien) {
+    public Resultado importar(Negocio n, String csv, boolean confirmar, boolean soloCorrectos, Usuario quien) {
         List<List<String>> filas = Csv.leer(csv);
         if (filas.size() < 2) {
             throw Errores.de(Status.BAD_REQUEST, "El archivo no trae alumnos: necesita un encabezado y al menos un renglón.");
@@ -95,7 +95,7 @@ public class ImportacionDeAlumnos {
 
         int inscritos = (int) nuevos.stream().filter(r -> r.grupo() != null).count();
         int conTutor = (int) nuevos.stream().filter(r -> r.tutor() != null).count();
-        boolean aplicar = confirmar && errores.isEmpty();
+        boolean aplicar = confirmar && (errores.isEmpty() || (soloCorrectos && !nuevos.isEmpty()));
         if (aplicar) {
             for (Renglon r : nuevos) {
                 Long id = alumnos.crear(n, r.alumno(), quien).id();
@@ -107,7 +107,8 @@ public class ImportacionDeAlumnos {
                 }
             }
             Bitacora.anotar(quien, n, ENTIDAD, n.id, "Importó " + nuevos.size() + " alumnos desde un archivo",
-                    inscritos + " inscritos · " + omitidos + " ya estaban");
+                    inscritos + " inscritos · " + omitidos + " ya estaban"
+                            + (errores.isEmpty() ? "" : " · " + errores.size() + " con errores sin guardar"));
         }
         return new Resultado(filas.size() - 1, nuevos.size(), omitidos, inscritos, conTutor, errores, aplicar);
     }

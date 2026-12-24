@@ -27,6 +27,8 @@ import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.GeneracionDeCargos;
 import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.NuevoCargo;
 import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.NuevoPago;
 import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.PagoDto;
+import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.PagoEnLineaDto;
+import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.Recibo;
 import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.ResultadoGeneracion;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.seguridad.Rol;
@@ -155,6 +157,22 @@ public class AdminCobranzaEscolarResource {
     public PagoDto cancelarPago(@PathParam("slug") String slug, @PathParam("id") Long id,
                                 @Valid @NotNull CancelacionPago e) {
         return cobranza.cancelarPago(escuela(slug), id, e.motivo(), sesion.usuario());
+    }
+
+    @GET
+    @Path("/pagos/{id}/recibo")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.CAJA})
+    @Transactional
+    public Recibo recibo(@PathParam("slug") String slug, @PathParam("id") Long id) {
+        return cobranza.recibo(acceso.comoPersonal(slug, Rol.CAJA), id);
+    }
+
+    @GET
+    @Path("/pagos-en-linea")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO, Rol.CAJA})
+    @Transactional
+    public List<PagoEnLineaDto> pagosEnLinea(@PathParam("slug") String slug) {
+        return cobranza.pagosEnLinea(acceso.comoPersonal(slug, Rol.CAJA));
     }
 
     @GET

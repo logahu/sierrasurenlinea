@@ -73,6 +73,18 @@ export interface PagoEscolar {
   estado: 'APLICADO' | 'CANCELADO'; motivoCancelacion: string | null;
   aplicado: { cargoId: number; descripcion: string; monto: number }[];
 }
+/** Recibo para imprimir o mandar; grupo, RVOE y CCT son los del ciclo actual. */
+export interface Recibo {
+  escuela: string; rvoe: string | null; cct: string | null; direccion: string | null; telefonoEscuela: string | null;
+  alumnoId: number; alumno: string; grupo: string | null; tutor: string | null; telefono: string | null;
+  /** Quién lo recibió; null si se pagó en línea. */
+  cobro: string | null; pago: PagoEscolar;
+}
+/** Pago hecho por la familia en el portal. */
+export interface PagoEnLinea {
+  pagoId: number; folio: number; alumnoId: number; alumno: string; tutor: string | null; monto: number;
+  sinAplicar: number; recibido: string; reembolsado: boolean;
+}
 export interface EstadoDeCuenta {
   alumnoId: number; alumno: string; saldo: number; saldoVencido: number; beca: Beca | null; cargos: Cargo[]; pagos: PagoEscolar[];
 }
@@ -155,8 +167,12 @@ export function resumenImportacion(r: ResultadoImportacion): string {
   if (r.conTutor) partes.push(`${r.conTutor} con tutor`);
   if (r.omitidos) partes.push(`${r.omitidos} ya ${r.omitidos === 1 ? 'estaba' : 'estaban'}`);
   const texto = partes.join(' · ');
+  if (r.errores.length && r.aplicado) {
+    return `Listo: ${texto}. ${r.errores.length === 1 ? 'Falta 1 renglón' : `Faltan ${r.errores.length} renglones`} por corregir; `
+      + 'corrígelos y sube otra vez el mismo archivo: los que ya se guardaron no se repiten.';
+  }
   if (r.errores.length) {
-    return `${r.errores.length} ${r.errores.length === 1 ? 'renglón tiene' : 'renglones tienen'} errores; corrígelos y vuelve a subir el archivo. (${texto})`;
+    return `${r.errores.length} ${r.errores.length === 1 ? 'renglón tiene' : 'renglones tienen'} errores. Corrígelos y vuelve a subir el archivo${r.nuevos ? ', o guarda solo los correctos' : ''}. (${texto})`;
   }
   return r.aplicado ? `Listo: ${texto}.` : `Todo bien: ${texto}. Revisa y confirma para guardar.`;
 }

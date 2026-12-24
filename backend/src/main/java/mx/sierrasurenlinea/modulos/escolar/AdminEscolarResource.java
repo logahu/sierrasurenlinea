@@ -162,15 +162,17 @@ public class AdminEscolarResource {
 
     /**
      * Alta masiva desde un CSV (el cuerpo es el texto del archivo). Sin confirmar = vista previa:
-     * revisa todo y no guarda nada. Con confirmar=true guarda solo si no hubo errores.
+     * revisa todo y no guarda nada. Con confirmar=true guarda solo si no hubo errores; con
+     * soloCorrectos=true, guarda los renglones buenos y devuelve los que fallaron.
      */
     @POST
     @Path("/alumnos/importar")
     @Consumes({"text/csv", MediaType.TEXT_PLAIN})
     @Transactional
     public ImportacionDeAlumnos.Resultado importar(@PathParam("slug") String slug,
-                                                   @QueryParam("confirmar") boolean confirmar, String csv) {
-        return importacion.importar(escuela(slug), csv, confirmar, sesion.usuario());
+                                                   @QueryParam("confirmar") boolean confirmar,
+                                                   @QueryParam("soloCorrectos") boolean soloCorrectos, String csv) {
+        return importacion.importar(escuela(slug), csv, confirmar, soloCorrectos, sesion.usuario());
     }
 
     @GET

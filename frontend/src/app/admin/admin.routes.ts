@@ -86,6 +86,20 @@ export const ADMIN_ROUTES: Routes = [
             loadComponent: () => import('./escolar/cobranza-page').then((m) => m.CobranzaPage),
           },
           {
+            path: 'escuela/:slug/pagos-en-linea',
+            title: 'Pagos en línea · Panel',
+            canActivate: [conPersonalEscolar('CAJA')],
+            data: { personal: true },
+            loadComponent: () => import('./escolar/pagos-en-linea-page').then((m) => m.PagosEnLineaPage),
+          },
+          {
+            path: 'escuela/:slug/caja/:alumno/recibos/:pago',
+            title: 'Recibo de pago · Panel',
+            canActivate: [conPersonalEscolar('CAJA')],
+            data: { personal: true },
+            loadComponent: () => import('./escolar/recibo-page').then((m) => m.ReciboPage),
+          },
+          {
             path: 'cuenta',
             title: 'Mi perfil · Panel',
             loadComponent: () => import('./cuenta-page').then((m) => m.CuentaPage),
@@ -210,6 +224,16 @@ export const ADMIN_ROUTES: Routes = [
                 path: 'negocios/:slug/escolar/cobranza',
                 title: 'Cobranza escolar · Panel',
                 loadComponent: () => import('./escolar/cobranza-page').then((m) => m.CobranzaPage),
+              },
+              {
+                path: 'negocios/:slug/escolar/pagos-en-linea',
+                title: 'Pagos en línea · Panel',
+                loadComponent: () => import('./escolar/pagos-en-linea-page').then((m) => m.PagosEnLineaPage),
+              },
+              {
+                path: 'negocios/:slug/escolar/alumnos/:alumno/recibos/:pago',
+                title: 'Recibo de pago · Panel',
+                loadComponent: () => import('./escolar/recibo-page').then((m) => m.ReciboPage),
               },
               {
                 path: 'negocios/:slug/lealtad',

@@ -6,7 +6,7 @@ import { textosDeNegocio } from '../catalogo/textos';
 export type SeccionNegocio =
   | 'resumen' | 'catalogo' | 'lista' | 'comida' | 'categorias' | 'fotos' | 'equipo'
   | 'identidad' | 'contacto' | 'google' | 'datos' | 'cobros' | 'cobros-config' | 'lealtad' | 'qr' | 'taxis'
-  | 'escolar' | 'escolar-alumnos' | 'escolar-cobranza' | 'escolar-materias' | 'escolar-calificaciones'
+  | 'escolar' | 'escolar-alumnos' | 'escolar-cobranza' | 'escolar-en-linea' | 'escolar-materias' | 'escolar-calificaciones'
   | 'escolar-asistencia' | 'escolar-personal' | 'escolar-circulares';
 
 export interface Enlace {
@@ -34,7 +34,13 @@ const SECCIONES_ESCUELA: { titulo: string; enlaces: Enlace[] }[] = [
       { texto: 'Materias y periodos', ruta: ['escolar', 'materias'], seccion: 'escolar-materias' },
     ],
   },
-  { titulo: 'Cobranza', enlaces: [{ texto: 'Cobranza y caja', ruta: ['escolar', 'cobranza'], seccion: 'escolar-cobranza' }] },
+  {
+    titulo: 'Cobranza',
+    enlaces: [
+      { texto: 'Cobranza y caja', ruta: ['escolar', 'cobranza'], seccion: 'escolar-cobranza' },
+      { texto: 'Pagos en línea', ruta: ['escolar', 'pagos-en-linea'], seccion: 'escolar-en-linea' },
+    ],
+  },
   { titulo: 'Comunicación', enlaces: [{ texto: 'Circulares', ruta: ['escolar', 'circulares'], seccion: 'escolar-circulares' }] },
   { titulo: 'Personal', enlaces: [{ texto: 'Maestros y caja', ruta: ['escolar', 'personal'], seccion: 'escolar-personal' }] },
 ];

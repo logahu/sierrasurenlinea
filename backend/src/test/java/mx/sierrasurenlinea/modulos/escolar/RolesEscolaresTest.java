@@ -179,6 +179,13 @@ class RolesEscolaresTest {
         como(marta).when().get(base + "/cobranza/adeudos").then().statusCode(200);
         como(marta).when().get(base + "/cobranza/conceptos").then().statusCode(200);
         int pago = como(dueno).when().get(base + "/cobranza/alumnos/" + ana).then().extract().path("pagos[0].id");
+        // Da el recibo que cobró, con su nombre, y ve lo que pagaron en línea; el maestro no.
+        como(marta).when().get(base + "/cobranza/pagos/" + pago + "/recibo").then().statusCode(200)
+                .body("cobro", equalTo("Caja Marta")).body("grupo", equalTo("Primaria 3.º A")).body("pago.folio", equalTo(1))
+                .body("pago.aplicado", hasSize(1));
+        como(marta).when().get(base + "/cobranza/pagos-en-linea").then().statusCode(200).body("", hasSize(0));
+        como(rosa).when().get(base + "/cobranza/pagos/" + pago + "/recibo").then().statusCode(403);
+        como(rosa).when().get(base + "/cobranza/pagos-en-linea").then().statusCode(403);
         como(marta).body(Map.of("motivo", "x")).when().post(base + "/cobranza/pagos/" + pago + "/cancelar").then().statusCode(403);
         como(marta).body(Map.of("porcentaje", 50)).when().put(base + "/cobranza/alumnos/" + ana + "/beca").then().statusCode(403);
         como(marta).when().get(base + "/cobranza/reglas").then().statusCode(403);
@@ -188,6 +195,7 @@ class RolesEscolaresTest {
         // Nadie del personal entra a otra escuela.
         String otra = escuela(dueno, "Otro colegio de prueba");
         como(marta).when().get("/api/admin/negocios/" + otra + "/escolar/alumnos").then().statusCode(403);
+        como(dueno).when().get("/api/admin/negocios/" + otra + "/escolar/cobranza/pagos/" + pago + "/recibo").then().statusCode(404);
         como(rosa).when().get("/api/admin/negocios/" + otra + "/escolar/personal/mis-grupos").then().statusCode(403);
 
         // Sin acceso, el maestro ya no entra.
