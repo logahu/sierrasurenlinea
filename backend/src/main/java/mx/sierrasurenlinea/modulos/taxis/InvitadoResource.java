@@ -99,6 +99,18 @@ public class InvitadoResource {
         return Viajes.dto(v, true);
     }
 
+    @Inject
+    Opiniones opiniones;
+
+    @POST
+    @Path("/viaje/calificacion")
+    @Transactional
+    public Viajes.ViajeDto calificar(@HeaderParam(CLAVE) String clave, @Valid @NotNull Opiniones.NuevaCalificacion c) {
+        Viaje v = Invitados.conClave(clave, true);
+        opiniones.calificar(v, c);
+        return Viajes.dto(v, true);
+    }
+
     private static Negocio sitio(String slug) {
         return Negocio.visiblePorSlug(slug, false).orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe ese sitio."));
     }

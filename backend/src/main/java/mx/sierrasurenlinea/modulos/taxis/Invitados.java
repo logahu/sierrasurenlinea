@@ -192,6 +192,7 @@ public class Invitados {
             v.destinoLng = null;
             v.invitadoHash = null;
             MensajeViaje.delete("viaje", v);
+            CalificacionViaje.update("comentario = null where id = ?1", v.id);
         }
         return viejos.size();
     }

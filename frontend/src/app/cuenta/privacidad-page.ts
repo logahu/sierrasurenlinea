@@ -48,6 +48,8 @@ import { cambiarNoContar, noContar } from '../visitantes';
         <li>Datos de contacto: número de teléfono celular y, de forma opcional, correo electrónico.</li>
         <li>Datos de entrega: dirección, referencias y, si decides marcarlo, el punto de entrega en el mapa (tu ubicación).</li>
         <li>Datos de tus pedidos: productos o servicios solicitados, fechas, montos estimados y su estado.</li>
+        <li>En los taxis: las calificaciones, los comentarios y las quejas o sugerencias que mandes. El presidente del sitio las recibe;
+          en una queja o sugerencia ve tu nombre y tu teléfono para darte respuesta.</li>
         <li>De forma opcional: tu foto de perfil.</li>
         <li>Tus permisos: cuándo aceptaste este aviso y los términos (y qué versión), y si aceptaste recibir promociones.</li>
       </ul>

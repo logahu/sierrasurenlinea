@@ -53,12 +53,46 @@ export interface ViajeTaxi {
   mensajes: MensajeViaje[];
   /** Hora pedida (viaje programado); null = ahora. */
   programadoPara: string | null;
+  /** La que le puse yo (solo la ve el pasajero). */
+  calificacion?: number | null;
+  /** Promedio del chofer que va por mí; null con menos de 3 calificaciones. */
+  promedioChofer?: Promedio | null;
   /** Lo pidió sin cuenta: su celular no está confirmado. */
   invitado?: boolean;
   /** El pasajero lo canceló a menos de 15 min de la hora. */
   cancelacionTardia: boolean;
   /** Rol de turnos (solo base y chofer): a quién se le ofrece y los segundos que le quedan, o si quedó abierto. */
   oferta?: { chofer: ChoferBreve | null; restan: number | null; abierto: boolean } | null;
+}
+
+export interface Promedio { promedio: number; total: number }
+
+export type TipoQueja = 'QUEJA' | 'SUGERENCIA';
+export type EstadoQueja = 'NUEVA' | 'EN_REVISION' | 'RESUELTA';
+export type AsuntoQueja = 'TRATO' | 'MANEJO' | 'TARIFA' | 'UNIDAD' | 'DEMORA' | 'OTRO';
+export const ASUNTOS_QUEJA: Record<AsuntoQueja, string> = {
+  TRATO: 'Trato del chofer', MANEJO: 'Forma de manejar', TARIFA: 'Cobro o tarifa', UNIDAD: 'Estado del taxi',
+  DEMORA: 'Tardó o no llegó', OTRO: 'Otra cosa',
+};
+export const ESTADOS_QUEJA: Record<EstadoQueja, string> = { NUEVA: 'Nueva', EN_REVISION: 'En revisión', RESUELTA: 'Resuelta' };
+
+/** Queja o sugerencia con folio. {@code pasajero} y {@code respondio} solo vienen en el panel. */
+export interface Queja {
+  id: number;
+  folio: string;
+  sitio: string;
+  tipo: TipoQueja;
+  asunto: AsuntoQueja;
+  texto: string;
+  estado: EstadoQueja;
+  respuesta: string | null;
+  respondio: string | null;
+  viaje: string | null;
+  nombreChofer: string | null;
+  pasajero: { nombre: string; telefono: string } | null;
+  prueba: boolean;
+  creado: string;
+  actualizado: string;
 }
 
 export interface SolicitudViaje {
@@ -284,6 +318,23 @@ export class ViajesApi {
   }
   escribir(id: number, texto: string): Observable<ViajeTaxi> {
     return this.http.post<ViajeTaxi>(`${this.base}/viajes/${id}/mensajes`, { texto });
+  }
+
+  /** {@code clave}: la del viaje sin cuenta, o null con cuenta. */
+  calificar(id: number, clave: string | null, estrellas: number, comentario: string | null): Observable<ViajeTaxi> {
+    const c = { estrellas, comentario };
+    return clave ? this.http.post<ViajeTaxi>(`${this.sinCuenta}/viaje/calificacion`, c, this.con(clave))
+      : this.http.post<ViajeTaxi>(`${this.base}/viajes/${id}/calificacion`, c);
+  }
+  /** El último viaje terminado sin calificar; null si no hay. */
+  porCalificar(): Observable<ViajeTaxi | null> {
+    return this.http.get<ViajeTaxi | null>(`${this.base}/viajes/por-calificar`);
+  }
+  quejas(): Observable<Queja[]> {
+    return this.http.get<Queja[]>(`${this.base}/quejas`);
+  }
+  quejarse(sitio: string, q: { tipo: TipoQueja; asunto: AsuntoQueja; texto: string; viajeId: number | null }): Observable<Queja> {
+    return this.http.post<Queja>(`${this.base}/sitios/${encodeURIComponent(sitio)}/quejas`, q);
   }
 
   // ---- Sin cuenta: la clave del viaje va en la cabecera X-Viaje

@@ -1,7 +1,7 @@
 import { CurrencyPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { of } from 'rxjs';
+import { catchError, of } from 'rxjs';
 import { AdminApi } from '../admin.api';
 import { mensajeDeError } from '../autorizacion';
 import { PantallasTv } from '../pantallas-tv';
@@ -15,10 +15,11 @@ import { Marca, MapaViaje } from '../../mapa/mapa-viaje';
 import { km, minutosEnTaxi } from '../../mapa/ubicacion';
 import { esFoto } from '../../compartido/avatares';
 import { ESTADOS, conteo, detalleDia, serviciosPorFuera, textoAccion } from './asistencia';
+import { OpinionesSitio } from './opiniones-sitio';
 import { ChoferTaxi, EdicionChofer, EdicionUnidad, EstadoChofer, FilaLista, TaxisApi, TipoMovimiento, UnidadTaxi, ViajesSitio } from './taxis.api';
 import { Dialogo } from '../../compartido/dialogo';
 
-type Vista = 'viajes' | 'mapa' | 'lista' | 'hoy' | 'unidades' | 'choferes' | 'turno';
+type Vista = 'viajes' | 'mapa' | 'lista' | 'hoy' | 'unidades' | 'choferes' | 'opiniones' | 'turno';
 
 const RAPIDOS_BASE = ['Ya va la unidad', 'Llega en 5 minutos', 'Por ahora no hay unidades libres'];
 
@@ -61,7 +62,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
  */
 @Component({
   selector: 'app-taxis-page',
-  imports: [NegocioTabs, PantallasTv, NgTemplateOutlet, DatePipe, CurrencyPipe, Avatar, ChatViaje, MapaViaje],
+  imports: [NegocioTabs, OpinionesSitio, PantallasTv, NgTemplateOutlet, DatePipe, CurrencyPipe, Avatar, ChatViaje, MapaViaje],
   template: `
     @if (!sesion.esBase()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="taxis" /> }
 
@@ -469,6 +470,8 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
           </section>
         }
 
+        @case ('opiniones') { <app-opiniones-sitio [slug]="slug()" (cambio)="quejas.reload()" /> }
+
         @case ('turno') {
           <section class="ficha">
             <h2>Turno del sitio</h2>
@@ -683,11 +686,17 @@ export class TaxisPage {
     stream: ({ params }) => (params ? this.admin.negocio(params) : of(undefined)),
   });
 
+  protected readonly quejas = rxResource({
+    params: () => (this.resumen.value()?.esPresidente ? this.slug() : undefined),
+    stream: ({ params }) => this.api.quejas(params).pipe(catchError(() => of([]))),
+  });
+  protected readonly sinResolver = computed(() => (this.quejas.value() ?? []).filter((q) => q.estado !== 'RESUELTA').length);
+
   protected readonly vistas = computed<[Vista, string][]>(() => [
     ['viajes', 'Viajes' + (this.viajes.value()?.activos.length ? ` (${this.viajes.value()!.activos.length})` : '')],
     ['mapa', 'Mapa'],
     ['lista', 'Pase de lista'], ['hoy', 'Chofer del día'], ['unidades', 'Unidades'], ['choferes', 'Choferes'],
-    ...(this.resumen.value()?.esPresidente ? [['turno', 'Turno'] as [Vista, string]] : []),
+    ...(this.resumen.value()?.esPresidente ? [['opiniones', 'Quejas y calificaciones' + (this.sinResolver() ? ` (${this.sinResolver()})` : '')] as [Vista, string], ['turno', 'Turno'] as [Vista, string]] : []),
   ]);
   protected readonly choferesActivos = computed(() => (this.choferes.value() ?? []).filter((c) => c.activo));
 

@@ -115,6 +115,8 @@ public class Viajes {
     }
 
     /**
+     * {@code calificacion}: la que puso este pasajero; {@code promedioChofer}: null con menos de 3.
+     * Las dos solo van para el pasajero.
      * {@code etaMinutos}/{@code distanciaKm}: del taxi al punto de recogida (asignado) o al destino
      * (a bordo, si se marcó en el mapa); aproximados, sin servicio de rutas.
      */
@@ -128,7 +130,8 @@ public class Viajes {
                            Instant creado, Instant asignado, Instant llego, Instant aBordo, Instant terminado,
                            Instant cancelado, String canceladoPor, String motivoCancelacion, boolean prueba,
                            List<MensajeDto> mensajes, Instant programadoPara, boolean cancelacionTardia,
-                           Oferta oferta, BigDecimal recargo, boolean invitado) {
+                           Oferta oferta, BigDecimal recargo, boolean invitado,
+                           Integer calificacion, Opiniones.Promedio promedioChofer) {
     }
 
     /**
@@ -181,7 +184,9 @@ public class Viajes {
                 paraPasajero || !Viaje.SOLICITADO.equals(v.estado) || (v.ofertaChofer == null && !v.rolAbierto) ? null
                         : new Oferta(TaxiDtos.ChoferBreve.de(v.ofertaChofer),
                                 v.ofertaChofer == null ? null : RolDeTurnos.restan(v, Instant.now()), v.rolAbierto),
-                v.recargo, v.invitado);
+                v.recargo, v.invitado,
+                paraPasajero ? Opiniones.estrellasDe(v) : null,
+                paraPasajero && v.chofer != null && Viaje.CON_CHOFER.contains(v.estado) ? Opiniones.delChofer(v.chofer) : null);
     }
 
     // ------------------------------------------------------------------ Pedir

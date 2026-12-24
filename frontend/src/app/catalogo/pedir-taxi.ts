@@ -7,7 +7,9 @@ import { MapaViaje } from '../mapa/mapa-viaje';
 import { Router, RouterLink } from '@angular/router';
 import { mensajeDeError } from '../admin/autorizacion';
 import { ClienteSesionService } from '../cuenta/cliente-sesion';
+import { CalificarViaje } from './calificar-viaje';
 import { MiViaje } from './mi-viaje';
+import { QuejasTaxi } from './quejas-taxi';
 import { ViajeTaxi, ViajesApi, cuandoTexto, faltaInvitado, fechaLocal, guardarClaveInvitado, leerClaveInvitado, horaLocal, marcasLibres, problemaHora, programadoIso, recargoA } from './viaje';
 import { ColoniasService, clave } from '../colonias/colonias';
 import { Negocio, Producto } from './catalogo.model';
@@ -23,7 +25,7 @@ import { Dialogo } from '../compartido/dialogo';
  */
 @Component({
   selector: 'app-pedir-taxi',
-  imports: [CurrencyPipe, RouterLink, MiViaje, MapaUbicacion, MapaViaje],
+  imports: [CurrencyPipe, RouterLink, CalificarViaje, QuejasTaxi, MiViaje, MapaUbicacion, MapaViaje],
   template: `
     <section class="taxi" [class.con-viaje]="!!viaje()" aria-labelledby="t-pedir">
       @if (viaje(); as v) {
@@ -169,6 +171,12 @@ import { Dialogo } from '../compartido/dialogo';
 
       <div class="columna">
       @if (!viaje()) {
+      @if (porCalificar.value(); as p) {
+        <section class="hoja" aria-label="Califica tu último viaje">
+          <app-calificar-viaje [viaje]="p" (hecho)="porCalificar.set($event)" />
+          <p class="nota">Viaje {{ p.folio }} con {{ p.sitio }}, a {{ p.destino }}.</p>
+        </section>
+      }
       @if (programados.value()?.length) {
         <section class="hoja programados" aria-label="Tus viajes programados">
           <h3>Tus viajes programados</h3>
@@ -206,6 +214,8 @@ import { Dialogo } from '../compartido/dialogo';
         </section>
       }
       }
+
+      @if (conCuenta() && !viaje()) { <app-quejas-taxi [slug]="negocio().slug" [viajeId]="porCalificar.value()?.sitioSlug === negocio().slug ? porCalificar.value()!.id : null" /> }
 
       @if (zonas().length) {
         <section class="hoja tarifas" aria-labelledby="t-tarifas">
@@ -369,6 +379,12 @@ export class PedirTaxi {
   protected readonly programados = rxResource({
     params: () => this.conCuenta(),
     stream: ({ params }) => (params ? this.viajes.programados() : of([] as ViajeTaxi[])),
+  });
+
+  /** Mi último viaje terminado, si no lo he calificado. */
+  protected readonly porCalificar = rxResource({
+    params: () => this.conCuenta() && !this.viaje(),
+    stream: ({ params }) => (params ? this.viajes.porCalificar().pipe(catchError(() => of(null))) : of(null)),
   });
 
   /** Taxis libres y tiempo de llegada del más cercano (con cuenta, mientras no hay viaje). */
