@@ -196,7 +196,7 @@ private fun textoEnvio(ui: UiEstado, turno: MiTurno, activo: Boolean, ultimoMs: 
     }
     return when {
         !ui.quiereCompartir -> "No estás compartiendo tu ubicación: tu taxi no aparece en el mapa."
-        turno.dia.estado != Turno.EN_SERVICIO -> "Se compartirá cuando estés en servicio."
+        !Turno.trabajando(turno.dia.estado) -> "Se compartirá cuando estés en servicio."
         error != null -> "⚠️ $error"
         !activo -> "Iniciando…"
         ultimoMs == null -> "📡 Buscando tu ubicación…"
@@ -211,7 +211,7 @@ private fun Acciones(turno: MiTurno, cargando: Boolean, onAccion: (String, Strin
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         turno.acciones.forEach { accion ->
-            val textoBoton = Turno.textoAccion(accion) +
+            val textoBoton = Turno.textoAccion(accion, turno.dia.estado) +
                 if (accion == Turno.COMIDA) " (${turno.minutosComida} min)" else ""
             val alTocar: () -> Unit = {
                 if (Turno.pideMotivo(accion)) {

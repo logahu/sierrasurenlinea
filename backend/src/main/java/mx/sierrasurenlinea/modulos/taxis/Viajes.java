@@ -480,9 +480,10 @@ public class Viajes {
         }
         Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(chofer, mx.sierrasurenlinea.plataforma.comun.Hora.hoy()), Instant.now());
         if (!Asistencia.EN_SERVICIO.equals(dia.estado())) {
+            boolean ocupado = Asistencia.OCUPADO.equals(dia.estado());
             throw Errores.de(Status.CONFLICT, porBase
-                    ? chofer.nombre + " no está en servicio ahora."
-                    : "Para tomar viajes tienes que estar en servicio.");
+                    ? chofer.nombre + (ocupado ? " está ocupado con otro pasaje." : " no está en servicio ahora.")
+                    : ocupado ? "Estás ocupado. Márcate libre para tomar viajes." : "Para tomar viajes tienes que estar en servicio.");
         }
         Viaje.enCursoDe(chofer).filter(otro -> !otro.id.equals(v.id)).ifPresent(otro -> {
             throw Errores.de(Status.CONFLICT, porBase

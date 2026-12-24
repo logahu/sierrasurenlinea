@@ -27,6 +27,7 @@ describe('Pantallas para TV', () => {
     const u = { numero: '1', chofer: 'Luis R.', enViaje: null };
     expect(estadoUnidad({ ...u, estado: 'EN_SERVICIO' }).texto).toBe('Libre');
     expect(estadoUnidad({ ...u, estado: 'EN_SERVICIO', enViaje: 'T-1' }).clase).toBe('azul');
+    expect(estadoUnidad({ ...u, estado: 'OCUPADO' })).toEqual({ texto: 'Ocupado', clase: 'azul' });
     expect(estadoUnidad({ ...u, estado: 'SIN_LISTA' }).texto).toBe('Sin llegar');
   });
 

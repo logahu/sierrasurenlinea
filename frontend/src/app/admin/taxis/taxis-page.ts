@@ -14,7 +14,7 @@ import { ESTADOS_VIAJE, Nocturno, ViajeTaxi, cuandoTexto, minutosDesde, notaReca
 import { Marca, MapaViaje } from '../../mapa/mapa-viaje';
 import { km, minutosEnTaxi } from '../../mapa/ubicacion';
 import { esFoto } from '../../compartido/avatares';
-import { ESTADOS, conteo, detalleDia, textoAccion } from './asistencia';
+import { ESTADOS, conteo, detalleDia, serviciosPorFuera, textoAccion } from './asistencia';
 import { ChoferTaxi, EdicionChofer, EdicionUnidad, EstadoChofer, FilaLista, TaxisApi, TipoMovimiento, UnidadTaxi, ViajesSitio } from './taxis.api';
 import { Dialogo } from '../../compartido/dialogo';
 
@@ -43,6 +43,7 @@ export function indicadoresBase(
     programados: viajes?.programados.length ?? 0,
     libres: con.filter((f) => f.dia?.estado === 'EN_SERVICIO' && !f.enViaje).length,
     enViaje: con.filter((f) => f.enViaje).length,
+    ocupados: con.filter((f) => f.dia?.estado === 'OCUPADO').length,
     pausa: con.filter((f) => f.dia?.estado === 'COMIDA' || f.dia?.estado === 'PERMISO').length,
   };
 }
@@ -78,6 +79,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
         <div [class.atender]="k.esperan"><dt>Viajes en espera</dt><dd>{{ k.esperan }}</dd></div>
         <div class="bien"><dt>Choferes libres</dt><dd>{{ k.libres }}</dd></div>
         <div><dt>En viaje</dt><dd>{{ k.enViaje }}</dd></div>
+        <div><dt>Ocupados</dt><dd>{{ k.ocupados }}</dd></div>
         <div><dt>Comida o permiso</dt><dd>{{ k.pausa }}</dd></div>
         <div><dt>Unidades con chofer</dt><dd>{{ r.conChoferHoy }}<small> de {{ r.unidades }}</small></dd></div>
         <div><dt>Programados</dt><dd>{{ k.programados }}</dd></div>
@@ -276,8 +278,8 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
           <section class="ficha">
             <h2>Pase de lista</h2>
             <p class="ayuda">Al pasarle lista a un titular sugerido queda como chofer del día de su unidad. La comida es de
-              1 hora, una vez al día; el permiso lleva motivo. El chofer también puede salir a comer, pedir permiso y
-              reactivarse desde su celular.</p>
+              1 hora, una vez al día; el permiso lleva motivo. «Ocupado» es con pasaje de la calle o de una llamada. El chofer
+              también puede marcarlo, salir a comer, pedir permiso y reactivarse desde su celular.</p>
             @if (lista.value(); as filas) {
               @let c = cuenta();
               <div class="conteo" role="group" aria-label="Filtrar el pase de lista">
@@ -286,6 +288,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                   <button type="button" [class.on]="filtroLista() === e" [attr.aria-pressed]="filtroLista() === e" (click)="filtroLista.set(e)">{{ estados[e].texto }} <b>{{ c[e] }}</b></button>
                 }
               </div>
+              @if (porFuera(); as n) { <p class="ayuda">Servicios por fuera de la app hoy: <b>{{ n }}</b></p> }
               <ul class="lista">
                 @for (f of filasVisibles(); track f.chofer?.id ?? 'u' + f.unidad?.id) {
                   <li class="fila-lista" [class.sin-confirmar]="f.unidad && !f.confirmado">
@@ -613,7 +616,7 @@ export class TaxisPage {
     const ahora = this.ahora();
     const taxis: Marca[] = (this.mapa.value() ?? []).map((t) => ({
       id: 't' + t.chofer.id, tipo: 'taxi', lat: +t.lat, lng: +t.lng, etiqueta: t.unidad ?? undefined, apagado: !t.vigente,
-      color: t.enViaje ? '#1864ab' : t.estado === 'EN_SERVICIO' ? '#2b8a3e' : '#f08c00',
+      color: t.enViaje ? '#1864ab' : t.estado === 'EN_SERVICIO' ? '#2b8a3e' : t.estado === 'OCUPADO' ? '#1864ab' : '#f08c00',
       detalle: `${t.chofer.nombre} · ${t.enViaje ? 'en viaje ' + t.enViaje : ESTADOS[t.estado].texto} · hace ${minutosDesde(t.actualizado, ahora)} min`,
     }));
     const esperan: Marca[] = (this.viajes.value()?.activos ?? [])
@@ -625,7 +628,7 @@ export class TaxisPage {
   /** En servicio pero sin ubicación reciente en el mapa. */
   protected readonly sinUbicacion = computed(() => {
     const con = new Set((this.mapa.value() ?? []).filter((t) => t.vigente).map((t) => t.chofer.id));
-    return (this.lista.value() ?? []).filter((f) => f.chofer && f.dia?.estado === 'EN_SERVICIO' && !con.has(f.chofer.id))
+    return (this.lista.value() ?? []).filter((f) => f.chofer && (f.dia?.estado === 'EN_SERVICIO' || f.dia?.estado === 'OCUPADO') && !con.has(f.chofer.id))
       .map((f) => f.chofer!.nombre);
   });
   /** Choferes en servicio y sin viaje: a quienes se les puede asignar. */
@@ -652,9 +655,10 @@ export class TaxisPage {
     return (this.lista.value() ?? []).filter((f) => !e || f.dia?.estado === e);
   });
   protected readonly indicadores = computed(() => indicadoresBase(this.viajes.value(), this.lista.value()));
+  protected readonly porFuera = computed(() => serviciosPorFuera(this.lista.value() ?? []));
   protected readonly cuenta = computed(() => conteo(this.lista.value() ?? []));
   protected readonly estados = ESTADOS;
-  protected readonly ordenEstados = ['EN_SERVICIO', 'COMIDA', 'PERMISO', 'SIN_LISTA', 'FALTA', 'TERMINO'] as const;
+  protected readonly ordenEstados = ['EN_SERVICIO', 'OCUPADO', 'COMIDA', 'PERMISO', 'SIN_LISTA', 'FALTA', 'TERMINO'] as const;
   protected readonly detalle = detalleDia;
   protected readonly textoAccion = textoAccion;
   protected readonly foto = esFoto;

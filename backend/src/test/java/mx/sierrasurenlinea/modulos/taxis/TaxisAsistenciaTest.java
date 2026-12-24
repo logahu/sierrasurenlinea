@@ -78,7 +78,7 @@ class TaxisAsistenciaTest {
         como(base).body(mov("LLEGADA", null)).when().post(BASE + "/lista/" + ana).then().statusCode(200)
                 .body(fila + ".confirmado", equalTo(true))
                 .body(fila + ".dia.estado", equalTo("EN_SERVICIO"))
-                .body(fila + ".acciones", contains("COMIDA", "PERMISO", "SALIDA"));
+                .body(fila + ".acciones", contains("OCUPADO", "COMIDA", "PERMISO", "SALIDA"));
         // A Beto no se le pasa lista sin unidad.
         como(base).body(mov("LLEGADA", null)).when().post(BASE + "/lista/" + beto).then().statusCode(409);
 

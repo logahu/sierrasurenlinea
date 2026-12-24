@@ -8,8 +8,8 @@ import type { EstadoViaje, Nocturno, ViajeTaxi } from '../../catalogo/viaje';
 /** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o null. */
 export interface ChoferBreve { id: number; nombre: string; telefono: string; avatar: string | null }
 
-export type TipoMovimiento = 'LLEGADA' | 'FALTA' | 'COMIDA' | 'PERMISO' | 'REGRESO' | 'SALIDA';
-export type EstadoChofer = 'SIN_LISTA' | 'EN_SERVICIO' | 'COMIDA' | 'PERMISO' | 'FALTA' | 'TERMINO';
+export type TipoMovimiento = 'LLEGADA' | 'FALTA' | 'COMIDA' | 'PERMISO' | 'OCUPADO' | 'REGRESO' | 'SALIDA';
+export type EstadoChofer = 'SIN_LISTA' | 'EN_SERVICIO' | 'OCUPADO' | 'COMIDA' | 'PERMISO' | 'FALTA' | 'TERMINO';
 
 export interface MovimientoDia {
   tipo: TipoMovimiento;
@@ -169,6 +169,8 @@ export interface MiTurno {
   dia: EstadoDia;
   acciones: TipoMovimiento[];
   minutosComida: number;
+  /** Hora de su viaje programado si es en los próximos 60 min. */
+  proximoProgramado: string | null;
 }
 
 /** Panel de un sitio de taxis (administrador, presidente y base) y el turno del chofer. */
@@ -290,7 +292,11 @@ export class TaxisApi {
   miTurno(): Observable<MiTurno> {
     return this.http.get<MiTurno>(`${environment.apiUrl}/chofer/hoy`);
   }
-  /** El chofer: comida, permiso (con motivo), regreso o fin de turno. */
+  /** Cómo le salió el servicio por el que está ocupado (opcional). */
+  motivoOcupado(motivo: string): Observable<MiTurno> {
+    return this.http.put<MiTurno>(`${environment.apiUrl}/chofer/ocupado`, { motivo });
+  }
+  /** El chofer: ocupado, comida, permiso (con motivo), regreso o fin de turno. */
   miEstado(tipo: TipoMovimiento, motivo: string | null = null): Observable<MiTurno> {
     return this.http.post<MiTurno>(`${environment.apiUrl}/chofer/estado`, { tipo, motivo });
   }

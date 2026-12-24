@@ -28,7 +28,7 @@ const URGE = 180;
       <dl class="kpis">
         <div [class.atender]="k.esperan"><dt>Esperan chofer</dt><dd>{{ k.esperan }}</dd></div>
         <div><dt>Unidades libres</dt><dd>{{ k.libres }}</dd></div>
-        <div><dt>En viaje</dt><dd>{{ k.enViaje }}</dd></div>
+        <div><dt>En viaje u ocupadas</dt><dd>{{ k.enViaje }}</dd></div>
         <div><dt>Comida o permiso</dt><dd>{{ k.pausa }}</dd></div>
       </dl>
       <div class="tablero">

@@ -12,6 +12,7 @@ class TurnoTest {
     fun comparteSoloEnServicioYSiElChoferQuiere() {
         assertTrue(Turno.debeCompartir(Turno.EN_SERVICIO, quiereCompartir = true))
         assertFalse(Turno.debeCompartir(Turno.EN_SERVICIO, quiereCompartir = false))
+        assertTrue(Turno.debeCompartir(Turno.OCUPADO, quiereCompartir = true))
     }
 
     @Test
@@ -33,5 +34,6 @@ class TurnoTest {
         assertEquals("En servicio", Turno.textoEstado(Turno.EN_SERVICIO))
         assertEquals("OTRO", Turno.textoEstado("OTRO"))
         assertEquals("Ya regresé", Turno.textoAccion(Turno.REGRESO))
+        assertEquals("Ya quedé libre", Turno.textoAccion(Turno.REGRESO, Turno.OCUPADO))
     }
 }
