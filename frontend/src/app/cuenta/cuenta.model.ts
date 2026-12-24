@@ -48,6 +48,7 @@ export interface MiPedido {
   totalEstimado: number | null;
   estado: 'POR_PAGAR' | 'NUEVO' | 'ACEPTADO' | 'EN_CAMINO' | 'ENTREGADO' | 'CANCELADO';
   creado: string;
+  negocioSlug?: string;
 }
 
 export interface LineaCliente {

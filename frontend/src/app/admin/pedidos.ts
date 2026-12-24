@@ -5,6 +5,18 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { EstadoPedido, Pedido } from './admin.model';
 
+export interface OpcionRepartidor {
+  id: number;
+  nombre: string;
+  /** Atiende a todos los negocios. */
+  general: boolean;
+}
+
+/** Se le puede poner repartidor: en curso, a domicilio y no es una cita. */
+export function llevaRepartidor(p: Pick<Pedido, 'estado' | 'modo' | 'entrega'>): boolean {
+  return ['NUEVO', 'ACEPTADO', 'EN_CAMINO'].includes(p.estado) && p.modo !== 'CITA' && p.entrega !== 'RECOGER';
+}
+
 /** Pedidos del panel y notificaciones push del celular. */
 @Injectable({ providedIn: 'root' })
 export class PedidosService {
@@ -21,6 +33,16 @@ export class PedidosService {
 
   cambiarEstado(id: number, estado: EstadoPedido): Observable<Pedido> {
     return this.http.put<Pedido>(`${this.base}/pedidos/${id}/estado`, { estado });
+  }
+
+  /** Quiénes pueden llevar este pedido (del negocio y generales). */
+  repartidores(id: number): Observable<OpcionRepartidor[]> {
+    return this.http.get<OpcionRepartidor[]>(`${this.base}/pedidos/${id}/repartidores`);
+  }
+
+  /** null = queda libre para que otro lo tome. */
+  asignar(id: number, repartidorId: number | null): Observable<Pedido> {
+    return this.http.put<Pedido>(`${this.base}/pedidos/${id}/repartidor`, { repartidorId });
   }
 
   // ---- Notificaciones push

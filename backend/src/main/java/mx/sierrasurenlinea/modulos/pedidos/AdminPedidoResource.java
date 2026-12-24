@@ -60,6 +60,9 @@ public class AdminPedidoResource {
     Notificador notificador;
 
     @Inject
+    Encargos encargos;
+
+    @Inject
     jakarta.enterprise.event.Event<PedidoCambioDeEstado> cambios;
 
     public record LineaDto(String nombre, int cantidad, BigDecimal precioUnitario, String unidad, BigDecimal subtotal,
@@ -129,14 +132,7 @@ public class AdminPedidoResource {
     public PedidoDto cambiarEstado(@PathParam("id") Long id, @Valid @NotNull CambioEstado c) {
         Usuario u = sesion.usuario();
         sinEmpleados(u);
-        Pedido p = Pedido.findById(id);
-        boolean general = Rol.REPARTIDOR.equals(u.rol) && u.negocio == null && p != null && p.aDomicilio();
-        if (p == null || !(u.esDueno() || general || (u.negocio != null && u.negocio.id.equals(p.negocio.id)))) {
-            throw Errores.de(Status.NOT_FOUND, "No existe ese pedido.");
-        }
-        if (Pedido.MODO_TAXI.equals(p.modo)) {
-            throw Errores.de(Status.CONFLICT, "Los viajes en taxi se atienden en «Mi sitio» (base) o en «Mi turno» (chofer).");
-        }
+        Pedido p = suyo(u, id);
         boolean repartidor = Rol.REPARTIDOR.equals(u.rol);
         if (repartidor && p.repartidor != null && !p.repartidor.id.equals(u.id)) {
             throw Errores.de(Status.CONFLICT, "Ese pedido ya lo tomó " + p.repartidor.nombre + ".");
@@ -165,6 +161,51 @@ public class AdminPedidoResource {
         cambios.fire(new PedidoCambioDeEstado(p, antes, nuevo));
         // Avisa al cliente (si activó los avisos) cuando ya se guardó el cambio.
         estadoCambiado.fire(new EstadoCambiado(p.id));
+        return PedidoDto.de(p);
+    }
+
+    /**
+     * El pedido, si le toca a este usuario. Con candado, para que no choquen dos repartidores que lo
+     * aceptan al mismo tiempo ni el cliente que lo está cancelando.
+     */
+    private static Pedido suyo(Usuario u, Long id) {
+        Pedido p = Pedido.findById(id, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        boolean general = Rol.REPARTIDOR.equals(u.rol) && u.negocio == null && p != null && p.aDomicilio();
+        if (p == null || !(u.esDueno() || general || (u.negocio != null && u.negocio.id.equals(p.negocio.id)))) {
+            throw Errores.de(Status.NOT_FOUND, "No existe ese pedido.");
+        }
+        if (Pedido.MODO_TAXI.equals(p.modo)) {
+            throw Errores.de(Status.CONFLICT, "Los viajes en taxi se atienden en «Mi sitio» (base) o en «Mi turno» (chofer).");
+        }
+        return p;
+    }
+
+    // ---------------------------------------------------------------- quién lo lleva
+
+    public record OpcionRepartidor(Long id, String nombre, boolean general) {
+    }
+
+    /** {@code repartidorId} null = queda libre para que otro lo tome. */
+    public record Asignacion(Long repartidorId) {
+    }
+
+    @GET
+    @Path("/pedidos/{id}/repartidores")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO})
+    @Transactional
+    public List<OpcionRepartidor> repartidores(@PathParam("id") Long id) {
+        return encargos.repartidoresPara(suyo(sesion.usuario(), id)).stream()
+                .map(r -> new OpcionRepartidor(r.id, r.nombre, r.negocio == null)).toList();
+    }
+
+    @PUT
+    @Path("/pedidos/{id}/repartidor")
+    @RolesAllowed({Rol.DUENO, Rol.ENCARGADO})
+    @Transactional
+    public PedidoDto asignar(@PathParam("id") Long id, @NotNull Asignacion a) {
+        Usuario u = sesion.usuario();
+        Pedido p = suyo(u, id);
+        encargos.asignar(u, p, a.repartidorId());
         return PedidoDto.de(p);
     }
 
