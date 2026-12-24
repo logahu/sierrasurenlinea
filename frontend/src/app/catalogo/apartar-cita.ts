@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { BotonAvisos } from '../cuenta/boton-avisos';
 import { ClienteSesionService } from '../cuenta/cliente-sesion';
@@ -7,7 +7,9 @@ import { CarritoService, LineaCarrito, TEXTOS_AGENDA, bloquesDeCita, totalDe } f
 import { Negocio, Producto } from './catalogo.model';
 import { precioConUnidad } from './contacto';
 import { CitaElegida, ElegirHorario } from './elegir-horario';
+import { ElegirServicios } from './elegir-servicios';
 import { EnviarPedido } from './enviar-pedido';
+import { MAXIMO_SIN_AGRUPAR } from './servicios';
 
 /**
  * Apartar una cita en una sola pantalla: a la izquierda los servicios y a la derecha con quién,
@@ -15,7 +17,7 @@ import { EnviarPedido } from './enviar-pedido';
  */
 @Component({
   selector: 'app-apartar-cita',
-  imports: [RouterLink, ElegirHorario, BotonAvisos],
+  imports: [RouterLink, ElegirHorario, ElegirServicios, BotonAvisos],
   template: `
     @let n = negocio();
     @if (listo(); as l) {
@@ -34,28 +36,33 @@ import { EnviarPedido } from './enviar-pedido';
       <div class="columnas">
         <section aria-labelledby="t-servicio">
           <h2 id="t-servicio">1. Elige tu servicio</h2>
-          <ng-content />
-          <ul class="servicios">
-            @for (p of productos(); track p.id) {
-              <li [class.elegido]="elegidos().has(p.id)">
-                <button type="button" (click)="alternar(p)" [attr.aria-pressed]="elegidos().has(p.id)">
-                  <img [src]="p.imagenUrl" alt="" width="72" height="72" loading="lazy" />
-                  <span class="texto">
-                    <strong>{{ p.nombre }}</strong>
-                    @if (p.descripcion) { <span>{{ p.descripcion }}</span> }
-                  </span>
-                  <span class="precio">{{ precio(p) }}</span>
-                  <span class="marca" aria-hidden="true">{{ elegidos().has(p.id) ? '✓' : '+' }}</span>
-                </button>
-                <a [routerLink]="['/', n.slug, 'producto', p.id]" [attr.aria-label]="'Ver fotos y detalles de ' + p.nombre">Ver detalles</a>
-              </li>
-            } @empty {
-              <li class="vacio">Por ahora no hay servicios en esta categoría.</li>
-            }
-          </ul>
+          @if (agrupa()) {
+            <app-elegir-servicios [slug]="n.slug" [servicios]="catalogo()" [categorias]="n.categorias" [categoria]="categoria()"
+                                  [elegidos]="elegidos()" (alternar)="alternar($event)" />
+          } @else {
+            <ng-content />
+            <ul class="servicios">
+              @for (p of productos(); track p.id) {
+                <li [class.elegido]="elegidos().has(p.id)">
+                  <button type="button" (click)="alternar(p)" [attr.aria-pressed]="elegidos().has(p.id)">
+                    <img [src]="p.imagenUrl" alt="" width="72" height="72" loading="lazy" />
+                    <span class="texto">
+                      <strong>{{ p.nombre }}</strong>
+                      @if (p.descripcion) { <span>{{ p.descripcion }}</span> }
+                    </span>
+                    <span class="precio">{{ precio(p) }}</span>
+                    <span class="marca" aria-hidden="true">{{ elegidos().has(p.id) ? '✓' : '+' }}</span>
+                  </button>
+                  <a [routerLink]="['/', n.slug, 'producto', p.id]" [attr.aria-label]="'Ver fotos y detalles de ' + p.nombre">Ver detalles</a>
+                </li>
+              } @empty {
+                <li class="vacio">Por ahora no hay servicios en esta categoría.</li>
+              }
+            </ul>
+          }
         </section>
 
-        <section class="hoja" aria-labelledby="t-horario" id="apartar">
+        <section class="hoja horario" aria-labelledby="t-horario" id="apartar" #hoja>
           <h2 id="t-horario">2. Elige tu horario</h2>
           <app-elegir-horario [slug]="n.slug" [servicios]="bloques()" [(seleccion)]="cita" />
 
@@ -93,6 +100,12 @@ import { EnviarPedido } from './enviar-pedido';
           <p class="nota">{{ nota }}</p>
         </section>
       </div>
+      @if (lineas().length && faltaBajar()) {
+        <div class="barra" role="region" aria-label="Resumen de tu cita">
+          <span><strong>{{ lineas().length }} {{ lineas().length === 1 ? 'servicio' : 'servicios' }}</strong> {{ total() }}</span>
+          <button type="button" class="btn-principal" (click)="irAlHorario()">{{ cita() ? 'Revisar mi cita' : 'Elegir horario' }}</button>
+        </div>
+      }
     }
   `,
   styleUrl: './apartar-cita.scss',
@@ -103,6 +116,8 @@ export class ApartarCita {
   readonly productos = input.required<Producto[]>();
   /** Todo lo que ofrece el negocio, para quitar de la cita lo que ya no existe. */
   readonly catalogo = input.required<Producto[]>();
+  /** La categoría de la dirección, para abrirla en la lista agrupada. */
+  readonly categoria = input<string | undefined>();
 
   private readonly carrito = inject(CarritoService);
   private readonly pendiente = inject(CitaPendiente);
@@ -110,6 +125,10 @@ export class ApartarCita {
   private readonly router = inject(Router);
   protected readonly cliente = inject(ClienteSesionService);
   private readonly horario = viewChild(ElegirHorario);
+  private readonly hoja = viewChild<ElementRef<HTMLElement>>('hoja');
+  /** El horario queda más abajo de lo que se ve: sale la barra para llegar a él. */
+  protected readonly faltaBajar = signal(false);
+  protected readonly agrupa = computed(() => this.catalogo().length > MAXIMO_SIN_AGRUPAR);
 
   protected readonly nota = TEXTOS_AGENDA.nota;
   protected readonly precio = precioConUnidad;
@@ -138,6 +157,18 @@ export class ApartarCita {
   protected readonly listo = signal<{ folio: string | null; cita: string | null } | null>(null);
 
   constructor() {
+    effect((alLimpiar) => {
+      const hoja = this.hoja()?.nativeElement;
+      if (!hoja || typeof IntersectionObserver === 'undefined') {
+        this.faltaBajar.set(false);
+        return;
+      }
+      const o = new IntersectionObserver(([e]) => this.faltaBajar.set(!e.isIntersecting && e.boundingClientRect.top > 0),
+        // No basta con que asome: cuenta como a la vista cuando pasa del tercio de abajo.
+        { rootMargin: '0px 0px -33% 0px' });
+      o.observe(hoja);
+      alLimpiar(() => o.disconnect());
+    });
     // En cuanto cambia algo, el aviso de error anterior ya no aplica.
     effect(() => {
       if (this.claveCita()) this.error.set(null);
@@ -153,6 +184,11 @@ export class ApartarCita {
     const slug = this.negocio().slug;
     if (this.elegidos().has(p.id)) this.carrito.quitar(slug, p.id);
     else this.carrito.agregar(slug, p, 1, 'CITA');
+  }
+
+  protected irAlHorario(): void {
+    const suave = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.hoja()?.nativeElement.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'start' });
   }
 
   protected quitar(l: LineaCarrito): void {

@@ -91,7 +91,7 @@
 
   @if (n && aparta() && productos.hasValue()) {
     <!-- Citas con el diseño nuevo: servicio y horario en la misma pantalla. -->
-    <app-apartar-cita [negocio]="n" [productos]="visibles()" [catalogo]="productos.value() ?? []"><ng-container [ngTemplateOutlet]="filtros" /></app-apartar-cita>
+    <app-apartar-cita [negocio]="n" [productos]="visibles()" [catalogo]="productos.value() ?? []" [categoria]="categoria()"><ng-container [ngTemplateOutlet]="filtros" /></app-apartar-cita>
   } @else {
   <ng-container [ngTemplateOutlet]="filtros" />
   <h2 class="section-title">{{ titulo() }}</h2>
