@@ -4,6 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import { AdminApi } from '../admin.api';
 import { mensajeDeError } from '../autorizacion';
+import { PantallasTv } from '../pantallas-tv';
 import { NegocioTabs } from '../negocios/negocio-tabs';
 import { SesionService } from '../sesion';
 import { Avatar } from '../../compartido/avatar';
@@ -59,7 +60,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
  */
 @Component({
   selector: 'app-taxis-page',
-  imports: [NegocioTabs, NgTemplateOutlet, DatePipe, CurrencyPipe, Avatar, ChatViaje, MapaViaje],
+  imports: [NegocioTabs, PantallasTv, NgTemplateOutlet, DatePipe, CurrencyPipe, Avatar, ChatViaje, MapaViaje],
   template: `
     @if (!sesion.esBase()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="taxis" /> }
 
@@ -90,6 +91,8 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
             (click)="cambiarMapaPasajero(!r.mapaPasajero)">{{ r.mapaPasajero ? 'Apagar' : 'Activar' }}</button>
         </div>
       }
+
+      <app-pantallas-tv [slug]="slug()" modulo="taxis" />
 
       <nav class="vistas" aria-label="Secciones del sitio">
         @for (v of vistas(); track v[0]) {

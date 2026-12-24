@@ -54,9 +54,24 @@ class VisitaResourceTest {
     }
 
     @Test
+    void cuentaLosEscaneosDeCadaCodigoQr() {
+        visitar("/qr/belleza/agendar", true);
+        visitar("/qr/belleza/agendar", true);
+        visitar("/qr/belleza/resena", true);
+        visitar("/qr/belleza/resena", false);
+        given().auth().oauth2(Sesiones.dueno()).when().get("/api/admin/qr/belleza").then().statusCode(200)
+                .body("agendar.hoy", equalTo(2)).body("agendar.ultimos30", equalTo(2)).body("agendar.total", equalTo(2))
+                .body("resena.total", equalTo(1));
+        given().when().get("/api/admin/qr/belleza").then().statusCode(401);
+        // En el tablero no son páginas vistas.
+        given().auth().oauth2(Sesiones.dueno()).when().get("/api/admin/tablero?dias=7").then().statusCode(200)
+                .body("paginas.ruta", org.hamcrest.Matchers.not(hasItem("/qr/belleza/agendar")));
+    }
+
+    @Test
     void rechazaRutasQueNoSonDelSitio() {
         for (String mala : new String[]{"", "turamohoy", "/../etc", "/TuRamo", "/a/b", "/x?y=1",
-                "/" + "a".repeat(61), "/turamohoy/producto/abc"}) {
+                "/" + "a".repeat(61), "/turamohoy/producto/abc", "/qr/belleza", "/qr/belleza/otro"}) {
             given().contentType(ContentType.JSON).body("{\"ruta\":\"" + mala + "\"}")
                     .when().post("/api/visitas")
                     .then().statusCode(400);

@@ -97,7 +97,8 @@ public class TableroResource {
         Map<String, Long> visitasPorRuta = new HashMap<>();
         long visitasPrevias = 0;
         for (VisitaDia v : filas) {
-            if (solo != null && !deNegocio(v.ruta, solo.slug)) {
+            // Un código QR escaneado no es una página: lleva a una, que ya se cuenta.
+            if (v.ruta.startsWith("/qr/") || solo != null && !deNegocio(v.ruta, solo.slug)) {
                 continue;
             }
             if (v.dia.isBefore(desde)) {

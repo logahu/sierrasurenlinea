@@ -55,6 +55,22 @@ export const routes: Routes = [
     title: 'Mi cita · Sierra Sur en Línea',
     loadComponent: () => import('./cita/cita-page').then((m) => m.CitaPage),
   },
+  // Pantallas para TV (enlace de solo lectura que se crea en el panel) y códigos QR impresos; antes de /:negocio.
+  {
+    path: 'tv/agenda/:token',
+    title: 'Agenda · Pantalla para TV',
+    loadComponent: () => import('./tv/agenda-tv-page').then((m) => m.AgendaTvPage),
+  },
+  {
+    path: 'tv/taxis/:token',
+    title: 'Base de taxis · Pantalla para TV',
+    loadComponent: () => import('./tv/base-tv-page').then((m) => m.BaseTvPage),
+  },
+  {
+    path: 'qr/:negocio/:destino',
+    title: 'Sierra Sur en Línea',
+    loadComponent: () => import('./qr/qr-page').then((m) => m.QrPage),
+  },
   // La página de cada giro ahora es el directorio filtrado: /giro/flores → /?giro=flores
   {
     path: 'giro/:slug',

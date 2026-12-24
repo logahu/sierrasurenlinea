@@ -32,6 +32,8 @@ export class App {
   protected readonly folio = signal<string | null>(null);
   /** En /admin se oculta el menú de negocios: el panel tiene su propia barra. */
   protected readonly enPanel = signal(false);
+  /** Pantallas para TV: ocupan todo, sin encabezado ni pie. */
+  protected readonly enTv = signal(false);
   protected readonly instalar = inject(InstalarApp);
   protected readonly cliente = inject(ClienteSesionService);
   /** Sesión del panel: muestra «Mi panel» en el encabezado. */
@@ -53,12 +55,13 @@ export class App {
         tap((ruta) => {
           this.folio.set(null);
           this.enPanel.set(esRutaDelPanel(ruta));
-          temporada.mostrar(!esRutaDelPanel(ruta));
+          this.enTv.set(ruta.startsWith('/tv/'));
+          temporada.mostrar(!esRutaDelPanel(ruta) && !ruta.startsWith('/tv/'));
           // En Mi cuenta y en la confirmación del pedido ya se ve el seguimiento.
           this.enCuenta.set(ruta === '/cuenta' || ruta.endsWith('/pedido'));
         }),
-        // El panel no cuenta como visita.
-        switchMap((ruta) => (esRutaDelPanel(ruta) ? of(null) : visitas.registrar(ruta))),
+        // El panel y las TV no cuentan como visita; los códigos QR se cuentan en su página.
+        switchMap((ruta) => (esRutaDelPanel(ruta) || /^\/(tv|qr)\//.test(ruta) ? of(null) : visitas.registrar(ruta))),
         takeUntilDestroyed(),
       )
       .subscribe((total) => this.folio.set(total === null ? null : folio(total)));

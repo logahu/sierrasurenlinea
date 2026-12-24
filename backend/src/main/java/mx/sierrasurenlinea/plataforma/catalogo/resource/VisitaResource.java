@@ -33,10 +33,10 @@ public class VisitaResource {
     /**
      * Solo se aceptan las formas de ruta que existen en el sitio:
      * "/", "/{negocio}", "/{negocio}/producto/{id}", "/giro/{giro}" y, para los clics en la
-     * publicidad, "/anuncio/{id}". Así nadie puede llenar la tabla con rutas inventadas.
+     * publicidad, "/anuncio/{id}", y los códigos QR, "/qr/{negocio}/agendar" y "/qr/{negocio}/resena". Así nadie puede llenar la tabla con rutas inventadas.
      */
     static final Pattern RUTA_VALIDA = Pattern.compile(
-            "^/(anuncio/\\d{1,9}|giro/[a-z0-9-]{1,40}|[a-z0-9-]{1,60}(/producto/\\d{1,9})?)?$");
+            "^/(anuncio/\\d{1,9}|qr/[a-z0-9-]{1,60}/(agendar|resena)|giro/[a-z0-9-]{1,40}|[a-z0-9-]{1,60}(/producto/\\d{1,9})?)?$");
 
     /** Robots que se identifican como tales (buscadores y vistas previas de enlaces): no se cuentan. */
     static final Pattern ROBOT = Pattern.compile(

@@ -28,8 +28,8 @@ export class VisitasService {
     // equipo) ni quien lo pidió en el aviso de privacidad: solo se consulta el total.
     const medir = !this.cliente.cliente()?.probador && !this.equipo.activa() && !noContar();
     const contar = medir && !yaContada(ruta);
-    // Los clics en la publicidad (/anuncio/5) usan este contador, pero no son una página.
-    const { visitantes, deshacer } = medir && negocio !== 'anuncio'
+    // Los clics en la publicidad (/anuncio/5) y los códigos QR usan este contador, pero no son una página.
+    const { visitantes, deshacer } = medir && negocio !== 'anuncio' && !ruta.startsWith('/qr/')
       ? visitantesDeHoy(ruta, this.entrada, this.negocioDeEntrada === negocio)
       : { visitantes: [], deshacer: () => undefined };
     return this.http

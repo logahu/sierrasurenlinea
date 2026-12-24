@@ -1,3 +1,4 @@
+@if (!enTv()) {
 <header class="barra">
   <div class="contenedor fila">
     <a class="marca" routerLink="/">
@@ -38,12 +39,13 @@
     <app-carrusel-negocios class="contenedor" [negocios]="lista" />
   }
 </header>
+}
 
 <!-- Adorno de temporada (Navidad, Reyes…): cuelga bajo la barra y se va al bajar. No sale en el panel. -->
-@if (!enPanel()) { <app-papel-picado class="adorno-temporada" /> }
+@if (!enPanel() && !enTv()) { <app-papel-picado class="adorno-temporada" /> }
 
 @if (ultimoPedido.actual(); as p) {
-  @if (!enPanel() && !enCuenta()) {
+  @if (!enPanel() && !enCuenta() && !enTv()) {
     <div class="aviso-pedido" role="status">
       <span class="palomita" aria-hidden="true">✓</span>
       <p>
@@ -56,11 +58,12 @@
   }
 }
 
-<main class="contenedor">
+<main [class.contenedor]="!enTv()" [class.tv]="enTv()">
   <router-outlet />
   <app-dialogo />
 </main>
 
+@if (!enTv()) {
 <footer class="pie">
   <div class="contenedor fila-pie">
     <span>© {{ anio }} Sierra Sur en Línea, de SSL Tech · Miahuatlán de Porfirio Díaz, Oax. · <a routerLink="/conocenos">Conócenos</a> · <a routerLink="/consultoria">SSL Tech · Consultoría</a> · <a routerLink="/ayuda">Ayuda</a> · <a routerLink="/terminos">Términos</a> · <a routerLink="/privacidad">Aviso de privacidad</a> · <a [routerLink]="equipo.activa() ? equipo.inicio() : '/admin/entrar'">Acceso para negocios</a></span>
@@ -70,3 +73,4 @@
     @if (folio(); as f) { <span class="folio" aria-hidden="true">{{ f }}</span> }
   </div>
 </footer>
+}

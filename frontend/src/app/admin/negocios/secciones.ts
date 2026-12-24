@@ -5,7 +5,7 @@ import { textosDeNegocio } from '../catalogo/textos';
 /** Sección del negocio que está abierta. */
 export type SeccionNegocio =
   | 'resumen' | 'catalogo' | 'lista' | 'comida' | 'categorias' | 'fotos' | 'equipo'
-  | 'identidad' | 'contacto' | 'google' | 'datos' | 'cobros' | 'cobros-config' | 'lealtad' | 'taxis'
+  | 'identidad' | 'contacto' | 'google' | 'datos' | 'cobros' | 'cobros-config' | 'lealtad' | 'qr' | 'taxis'
   | 'escolar' | 'escolar-alumnos' | 'escolar-cobranza' | 'escolar-materias' | 'escolar-calificaciones'
   | 'escolar-asistencia' | 'escolar-personal' | 'escolar-circulares';
 
@@ -89,7 +89,10 @@ export function seccionesDe(
     {
       // Programa de lealtad: cualquier negocio lo puede activar o apagar.
       titulo: 'Clientes',
-      enlaces: [{ texto: 'Programa de lealtad', ruta: ['lealtad'], seccion: 'lealtad' }],
+      enlaces: [
+        { texto: 'Programa de lealtad', ruta: ['lealtad'], seccion: 'lealtad' },
+        { texto: 'Códigos QR', ruta: ['qr'], seccion: 'qr' },
+      ],
     },
     {
       titulo: 'Datos del negocio',

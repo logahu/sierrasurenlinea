@@ -216,6 +216,11 @@ export const ADMIN_ROUTES: Routes = [
                 title: 'Programa de lealtad · Panel',
                 loadComponent: () => import('./lealtad/lealtad-page').then((m) => m.LealtadPage),
               },
+              {
+                path: 'negocios/:slug/qr',
+                title: 'Códigos QR · Panel',
+                loadComponent: () => import('./negocios/codigos-qr-page').then((m) => m.CodigosQrPage),
+              },
               { path: 'negocios/:slug/datos', pathMatch: 'full', redirectTo: 'negocios/:slug/datos/identidad' },
               {
                 path: 'negocios/:slug/datos/:seccion',

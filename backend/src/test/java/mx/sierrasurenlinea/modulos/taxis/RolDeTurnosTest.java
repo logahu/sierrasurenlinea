@@ -78,6 +78,10 @@ class RolDeTurnosTest {
         });
     }
 
+    private void estado(String estado) {
+        como(dueno).body(Map.of("estado", estado)).when().put("/api/admin/negocios/" + SLUG + "/estado").then().statusCode(200);
+    }
+
     private void activar(boolean activo) {
         como(dueno).body(Map.of("activo", activo, "segundos", 30)).when().put(sitio + "/rol").then().statusCode(200)
                 .body("rolTurnos", equalTo(activo)).body("rolSegundos", equalTo(30));
@@ -126,6 +130,34 @@ class RolDeTurnosTest {
 
     private static ValidatableResponse hace(Chofer c, int viaje, String que, Object cuerpo) {
         return como(c.token()).body(cuerpo).when().post("/api/chofer/viajes/" + viaje + "/" + que).then();
+    }
+
+    @Test
+    void laTvDeLaBaseMuestraElTableroSinDatosDelPasajero() {
+        Chofer luis = chofer("Luis Rol Pérez");
+        pedir(pasajero());
+        String pantallas = "/api/admin/pantallas/" + SLUG + "/taxis";
+        String url = como(dueno).body(Map.of("nombre", "TV de la base")).when().post(pantallas).then().statusCode(201).extract().path("url");
+        String tv = "/api/pantalla/taxis/" + url.substring(url.lastIndexOf('/') + 1);
+        // El sitio está en pruebas: se ven también los viajes de las cuentas de prueba.
+        String cuerpo = given().when().get(tv).then().statusCode(200)
+                .body("sitio", equalTo("Sitio Azteca"))
+                .body("viajes.origen", contains("Centro")).body("viajes.destino", contains("Barrio de San José"))
+                .body("viajes.estado", contains("SOLICITADO")).body("viajes.ofrecidoA", contains("Luis R."))
+                .body("rol.chofer", contains("Luis R.")).body("rol[0].ofrecido", org.hamcrest.Matchers.notNullValue())
+                .body("unidades.find { it.chofer == 'Luis R.' }.estado", equalTo("EN_SERVICIO"))
+                .extract().asString();
+        org.junit.jupiter.api.Assertions.assertFalse(cuerpo.contains("Paty") || cuerpo.contains("telefono"), cuerpo);
+        estado("PUBLICO");
+        try {
+            given().when().get(tv).then().statusCode(200).body("viajes", empty());
+        } finally {
+            estado("PRUEBAS");
+        }
+        como(luis.token()).when().get(pantallas).then().statusCode(403);
+        int id = como(dueno).when().get(pantallas).then().extract().path("[0].id");
+        como(dueno).when().delete(pantallas + "/" + id).then().statusCode(204);
+        given().when().get(tv).then().statusCode(410);
     }
 
     @Test
