@@ -25,9 +25,9 @@ describe('panel del sitio de taxis', () => {
     expect(
       indicadoresBase(
         { activos: [{ estado: 'SOLICITADO' }, { estado: 'ASIGNADO' }], programados: [{}] },
-        [fila('EN_SERVICIO'), fila('EN_SERVICIO', 'SIT-1'), fila('COMIDA'), fila('PERMISO'), fila('FALTA'), { chofer: null, dia: null, enViaje: null }],
+        [fila('EN_SERVICIO'), fila('EN_SERVICIO', 'SIT-1'), fila('OCUPADO'), fila('COMIDA'), fila('PERMISO'), fila('FALTA'), { chofer: null, dia: null, enViaje: null }],
       ),
-    ).toEqual({ esperan: 1, programados: 1, libres: 1, enViaje: 1, pausa: 2 });
+    ).toEqual({ esperan: 1, programados: 1, libres: 1, enViaje: 1, ocupados: 1, pausa: 2 });
     expect(indicadoresBase(undefined, undefined).libres).toBe(0);
   });
 });

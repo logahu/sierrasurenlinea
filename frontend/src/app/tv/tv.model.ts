@@ -63,6 +63,7 @@ export function estadoUnidad(u: UnidadTv): { texto: string; clase: 'verde' | 'az
   if (u.enViaje) return { texto: 'En viaje', clase: 'azul' };
   switch (u.estado) {
     case 'EN_SERVICIO': return { texto: 'Libre', clase: 'verde' };
+    case 'OCUPADO': return { texto: 'Ocupado', clase: 'azul' };
     case 'COMIDA': return { texto: 'Comida', clase: 'ambar' };
     case 'PERMISO': return { texto: 'Permiso', clase: 'ambar' };
     case 'FALTA': return { texto: 'Faltó', clase: 'gris' };

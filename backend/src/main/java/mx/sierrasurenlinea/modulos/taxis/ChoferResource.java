@@ -44,8 +44,11 @@ public class ChoferResource {
                           boolean enTurno, LocalDate hoy, TaxiDtos.UnidadDto unidad, boolean esTitular,
                           String asignadoPor, String licencia, LocalDate licenciaVence, boolean licenciaVencida,
                           String nombre, String avatar, Asistencia.EstadoDia dia, List<String> acciones,
-                          int minutosComida) {
+                          int minutosComida, Instant proximoProgramado) {
     }
+
+    /** Si tiene un viaje apartado de aquí a este tiempo, se le advierte al marcarse ocupado. */
+    private static final java.time.Duration PROGRAMADO_PRONTO = java.time.Duration.ofMinutes(60);
 
     @GET
     @Path("/hoy")
@@ -67,6 +70,16 @@ public class ChoferResource {
         return miTurno(u);
     }
 
+    /** Cómo le salió el servicio por el que está ocupado (opcional). */
+    @jakarta.ws.rs.PUT
+    @Path("/ocupado")
+    @Transactional
+    public MiTurno motivoDeOcupado(@Valid @NotNull Viajes.Motivo m) {
+        Usuario u = sesion.usuario();
+        Asistencia.motivoDeOcupado(u, m.motivo());
+        return miTurno(u);
+    }
+
     // ------------------------------------------------------------------ Ubicación en vivo
 
     /** Lo que manda el celular: grados, precisión en metros, rumbo en grados y velocidad en m/s. */
@@ -74,7 +87,7 @@ public class ChoferResource {
     }
 
     /**
-     * El celular del chofer manda dónde va (cada ~10 s). Solo se acepta en servicio; se guarda la
+     * El celular del chofer manda dónde va (cada ~10 s). Solo se acepta en servicio u ocupado; se guarda la
      * última, no el recorrido. Devuelve 204.
      */
     @POST
@@ -87,7 +100,7 @@ public class ChoferResource {
             throw Errores.de(jakarta.ws.rs.core.Response.Status.BAD_REQUEST, "Ubicación fuera de rango.");
         }
         Asistencia.EstadoDia dia = Asistencia.estado(Asistencia.delDia(u, mx.sierrasurenlinea.plataforma.comun.Hora.hoy()), Instant.now());
-        if (!Asistencia.EN_SERVICIO.equals(dia.estado()) && Viaje.enCursoDe(u).isEmpty()) {
+        if (!Asistencia.EN_SERVICIO.equals(dia.estado()) && !Asistencia.OCUPADO.equals(dia.estado()) && Viaje.enCursoDe(u).isEmpty()) {
             UbicacionChofer.borrar(u.id);
             throw Errores.de(jakarta.ws.rs.core.Response.Status.CONFLICT, "Tu ubicación solo se comparte mientras estás en servicio.");
         }
@@ -254,6 +267,9 @@ public class ChoferResource {
                 u.nombre, u.avatar, estado,
                 // Con un viaje en curso no sale a comer, ni pide permiso, ni termina su turno.
                 Viaje.enCursoDe(u).isPresent() ? List.of() : Asistencia.permitidos(estado, false),
-                Asistencia.MINUTOS_COMIDA);
+                Asistencia.MINUTOS_COMIDA,
+                Viaje.<Viaje>find("chofer = ?1 and estado = ?2 and programadoPara <= ?3 order by programadoPara", u,
+                        Viaje.PROGRAMADO, Instant.now().plus(PROGRAMADO_PRONTO)).firstResultOptional()
+                        .map(v -> v.programadoPara).orElse(null));
     }
 }

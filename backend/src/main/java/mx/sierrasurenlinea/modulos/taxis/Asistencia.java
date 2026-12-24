@@ -23,11 +23,12 @@ import java.util.stream.Collectors;
  * <pre>
  *   SIN_LISTA ──LLEGADA──▶ EN_SERVICIO ──COMIDA (1 al día, 1 h)──▶ COMIDA ──REGRESO──▶ EN_SERVICIO
  *       │                     │  └──PERMISO (con motivo)──▶ PERMISO ──REGRESO──┘
+ *       │                     │  └──OCUPADO (pasaje de la calle o de una llamada)──▶ OCUPADO ──REGRESO──┘
  *       └──FALTA──▶ FALTA      └──SALIDA──▶ TERMINO
  *   FALTA y TERMINO vuelven a EN_SERVICIO con LLEGADA (llegó tarde o regresó).
  * </pre>
  *
- * La base pasa lista y marca faltas; la comida, el permiso, el regreso y la salida los puede
+ * La base pasa lista y marca faltas; la comida, el permiso, el ocupado, el regreso y la salida los puede
  * registrar el chofer o la base.
  */
 public final class Asistencia {
@@ -39,6 +40,7 @@ public final class Asistencia {
     static final String FALTA = "FALTA";
     static final String COMIDA = "COMIDA";
     static final String PERMISO = "PERMISO";
+    static final String OCUPADO = "OCUPADO";
     static final String REGRESO = "REGRESO";
     static final String SALIDA = "SALIDA";
 
@@ -85,7 +87,7 @@ public final class Asistencia {
         String estado = switch (ultimo.tipo) {
             case LLEGADA, REGRESO -> EN_SERVICIO;
             case SALIDA -> TERMINO;
-            default -> ultimo.tipo; // COMIDA, PERMISO, FALTA
+            default -> ultimo.tipo; // COMIDA, PERMISO, OCUPADO, FALTA
         };
         Instant vence = null;
         long excedidos = 0;
@@ -111,11 +113,12 @@ public final class Asistencia {
                 if (esBase) r.add(LLEGADA);
             }
             case EN_SERVICIO -> {
+                r.add(OCUPADO);
                 if (!e.comidaUsada()) r.add(COMIDA);
                 r.add(PERMISO);
                 r.add(SALIDA);
             }
-            case COMIDA, PERMISO -> r.add(REGRESO);
+            case COMIDA, PERMISO, OCUPADO -> r.add(REGRESO);
             default -> {
             }
         }
@@ -132,7 +135,7 @@ public final class Asistencia {
         if (!permitidos(e, esBase).contains(tipo)) {
             throw Errores.de(Status.CONFLICT, porQueNo(chofer, e, tipo, esBase));
         }
-        if ((COMIDA.equals(tipo) || PERMISO.equals(tipo) || SALIDA.equals(tipo))) {
+        if (COMIDA.equals(tipo) || PERMISO.equals(tipo) || OCUPADO.equals(tipo) || SALIDA.equals(tipo)) {
             Viaje.enCursoDe(chofer).ifPresent(v -> {
                 throw Errores.de(Status.CONFLICT, chofer.nombre + " trae el viaje " + v.pedido.folio + ". Primero hay que terminarlo.");
             });
@@ -151,12 +154,22 @@ public final class Asistencia {
         nuevo.hora = ahora;
         nuevo.registradoPor = quien;
         nuevo.persist();
-        if (!LLEGADA.equals(tipo) && !REGRESO.equals(tipo)) {
-            // Fuera de servicio: su ubicación deja de mostrarse.
+        if (!LLEGADA.equals(tipo) && !REGRESO.equals(tipo) && !OCUPADO.equals(tipo)) {
+            // Fuera de servicio: su ubicación deja de mostrarse. Ocupado sigue trabajando: la base lo ve.
             UbicacionChofer.borrar(chofer.id);
         }
         Bitacora.anotar(quien, n, ENTIDAD, chofer.id, accion(chofer, unidad, tipo), detalle(sitio, e, tipo, m, ahora));
         return nuevo;
+    }
+
+    /** Cómo le salió el servicio por fuera de la app (la parada, una llamada). Solo mientras sigue ocupado. */
+    static void motivoDeOcupado(Usuario chofer, String motivo) {
+        List<MovimientoAsistencia> movs = delDia(chofer, mx.sierrasurenlinea.plataforma.comun.Hora.hoy());
+        MovimientoAsistencia ultimo = movs.isEmpty() ? null : movs.get(movs.size() - 1);
+        if (ultimo == null || !OCUPADO.equals(ultimo.tipo)) {
+            throw Errores.de(Status.CONFLICT, "Ya no estás ocupado.");
+        }
+        ultimo.motivo = motivo == null || motivo.isBlank() ? null : motivo.trim();
     }
 
     private static String accion(Usuario c, TaxiUnidad u, String tipo) {
@@ -166,6 +179,7 @@ public final class Asistencia {
             case FALTA -> "Marcó falta a " + c.nombre + unidad;
             case COMIDA -> c.nombre + " salió a comer";
             case PERMISO -> c.nombre + " pidió permiso";
+            case OCUPADO -> c.nombre + " está ocupado con pasaje por fuera de la app";
             case REGRESO -> c.nombre + " reactivó su servicio";
             case SALIDA -> c.nombre + " terminó su turno";
             default -> tipo;
@@ -187,7 +201,11 @@ public final class Asistencia {
             case PERMISO -> "A las " + h + ": " + motivo;
             case REGRESO -> {
                 long min = antes.desde() == null ? 0 : Duration.between(antes.desde(), ahora).toMinutes();
-                String de = COMIDA.equals(antes.estado()) ? "la comida" : "el permiso";
+                String de = switch (antes.estado()) {
+                    case COMIDA -> "la comida";
+                    case OCUPADO -> "estar ocupado" + (antes.motivo() == null ? "" : ": " + antes.motivo());
+                    default -> "el permiso";
+                };
                 yield "A las " + h + ", después de " + de + " (" + min + " min"
                         + (antes.minutosExcedidos() > 0 ? ", " + antes.minutosExcedidos() + " min de más" : "") + ")";
             }
@@ -207,6 +225,7 @@ public final class Asistencia {
             case FALTA -> c.nombre + " tiene falta hoy.";
             case COMIDA -> c.nombre + " está en su hora de comida; primero reactiva su servicio.";
             case PERMISO -> c.nombre + " está de permiso; primero reactiva su servicio.";
+            case OCUPADO -> c.nombre + " está ocupado; primero hay que marcarlo libre.";
             case TERMINO -> c.nombre + " ya terminó su turno.";
             default -> c.nombre + " ya está en servicio.";
         };

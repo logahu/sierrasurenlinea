@@ -1,23 +1,24 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
 import { acentoLegible } from '../../color';
 import { Avatar } from '../../compartido/avatar';
 import { esFoto } from '../../compartido/avatares';
-import { ESTADOS, detalleDia, hora, textoAccion } from './asistencia';
+import { ESTADOS, PREGUNTAR_OCUPADO, detalleDia, hora, minutosOcupado, textoAccion } from './asistencia';
 import { mensajeDeError } from '../autorizacion';
-import { TaxisApi, TipoMovimiento, UnidadTaxi } from './taxis.api';
+import { MiTurno, TaxisApi, TipoMovimiento, UnidadTaxi } from './taxis.api';
 import { ViajesChofer } from './viajes-chofer';
 import { CompartirUbicacion } from './compartir-ubicacion';
 import { Dialogo } from '../../compartido/dialogo';
 
 const MOVIMIENTOS: Record<TipoMovimiento, string> = {
-  LLEGADA: 'Pase de lista', FALTA: 'Falta', COMIDA: 'Salió a comer', PERMISO: 'Permiso',
+  LLEGADA: 'Pase de lista', FALTA: 'Falta', COMIDA: 'Salió a comer', PERMISO: 'Permiso', OCUPADO: 'Ocupado',
   REGRESO: 'Reactivó su servicio', SALIDA: 'Terminó su turno',
 };
 
 /**
- * Página de inicio del chofer: su unidad de hoy, el turno y su estado. Desde aquí sale a comer
+ * Página de inicio del chofer: su unidad de hoy, el turno y su estado. Desde aquí se marca ocupado, sale a comer
  * (1 hora, una vez al día), pide permiso con motivo, reactiva su servicio o termina su turno.
  */
 @Component({
@@ -48,7 +49,39 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
         }
       </section>
 
-      <app-viajes-chofer (cambio)="turno.reload()" />
+      @if (t.dia.estado === 'OCUPADO') {
+        <section class="ocupado si" aria-live="polite">
+          <p class="chip azul">Ocupado</p>
+          <p class="detalle">Desde las {{ hora(t.dia.desde!) }}</p>
+          <p class="nota">No se te ofrecen viajes y el pasajero no te ve libre.</p>
+          @if (minutosOcupado(t.dia, ahora()) >= preguntar) {
+            <p class="alerta" role="alert"><b>¿Sigues ocupado?</b> Llevas {{ minutosOcupado(t.dia, ahora()) }} min. Si ya bajó tu pasaje, márcate libre.</p>
+          }
+          @if (t.proximoProgramado; as p) {
+            <p class="alerta">Tienes un viaje programado a las <b>{{ hora(p) }}</b>. Si sigues ocupado 20 minutos antes, pasa a otro chofer.</p>
+          }
+          <button type="button" class="btn primario enorme" [disabled]="ocupado()" (click)="accion('REGRESO')">Ya quedé libre</button>
+          <div class="motivos" role="group" aria-label="¿Cómo salió el servicio? Opcional">
+            <span>¿Cómo salió? (opcional)</span>
+            @for (m of motivosOcupado; track m) {
+              <button type="button" class="btn" [class.on]="t.dia.motivo === m" [attr.aria-pressed]="t.dia.motivo === m" [disabled]="ocupado()"
+                      (click)="motivoOcupado(m)">{{ m }}</button>
+            }
+          </div>
+        </section>
+      } @else if (t.acciones.includes('OCUPADO')) {
+        <section class="ocupado">
+          <button type="button" class="btn enorme" [disabled]="ocupado()" (click)="accion('OCUPADO')">Subí pasaje: marcarme ocupado</button>
+          <p class="nota">Úsalo si te hacen la parada o te llaman. Con un viaje de la app no hace falta.</p>
+        </section>
+      }
+      @if (t.dia.estado === 'OCUPADO' || t.acciones.includes('OCUPADO')) {
+        @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
+      }
+
+      @if (t.dia.estado !== 'OCUPADO') { <app-viajes-chofer (cambio)="turno.reload()" /> }
+
+      @if (t.dia.estado !== 'OCUPADO') {
 
       <section class="estado" [attr.data-estado]="t.dia.estado" aria-live="polite">
         <p class="chip" [class]="'chip ' + estados[t.dia.estado].clase">{{ estados[t.dia.estado].texto }}</p>
@@ -60,7 +93,7 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
           <p class="nota">Tienes {{ t.minutosComida }} minutos de comida hoy.</p>
         }
         <div class="acciones">
-          @for (a of t.acciones; track a) {
+          @for (a of otrasAcciones(t.acciones); track a) {
             <button type="button" class="btn" [class.primario]="a === 'REGRESO' || a === 'COMIDA'" [disabled]="ocupado()"
                     (click)="accion(a)">{{ textoAccion(a, t.dia.estado) }}</button>
           }
@@ -75,10 +108,11 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
             </div>
           </form>
         }
-        @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
+        @if (!t.acciones.includes('OCUPADO') && error(); as e) { <p class="error" role="alert">{{ e }}</p> }
       </section>
+      }
 
-      <app-compartir-ubicacion [enServicio]="t.dia.estado === 'EN_SERVICIO'" />
+      <app-compartir-ubicacion [enServicio]="t.dia.estado === 'EN_SERVICIO' || t.dia.estado === 'OCUPADO'" />
 
       @if (t.dia.movimientos.length) {
         <section class="dia">
@@ -120,6 +154,14 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
     .acciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .55rem; }
     .acciones .btn { min-height: 3.1rem; padding-inline: 1rem; font-size: 1rem; }
     .permiso { display: grid; gap: .6rem; }
+    .ocupado { display: grid; gap: .65rem; margin-bottom: 1rem; }
+    .ocupado.si { padding: 1.15rem; border-radius: 1.1rem; background: #eaf3fc; border: 2px solid #1a5a96; color: #173a5c; }
+    .ocupado.si .nota { color: inherit; }
+    .enorme { min-height: 3.8rem; font-size: 1.15rem; font-weight: 700; }
+    .alerta { padding: .7rem .85rem; border-radius: .7rem; background: #fdefd2; color: #6b3a00; }
+    .motivos { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .motivos span { flex-basis: 100%; font-size: .9rem; }
+    .motivos .btn { min-height: 2.75rem; } .motivos .btn.on { background: #1a5a96; border-color: #1a5a96; color: #fff; }
     .permiso input { width: 100%; box-sizing: border-box; }
     .dia ol { list-style: none; margin: 0; padding: 0; display: grid; }
     .dia li { padding: .55rem 0; border-bottom: 1px solid var(--linea); } .dia li:last-child { border-bottom: 0; }
@@ -137,6 +179,9 @@ export class MiTurnoPage {
   protected readonly detalle = detalleDia;
   protected readonly textoAccion = textoAccion;
   protected readonly hora = hora;
+  protected readonly minutosOcupado = minutosOcupado;
+  protected readonly preguntar = PREGUNTAR_OCUPADO;
+  protected readonly motivosOcupado = ['Me hizo la parada', 'Me llamaron'];
   protected readonly foto = esFoto;
   protected readonly turno = rxResource({ stream: () => this.api.miTurno() });
   protected readonly ahora = signal(Date.now());
@@ -159,6 +204,15 @@ export class MiTurnoPage {
     return [u.placas, u.modelo, u.color].filter((x) => !!x).join(' · ');
   }
 
+  /** «Ocupado» tiene su propio botón arriba. */
+  protected otrasAcciones(acciones: TipoMovimiento[]): TipoMovimiento[] {
+    return acciones.filter((a) => a !== 'OCUPADO');
+  }
+
+  protected motivoOcupado(motivo: string): void {
+    this.guardar(this.api.motivoOcupado(motivo));
+  }
+
   protected async accion(tipo: TipoMovimiento, motivo: string | null = null): Promise<void> {
     if (tipo === 'PERMISO' && motivo === null) {
       this.motivo.set('');
@@ -167,9 +221,13 @@ export class MiTurnoPage {
     }
     if (tipo === 'SALIDA' && !(await this.dialogo.confirmar('Dejarás de recibir viajes por hoy.',
       { titulo: '¿Terminar tu turno?', aceptar: 'Terminar turno' }))) return;
+    this.guardar(this.api.miEstado(tipo, motivo));
+  }
+
+  private guardar(cambio: Observable<MiTurno>): void {
     this.ocupado.set(true);
     this.error.set(null);
-    this.api.miEstado(tipo, motivo).subscribe({
+    cambio.subscribe({
       next: (t) => {
         this.ocupado.set(false);
         this.pidiendoPermiso.set(false);

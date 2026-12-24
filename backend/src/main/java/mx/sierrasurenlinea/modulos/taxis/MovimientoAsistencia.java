@@ -16,7 +16,7 @@ import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import java.time.Instant;
 import java.time.LocalDate;
 
-/** Un movimiento del día de un chofer: pase de lista, falta, comida, permiso, regreso o salida. */
+/** Un movimiento del día de un chofer: pase de lista, falta, comida, permiso, ocupado, regreso o salida. */
 @Entity
 @Table(name = "taxi_asistencia")
 public class MovimientoAsistencia extends PanacheEntityBase {
@@ -52,4 +52,8 @@ public class MovimientoAsistencia extends PanacheEntityBase {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "registrado_por")
     public Usuario registradoPor;
+
+    /** Solo OCUPADO: avisos ya enviados por seguir así (ver {@link OcupadosOlvidados}). */
+    @Column(nullable = false)
+    public int avisos;
 }
