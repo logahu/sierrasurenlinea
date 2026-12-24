@@ -89,13 +89,16 @@ import { PLANTILLA_CSV, ResultadoImportacion, pesos, resumenImportacion, valorSi
         <input type="file" accept=".csv,text/csv" (change)="elegirArchivo($any($event.target).files?.[0])" />
       </label>
       @if (resultado(); as r) {
-        <p [class]="r.errores.length ? 'error' : r.aplicado ? 'exito' : 'aviso'" role="status">{{ resumen(r) }}</p>
+        <p [class]="r.aplicado ? 'exito' : r.errores.length ? 'error' : 'aviso'" role="status">{{ resumen(r) }}</p>
         @if (r.errores.length) {
           <ul class="lista">
             @for (e of r.errores; track e.renglon) { <li><span><strong>Renglón {{ e.renglon }}:</strong> {{ e.mensaje }}</span></li> }
           </ul>
-        } @else if (!r.aplicado && r.nuevos > 0) {
-          <div class="acciones"><button type="button" class="btn primario" [disabled]="ocupado()" (click)="importar(true)">Guardar {{ r.nuevos }} alumnos</button></div>
+        }
+        @if (!r.aplicado && r.nuevos > 0) {
+          <div class="acciones"><button type="button" class="btn" [class.primario]="!r.errores.length" [disabled]="ocupado()" (click)="importar(true, r.errores.length > 0)">
+            {{ r.errores.length ? (r.nuevos === 1 ? 'Guardar solo el correcto' : 'Guardar solo los ' + r.nuevos + ' correctos')
+               : r.nuevos === 1 ? 'Guardar 1 alumno' : 'Guardar ' + r.nuevos + ' alumnos' }}</button></div>
         }
       }
       @if (errorImportar(); as e) { <p class="error" role="alert">{{ e }}</p> }
@@ -188,9 +191,9 @@ export class AlumnosPage {
   }
 
   /** Sin confirmar = vista previa. */
-  protected importar(confirmar: boolean): void {
+  protected importar(confirmar: boolean, soloCorrectos = false): void {
     this.ocupado.set(true);
-    this.api.importar(this.slug(), this.csv, confirmar).subscribe({
+    this.api.importar(this.slug(), this.csv, confirmar, soloCorrectos).subscribe({
       next: (r) => {
         this.resultado.set(r);
         this.ocupado.set(false);

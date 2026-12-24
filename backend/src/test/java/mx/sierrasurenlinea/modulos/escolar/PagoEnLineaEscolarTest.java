@@ -164,6 +164,12 @@ class PagoEnLineaEscolarTest {
                 .body("pagos.find { it.folio == 2 }.referencia", containsString("$2500.00 sin aplicar"))
                 .body("pagos.find { it.folio == 2 }.aplicado", hasSize(0));
 
+        // Los dos se ven en la lista de pagos en línea, con lo que quedó sin aplicar.
+        como(dueno).when().get(base + "/cobranza/pagos-en-linea").then().statusCode(200).body("", hasSize(2))
+                .body("find { it.folio == 1 }.alumnoId", equalTo(ana)).body("find { it.folio == 1 }.tutor", equalTo("María López"))
+                .body("find { it.folio == 1 }.sinAplicar", equalTo(0.0f)).body("find { it.folio == 2 }.sinAplicar", equalTo(2500.0f))
+                .body("reembolsado", everyItem(equalTo(false)));
+
         // En caja no se cancela: el dinero está en Mercado Pago.
         int folio1 = como(dueno).when().get(base + "/cobranza/alumnos/" + ana).then().extract().path("pagos.find { it.folio == 1 }.id");
         como(dueno).body(Map.of("motivo", "Error")).when().post(base + "/cobranza/pagos/" + folio1 + "/cancelar").then().statusCode(409)
@@ -179,5 +185,9 @@ class PagoEnLineaEscolarTest {
                 .body("cargos.estado", everyItem(equalTo("PENDIENTE")))
                 .body("cargos", hasSize(cargos.size()));
         como(dueno).when().get(base + "/cobranza/alumnos/" + ana).then().body("pagos.forma", everyItem(not(equalTo("EFECTIVO"))));
+        como(dueno).when().get(base + "/cobranza/pagos-en-linea").then().body("find { it.folio == 1 }.reembolsado", equalTo(true));
+        como(dueno).when().get(base + "/cobranza/pagos/" + folio1 + "/recibo").then().statusCode(200)
+                .body("escuela", equalTo("Colegio pago en línea")).body("tutor", equalTo("María López"))
+                .body("pago.estado", equalTo("CANCELADO")).body("pago.aplicado", hasSize(2));
     }
 }

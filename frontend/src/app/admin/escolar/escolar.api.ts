@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   Adeudo, AlumnoDetalle, AlumnoResumen, Beca, Ciclo, Concepto, EdicionAlumno, EdicionCiclo, EdicionConcepto,
-  EdicionTutor, EstadoDeCuenta, Grupo, NivelEscolar, NuevoGrupo, NuevoPago, PagoEscolar, ReglasCobranza,
+  EdicionTutor, EstadoDeCuenta, Grupo, NivelEscolar, NuevoGrupo, NuevoPago, PagoEnLinea, PagoEscolar, Recibo, ReglasCobranza,
   ResultadoImportacion, ResumenDeEscuela,
 } from './escolar.model';
 import {
@@ -104,9 +104,10 @@ export class EscolarApi {
   }
 
   /** Sin confirmar = vista previa (no guarda nada). */
-  importar(slug: string, csv: string, confirmar: boolean): Observable<ResultadoImportacion> {
+  /** soloCorrectos = guarda los renglones buenos aunque otros tengan errores. */
+  importar(slug: string, csv: string, confirmar: boolean, soloCorrectos = false): Observable<ResultadoImportacion> {
     return this.http.post<ResultadoImportacion>(this.url(slug, '/alumnos/importar'), csv, {
-      params: confirmar ? { confirmar: 'true' } : {},
+      params: { ...(confirmar ? { confirmar: 'true' } : {}), ...(soloCorrectos ? { soloCorrectos: 'true' } : {}) },
       headers: new HttpHeaders({ 'Content-Type': 'text/csv; charset=UTF-8' }),
     });
   }
@@ -160,6 +161,14 @@ export class EscolarApi {
 
   cancelarPago(slug: string, pago: number, motivo: string): Observable<PagoEscolar> {
     return this.http.post<PagoEscolar>(this.url(slug, `/cobranza/pagos/${pago}/cancelar`), { motivo });
+  }
+
+  recibo(slug: string, pago: number): Observable<Recibo> {
+    return this.http.get<Recibo>(this.url(slug, `/cobranza/pagos/${pago}/recibo`));
+  }
+
+  pagosEnLinea(slug: string): Observable<PagoEnLinea[]> {
+    return this.http.get<PagoEnLinea[]>(this.url(slug, '/cobranza/pagos-en-linea'));
   }
 
   adeudos(slug: string): Observable<Adeudo[]> {

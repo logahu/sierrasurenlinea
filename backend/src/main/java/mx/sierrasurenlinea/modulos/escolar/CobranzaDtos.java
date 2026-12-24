@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -88,6 +89,16 @@ public final class CobranzaDtos {
 
     public record PagoDto(Long id, int folio, BigDecimal monto, String forma, String referencia, LocalDate fecha,
                           String estado, String motivoCancelacion, List<Aplicacion> aplicado) {
+    }
+
+    /** Recibo para imprimir o mandar. grupo, rvoe y cct = los del ciclo actual, si está inscrito. cobro = quién lo recibió. */
+    public record Recibo(String escuela, String rvoe, String cct, String direccion, String telefonoEscuela,
+                         Long alumnoId, String alumno, String grupo, String tutor, String telefono, String cobro, PagoDto pago) {
+    }
+
+    /** Un pago hecho en el portal de familias. sinAplicar = lo que no tuvo cargo pendiente al que aplicarse. */
+    public record PagoEnLineaDto(Long pagoId, int folio, Long alumnoId, String alumno, String tutor, BigDecimal monto,
+                                 BigDecimal sinAplicar, Instant recibido, boolean reembolsado) {
     }
 
     public record CancelacionPago(@NotBlank(message = "Escribe por qué se cancela el pago.") @Size(max = 200) String motivo) {

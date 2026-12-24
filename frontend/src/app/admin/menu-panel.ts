@@ -56,6 +56,7 @@ export function menuDe(q: QuienEntra): GrupoMenu[] {
           ? [
               { texto: 'Caja', ruta: `/admin/escuela/${q.negocioSlug}/caja`, icono: 'pedidos', principal: true },
               { texto: 'Adeudos', ruta: `/admin/escuela/${q.negocioSlug}/adeudos`, icono: 'historial', principal: true },
+              { texto: 'Pagos en línea', ruta: `/admin/escuela/${q.negocioSlug}/pagos-en-linea`, icono: 'tablero', principal: true },
             ]
           : []),
         ...(q.veSitioTaxi && q.negocioSlug ? [{ texto: 'Mi sitio', ruta: `/admin/negocios/${q.negocioSlug}/taxis`, icono: 'personas', principal: true }] : []),

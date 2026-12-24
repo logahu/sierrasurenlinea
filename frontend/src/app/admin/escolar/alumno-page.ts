@@ -200,7 +200,7 @@ import { Dialogo } from '../../compartido/dialogo';
             </form>
           }
           @if (recibo(); as r) {
-            <p class="exito" role="status">Pago registrado con folio <strong>{{ r.folio }}</strong> por {{ pesos(r.monto) }}.</p>
+            <p class="exito" role="status">Pago registrado con folio <strong>{{ r.folio }}</strong> por {{ pesos(r.monto) }}. <a [routerLink]="reciboDe(r)">Ver recibo</a></p>
           }
 
           <details>
@@ -245,9 +245,12 @@ import { Dialogo } from '../../compartido/dialogo';
                 <li [class.apagado]="p.estado === 'CANCELADO'">
                   <div><strong>Folio {{ p.folio }}</strong> · {{ pesos(p.monto) }} · {{ forma_(p.forma) }} · {{ p.fecha | date: 'd MMM y' }}
                     <small>{{ aplicadoA(p) }}@if (p.referencia) { · Ref. {{ p.referencia }} }@if (p.estado === 'CANCELADO') { · Cancelado: {{ p.motivoCancelacion }} }</small></div>
-                  @if (p.estado === 'APLICADO' && p.forma !== 'EN_LINEA' && !personal()) {
-                    <button type="button" class="btn peligro" [disabled]="ocupado()" (click)="cancelarPago(p)">Cancelar</button>
-                  }
+                  <span class="botones-tutor">
+                    <a class="btn" [routerLink]="reciboDe(p)" [attr.aria-label]="'Ver recibo folio ' + p.folio">Recibo</a>
+                    @if (p.estado === 'APLICADO' && p.forma !== 'EN_LINEA' && !personal()) {
+                      <button type="button" class="btn peligro" [disabled]="ocupado()" (click)="cancelarPago(p)">Cancelar</button>
+                    }
+                  </span>
                 </li>
               }
             </ul>
@@ -362,6 +365,11 @@ export class AlumnoPage {
 
   protected parentesco(p: Parentesco): string {
     return PARENTESCOS.find((x) => x.clave === p)?.nombre ?? p;
+  }
+
+  protected reciboDe(p: PagoEscolar): (string | number)[] {
+    return this.personal() ? ['/admin/escuela', this.slug(), 'caja', this.id(), 'recibos', p.id]
+      : ['/admin/negocios', this.slug(), 'escolar', 'alumnos', this.id(), 'recibos', p.id];
   }
 
   protected aplicadoA(p: PagoEscolar): string {

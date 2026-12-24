@@ -1,7 +1,8 @@
 import { seccionesDe } from '../negocios/negocio-tabs';
 import { enlaceWhatsApp, recordatorio } from './cobranza-page';
 import { cicloSugerido } from './escuela-page';
-import { Adeudo, Cargo, gradosDe, hoyEnMexico, nombreNivel, periodoDe, pesos, resumenImportacion, saldoDe, telefonoLegible } from './escolar.model';
+import { textoRecibo } from './recibo-page';
+import { Adeudo, Cargo, Recibo, gradosDe, hoyEnMexico, nombreNivel, periodoDe, pesos, resumenImportacion, saldoDe, telefonoLegible } from './escolar.model';
 
 const adeudo: Adeudo = {
   alumnoId: 1, alumno: 'Juan Pérez', grupo: 'Primaria 3.º A', cargosVencidos: 1, saldoVencido: 1100, saldo: 3100,
@@ -38,7 +39,23 @@ describe('control escolar en el panel', () => {
     const base = { renglones: 3, nuevos: 3, omitidos: 0, inscritos: 2, conTutor: 2, errores: [], aplicado: false };
     expect(resumenImportacion(base)).toBe('Todo bien: 3 alumnos nuevos · 2 con grupo · 2 con tutor. Revisa y confirma para guardar.');
     expect(resumenImportacion({ ...base, aplicado: true, omitidos: 1 })).toBe('Listo: 3 alumnos nuevos · 2 con grupo · 2 con tutor · 1 ya estaba.');
-    expect(resumenImportacion({ ...base, errores: [{ renglon: 3, mensaje: 'x' }] })).toMatch(/^1 renglón tiene errores/);
+    expect(resumenImportacion({ ...base, errores: [{ renglon: 3, mensaje: 'x' }] })).toMatch(/^1 renglón tiene errores.*o guarda solo los correctos/);
+    expect(resumenImportacion({ ...base, nuevos: 0, errores: [{ renglon: 3, mensaje: 'x' }] })).not.toContain('correctos');
+    expect(resumenImportacion({ ...base, aplicado: true, errores: [{ renglon: 3, mensaje: 'x' }] })).toMatch(/^Listo:.*Falta 1 renglón por corregir/);
+  });
+
+  it('el recibo se manda por WhatsApp con sus conceptos y dice si se canceló', () => {
+    const r: Recibo = {
+      escuela: 'Colegio Demo', rvoe: null, cct: null, direccion: null, telefonoEscuela: null, alumnoId: 7, alumno: 'Ana Pérez', grupo: null,
+      tutor: 'María', telefono: '9511234567', cobro: 'Marta',
+      pago: { id: 1, folio: 24, monto: 2950, forma: 'EFECTIVO', referencia: null, fecha: '2026-12-24', estado: 'APLICADO', motivoCancelacion: null,
+        aplicado: [{ cargoId: 1, descripcion: 'Colegiatura diciembre', monto: 2600 }, { cargoId: 2, descripcion: 'Uniforme', monto: 350 }] },
+    };
+    expect(textoRecibo(r)).toBe('*Colegio Demo*\nRecibo de pago folio 24\nAlumno: Ana Pérez\n• Colegiatura diciembre: $2,600.00\n'
+      + '• Uniforme: $350.00\nTotal: $2,950.00 (efectivo)\nFecha: 24/12/2026\nGracias por su pago.');
+    const cancelado = textoRecibo({ ...r, pago: { ...r.pago, estado: 'CANCELADO' } });
+    expect(cancelado).toContain('folio 24 (CANCELADO)');
+    expect(cancelado).not.toContain('Gracias');
   });
 
   it('el monto sugerido suma los cargos marcados', () => {

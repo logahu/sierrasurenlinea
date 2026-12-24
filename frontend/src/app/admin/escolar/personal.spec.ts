@@ -13,8 +13,9 @@ describe('personal de la escuela', () => {
     ]]]);
   });
 
-  it('caja solo ve caja y adeudos', () => {
-    expect(textos('CAJA')).toEqual([['Día a día', ['Caja /admin/escuela/colegio/caja', 'Adeudos /admin/escuela/colegio/adeudos']]]);
+  it('caja solo ve caja, adeudos y pagos en línea', () => {
+    expect(textos('CAJA')).toEqual([['Día a día', ['Caja /admin/escuela/colegio/caja', 'Adeudos /admin/escuela/colegio/adeudos',
+      'Pagos en línea /admin/escuela/colegio/pagos-en-linea']]]);
   });
 
   it('el encargado administra el personal desde el menú de la escuela', () => {

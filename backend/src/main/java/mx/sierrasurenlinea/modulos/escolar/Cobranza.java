@@ -17,6 +17,8 @@ import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.GeneracionDeCargos;
 import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.NuevoCargo;
 import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.NuevoPago;
 import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.PagoDto;
+import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.PagoEnLineaDto;
+import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.Recibo;
 import mx.sierrasurenlinea.modulos.escolar.CobranzaDtos.ResultadoGeneracion;
 import mx.sierrasurenlinea.plataforma.catalogo.model.Negocio;
 import mx.sierrasurenlinea.plataforma.comun.Errores;
@@ -45,6 +47,9 @@ import static mx.sierrasurenlinea.modulos.escolar.ConfiguracionEscolar.ENTIDAD;
  */
 @ApplicationScoped
 public class Cobranza {
+
+    /** Los pagos en línea que se listan; los anteriores están en la cuenta de cada alumno. */
+    static final int MAXIMO_EN_LINEA = 200;
 
     private static final Logger LOG = Logger.getLogger(Cobranza.class);
 
@@ -503,6 +508,34 @@ public class Cobranza {
         });
         adeudos.sort(Comparator.comparing(Adeudo::saldoVencido).reversed().thenComparing(Adeudo::alumno));
         return adeudos;
+    }
+
+    /** El recibo de un pago, también si se canceló (lo dice). */
+    public Recibo recibo(Negocio n, Long pagoId) {
+        PagoEscolar p = PagoEscolar.findById(pagoId);
+        if (p == null || !p.negocio.id.equals(n.id)) {
+            throw Errores.de(Status.NOT_FOUND, "No existe ese recibo.");
+        }
+        Alumno a = p.alumno;
+        Grupo g = CicloEscolar.actualDe(n).flatMap(c -> Inscripcion.de(a, c))
+                .filter(i -> Inscripcion.INSCRITO.equals(i.estado)).map(i -> i.grupo).orElse(null);
+        NivelEscolar nivel = g == null ? null : NivelEscolar.de(n, g.nivel).orElse(null);
+        AlumnoTutor paga = AlumnoTutor.<AlumnoTutor>find("alumno = ?1 and paga = true", a).firstResult();
+        return new Recibo(n.nombre, nivel == null ? null : nivel.rvoe, nivel == null ? null : nivel.cct, n.direccion,
+                n.telefono == null ? n.whatsapp : n.telefono, a.id, a.nombreCompleto(), g == null ? null : g.etiqueta(),
+                paga == null ? null : paga.tutor.nombre, paga == null ? null : paga.tutor.telefono,
+                p.usuario == null ? null : p.usuario.nombre, pagoDto(p));
+    }
+
+    /** Lo que pagaron las familias en línea, lo más reciente primero. Los intentos sin pagar no salen. */
+    public List<PagoEnLineaDto> pagosEnLinea(Negocio n) {
+        return PagoEnLineaEscolar.<PagoEnLineaEscolar>find("select p from PagoEnLineaEscolar p join fetch p.alumno join fetch p.pago"
+                        + " left join fetch p.tutor where p.negocio = ?1 order by p.aplicado desc, p.id desc", n)
+                .page(0, MAXIMO_EN_LINEA).stream()
+                .map(p -> new PagoEnLineaDto(p.pago.id, p.pago.folio, p.alumno.id, p.alumno.nombreCompleto(),
+                        p.tutor == null ? null : p.tutor.nombre, p.pago.monto, p.diferencia, p.aplicado,
+                        PagoEnLineaEscolar.REEMBOLSADO.equals(p.estado)))
+                .toList();
     }
 
     private static CargoDto cargoDto(Cargo g, LocalDate hoy) {
