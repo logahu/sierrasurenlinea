@@ -4,7 +4,7 @@
 |---|---|---|
 | Backend (Quarkus) | Render, plan Free | `https://turamohoy-api.onrender.com` |
 | Base de datos (PostgreSQL) | Neon, plan Free | — |
-| Frontend (Angular PWA) | Cloudflare Pages | `https://turamohoy.pages.dev` |
+| Frontend (Angular PWA) | Cloudflare Workers | `https://sierrasurenlinea.com.mx` |
 
 Ninguno de los dos pide tarjeta. Ambos despliegan solos cada vez que haces `git push`.
 
@@ -95,26 +95,12 @@ export const environment = {
 
 y haz commit + push.
 
-## 4. Frontend en Cloudflare Pages
+## 4. Frontend en Cloudflare Workers
 
 1. Entra a https://dash.cloudflare.com y crea una cuenta gratuita.
-2. **Workers & Pages → Create → Pages → Connect to Git**, elige el repo `turamohoy`.
-3. Configuración del build:
-
-| Campo | Valor |
-|---|---|
-| Project name | `turamohoy` |
-| Framework preset | None |
-| Root directory | `frontend` |
-| Build command | `npx ng build` |
-| Build output directory | `dist/frontend/browser` |
-
-4. **Save and Deploy**. Tu sitio quedará en `https://turamohoy.pages.dev`.
-
-### Alternativa: como Worker (lo que Cloudflare propone por defecto)
-
-Si al crear el proyecto Cloudflare te lleva a **Workers** (pide un *Deploy command*),
-el repo ya incluye `frontend/wrangler.jsonc`. En **Settings → Build** usa:
+2. **Workers & Pages → Create → Connect to Git** y elige el repositorio. Ya incluye
+   `frontend/wrangler.jsonc`.
+3. En **Settings → Build** usa:
 
 | Campo | Valor |
 |---|---|
@@ -127,13 +113,9 @@ solo permite en CORS la cuenta `hugo-logarcia`: con otra, cambia `CORS_ORIGINS`.
 
 Las cabeceras de seguridad están en `frontend/public/_headers`.
 
-> Si el nombre `turamohoy` ya existe en Pages y te asignan otro (p. ej.
-> `turamohoy-abc.pages.dev`), cambia `turamohoy` por ese nombre en la variable
-> `CORS_ORIGINS` (Render → tu servicio → Environment) y redepliega el backend.
-
 ## 5. Probar e instalar en el celular
 
-- Abre `https://turamohoy.pages.dev` en el celular.
+- Abre `https://sierrasurenlinea.com.mx` en el celular.
 - **Android (Chrome):** menú ⋮ → *Instalar app*.
 - **iPhone (Safari):** botón Compartir → *Agregar a pantalla de inicio*.
 
@@ -141,14 +123,14 @@ Las cabeceras de seguridad están en `frontend/public/_headers`.
 
 | Síntoma | Causa probable | Solución |
 |---|---|---|
-| "No pudimos cargar el catálogo" y en la consola dice CORS | El dominio de Pages no coincide con `CORS_ORIGINS` | Ajusta la variable en Render |
+| "No pudimos cargar el catálogo" y en la consola dice CORS | El dominio del sitio no está en `CORS_ORIGINS` | Ajusta la variable en Render |
 | Carga eterna la primera vez | El backend estaba dormido | Espera ~1 min; es normal en el plan Free |
 | 404 en `/api/...` | `apiUrl` sin `/api` al final | Revisa `environment.ts` |
-| Build de Pages falla en "Inlining of fonts" | Fallo temporal al descargar Google Fonts | Reintenta el deploy |
+| El build de Cloudflare falla en "Inlining of fonts" | Fallo temporal al descargar Google Fonts | Reintenta el deploy |
 
 ## Cuando tengas dominio propio
 
-- **Pages → Custom domains:** agrega `www.tudominio.com.mx`.
+- **Workers & Pages → tu Worker → Settings → Domains & Routes:** agrega `www.tudominio.com.mx`.
 - **Render → Settings → Custom Domains:** agrega `api.tudominio.com.mx` y actualiza
   `environment.ts` y `CORS_ORIGINS` con los nuevos dominios.
 
