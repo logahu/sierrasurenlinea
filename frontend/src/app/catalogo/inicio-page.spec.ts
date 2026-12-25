@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { VisitasService } from '../visitas';
-import { Giro, Negocio } from './catalogo.model';
+import { Giro, Negocio, Producto } from './catalogo.model';
 import { CatalogoService } from './catalogo.service';
 import { InicioPage } from './inicio-page';
 
@@ -20,13 +20,13 @@ const NEGOCIOS = [
   neg(3, 'melgarejo', 'Estudio Melgarejo', GIROS[1], { patrocinado: true, eslogan: 'Salón de belleza', estado: 'PRUEBAS' }),
 ];
 
-function montar(params: { giro?: string; q?: string; orden?: string } = {}) {
+function montar(params: { giro?: string; q?: string; orden?: string } = {}, destacados: Producto[] = []) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: '**', children: [] }]),
       {
         provide: CatalogoService,
-        useValue: { giros: () => of(GIROS), negocios: () => of(NEGOCIOS), destacados: () => of([]), anuncios: () => of([]) },
+        useValue: { giros: () => of(GIROS), negocios: () => of(NEGOCIOS), destacados: () => of(destacados), anuncios: () => of([]) },
       },
       { provide: VisitasService, useValue: { registrar: () => of(1) } },
     ],
@@ -88,5 +88,19 @@ describe('InicioPage (directorio)', () => {
     vi.advanceTimersByTime(60);
     expect(ir).toHaveBeenCalledTimes(1);
     expect(ir).toHaveBeenCalledWith([], { queryParams: { giro: null, q: 'rosas', orden: 'nuevos' }, replaceUrl: true });
+  });
+
+  it('«Lo más pedido» no muestra $0: sin precio dice «Precio a cotizar»', () => {
+    const prod = (id: number, negocioSlug: string, precio: number) =>
+      ({ id, nombre: `Producto ${id}`, negocioSlug, negocioNombre: negocioSlug, imagenUrl: '', precio, unidadPrecio: null }) as Producto;
+    const cotiza = neg(4, 'tapiceria', 'Tapicería', GIROS[1], { modoPedido: 'COTIZA' });
+    NEGOCIOS.push(cotiza);
+    try {
+      const { el } = montar({}, [prod(1, 'tapiceria', 0), prod(2, 'tapiceria', 900), prod(3, 'turamohoy', 120), prod(4, 'otro', 0)]);
+      const precios = [...el.querySelectorAll('.tira .precio')].map((x) => x.textContent?.trim());
+      expect(precios).toEqual(['Precio a cotizar', 'Desde $900', '$120', 'Precio a cotizar']);
+    } finally {
+      NEGOCIOS.pop();
+    }
   });
 });
