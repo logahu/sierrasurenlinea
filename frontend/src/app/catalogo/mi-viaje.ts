@@ -15,6 +15,8 @@ import {
   notaRecargo,
 } from './viaje';
 import { Dialogo } from '../compartido/dialogo';
+import { BotonSos } from './boton-sos';
+import { ubicacionRapida } from '../mapa/ubicacion';
 
 const PASOS: Record<string, string> = {
   SOLICITADO: 'Pedido', ASIGNADO: 'Chofer asignado', LLEGO: 'Llegó', A_BORDO: 'A bordo', TERMINADO: 'Terminado',
@@ -26,7 +28,7 @@ const PASOS: Record<string, string> = {
  */
 @Component({
   selector: 'app-mi-viaje',
-  imports: [CalificarViaje, QuejasTaxi, Avatar, ChatViaje, CurrencyPipe, BotonAvisos, MapaViaje, RouterLink],
+  imports: [CalificarViaje, QuejasTaxi, Avatar, ChatViaje, CurrencyPipe, BotonAvisos, MapaViaje, RouterLink, BotonSos],
   template: `
     @let v = viaje();
     <section class="viaje" [style.--sitio]="legible(v.color)" aria-live="polite">
@@ -104,6 +106,10 @@ const PASOS: Record<string, string> = {
       }
       @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
 
+      @if (conChofer()) {
+        <app-boton-sos quien="PASAJERO" [alerta]="v.sos" [ocupado]="ocupado()" (activar)="pedirAyuda()" (cancelar)="estoyBien()" />
+      }
+
       <div class="acciones">
         @if (vivo()) {
           @if (v.telefonoBase) { <a class="btn-sec" [href]="telefono(v.telefonoBase)">Llamar a la base</a> }
@@ -167,6 +173,8 @@ export class MiViaje {
   protected readonly actual = signal<ViajeTaxi | null>(null);
   protected readonly viaje = computed(() => this.actual() ?? this.inicial());
   protected readonly vivo = computed(() => activo(this.viaje().estado));
+  /** Con chofer y sin terminar: se puede pedir ayuda con el SOS. */
+  protected readonly conChofer = computed(() => ['ASIGNADO', 'LLEGO', 'A_BORDO'].includes(this.viaje().estado));
   protected readonly paso = computed(() => pasoDe(this.viaje().estado));
   protected readonly unidad = computed(() => describirUnidad(this.viaje().unidad));
   /** El taxi (si comparte ubicación), el punto de recogida y el destino (si se marcaron). */
@@ -221,6 +229,22 @@ export class MiViaje {
     if (motivo === null) return;
     const k = this.clave();
     this.hacer(k ? this.api.cancelarSinCuenta(k, motivo || null) : this.api.cancelar(this.viaje().id, motivo || null));
+  }
+
+  /** Manda la alerta al momento y, si el celular da su ubicación pronto, la agrega. */
+  protected pedirAyuda(): void {
+    const k = this.clave();
+    const id = this.viaje().id;
+    this.hacer(k ? this.api.sosSinCuenta(k, null) : this.api.sos(id, null));
+    void ubicacionRapida().then((p) => {
+      if (!p) return;
+      (k ? this.api.sosSinCuenta(k, p) : this.api.sos(id, p)).subscribe({ next: (v) => this.actual.set(v), error: () => undefined });
+    });
+  }
+
+  protected estoyBien(): void {
+    const k = this.clave();
+    this.hacer(k ? this.api.cancelarSosSinCuenta(k) : this.api.cancelarSos(this.viaje().id));
   }
 
   private ver() {

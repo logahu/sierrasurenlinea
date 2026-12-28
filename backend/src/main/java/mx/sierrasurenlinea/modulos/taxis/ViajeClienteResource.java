@@ -106,6 +106,29 @@ public class ViajeClienteResource {
         return Viajes.dto(v, true);
     }
 
+    @Inject
+    Sos sos;
+
+    /** SOS del pasajero: avisa a la base y al presidente del sitio; el chofer no se entera. */
+    @POST
+    @Path("/viajes/{id}/sos")
+    @Transactional
+    public Viajes.ViajeDto sos(@PathParam("id") Long id, Sos.Activacion a) {
+        Viaje v = mio(id, true);
+        sos.activar(v, MensajeViaje.PASAJERO, a, null, sesion.cliente());
+        return Viajes.dto(v, true);
+    }
+
+    /** Fue un error o ya está bien. */
+    @POST
+    @Path("/viajes/{id}/sos/cancelar")
+    @Transactional
+    public Viajes.ViajeDto cancelarSos(@PathParam("id") Long id) {
+        Viaje v = mio(id, true);
+        sos.cancelar(v, MensajeViaje.PASAJERO, null, sesion.cliente());
+        return Viajes.dto(v, true);
+    }
+
     @POST
     @Path("/viajes/{id}/mensajes")
     @Transactional

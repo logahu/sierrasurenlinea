@@ -131,7 +131,7 @@ public class Viajes {
                            Instant cancelado, String canceladoPor, String motivoCancelacion, boolean prueba,
                            List<MensajeDto> mensajes, Instant programadoPara, boolean cancelacionTardia,
                            Oferta oferta, BigDecimal recargo, boolean invitado,
-                           Integer calificacion, Opiniones.Promedio promedioChofer) {
+                           Integer calificacion, Opiniones.Promedio promedioChofer, Sos.MiAlerta sos) {
     }
 
     /**
@@ -186,7 +186,9 @@ public class Viajes {
                                 v.ofertaChofer == null ? null : RolDeTurnos.restan(v, Instant.now()), v.rolAbierto),
                 v.recargo, v.invitado,
                 paraPasajero ? Opiniones.estrellasDe(v) : null,
-                paraPasajero && v.chofer != null && Viaje.CON_CHOFER.contains(v.estado) ? Opiniones.delChofer(v.chofer) : null);
+                paraPasajero && v.chofer != null && Viaje.CON_CHOFER.contains(v.estado) ? Opiniones.delChofer(v.chofer) : null,
+                // El SOS del pasajero solo lo ve él (y la base): el chofer nunca.
+                paraPasajero ? Sos.mia(v, MensajeViaje.PASAJERO) : null);
     }
 
     // ------------------------------------------------------------------ Pedir
@@ -829,7 +831,7 @@ public class Viajes {
                 n, Viaje.ACTIVOS, inicio).stream().map(v -> dto(v, false)).toList();
         List<ViajeDto> programados = Viaje.<Viaje>list("negocio = ?1 and estado = ?2 order by programadoPara",
                 n, Viaje.PROGRAMADO).stream().map(v -> dto(v, false)).toList();
-        return new TaxiDtos.ViajesSitio(activos, programados, deHoy, RolDeTurnos.de(n));
+        return new TaxiDtos.ViajesSitio(activos, programados, deHoy, RolDeTurnos.de(n), Sos.activasDe(n));
     }
 
     /** Un viaje del sitio para cambiarlo (bloqueado), o 404 si es de otro sitio. */

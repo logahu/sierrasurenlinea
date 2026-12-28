@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { subirFotoPerfil } from '../../compartido/foto-perfil';
-import type { EstadoViaje, Nocturno, Promedio, Queja, ViajeTaxi } from '../../catalogo/viaje';
+import type { AlertaSos, EstadoViaje, Nocturno, Promedio, Queja, ViajeTaxi } from '../../catalogo/viaje';
 
 /** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o null. */
 export interface ChoferBreve { id: number; nombre: string; telefono: string; avatar: string | null }
@@ -62,7 +62,14 @@ export interface RutaViaje {
   puntos: PuntoRuta[]; kmABordo: number | null;
 }
 
-export interface ViajesSitio { activos: ViajeTaxi[]; programados: ViajeTaxi[]; deHoy: ViajeTaxi[]; rol?: RolSitio }
+/** Alerta SOS activa que ven la base y el presidente. lat/lng: dónde va el taxi (o el celular al activarla). */
+export interface AlertaPanel {
+  id: number; viajeId: number; folio: string; quien: 'PASAJERO' | 'CHOFER'; origen: string; destino: string;
+  unidad: string | null; chofer: string | null; telefonoChofer: string | null; pasajero: string; telefonoPasajero: string;
+  lat: number | null; lng: number | null; ubicacionDe: string; creada: string;
+}
+
+export interface ViajesSitio { activos: ViajeTaxi[]; programados: ViajeTaxi[]; deHoy: ViajeTaxi[]; rol?: RolSitio; sos?: AlertaPanel[] }
 
 /** Calificaciones del sitio: el promedio, el de cada chofer (los más bajos primero) y las recientes. */
 export interface Calificaciones {
@@ -88,7 +95,9 @@ export interface TaxiMapa {
 export interface MiUbicacion { lat: number; lng: number; precision: number | null; rumbo: number | null; velocidad: number | null }
 /** El rol para el chofer: su lugar y, si le toca, el viaje que se le ofrece y los segundos para contestar. */
 export interface MiRol { activo: boolean; segundos: number; lugar: number | null; total: number; ofrecido: number | null; restan: number | null }
-export interface MisViajes { enCurso: ViajeTaxi | null; disponibles: ViajeTaxi[]; puedeTomar: boolean; programados: ViajeTaxi[]; rol?: MiRol }
+export interface MisViajes { enCurso: ViajeTaxi | null; disponibles: ViajeTaxi[]; puedeTomar: boolean; programados: ViajeTaxi[]; rol?: MiRol;
+  /** Mi alerta SOS activa en el viaje en curso (el pasajero no la ve). */
+  sos?: AlertaSos | null }
 
 export interface UnidadTaxi {
   id: number;
@@ -333,6 +342,17 @@ export class TaxisApi {
   }
   noSePresento(id: number, motivo: string): Observable<MisViajes> {
     return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/cancelar`, { motivo });
+  }
+  /** SOS del chofer: avisa a la base y al presidente; el pasajero no se entera. */
+  sosChofer(id: number): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/sos`, {});
+  }
+  cancelarSosChofer(id: number): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/sos/cancelar`, {});
+  }
+  /** La base o el presidente dan por atendida la alerta; devuelve las que siguen activas. */
+  atenderSos(slug: string, id: number, nota: string): Observable<AlertaPanel[]> {
+    return this.http.put<AlertaPanel[]>(this.url(slug, `/sos/${id}`), { nota });
   }
   escribirComoChofer(id: number, texto: string): Observable<MisViajes> {
     return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/mensajes`, { texto });
