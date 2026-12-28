@@ -62,6 +62,22 @@ export interface RutaViaje {
   puntos: PuntoRuta[]; kmABordo: number | null;
 }
 
+/** Una barra del tablero: hora («07»), fecha («2026-12-28») o colonia, y cuántos viajes. */
+export interface CuentaTablero { clave: string; viajes: number }
+/** Tablero del presidente para un periodo (1, 7 o 30 días). */
+export interface TableroSitio {
+  sitio: string; dias: number; desde: string; hasta: string; conPruebas: boolean; deprueba: number;
+  totales: {
+    pedidos: number; terminados: number; cancelados: number; canceladosPasajero: number; canceladosChofer: number;
+    canceladosBase: number; cobrado: number; ticketPromedio: number | null; esperaMin: number | null;
+    llegadaMin: number | null; sinCuenta: number; programados: number;
+  };
+  porHora: CuentaTablero[]; porDia: CuentaTablero[];
+  choferes: { id: number; nombre: string; viajes: number; cobrado: number; estrellas: number | null; calificaciones: number }[];
+  origenes: CuentaTablero[]; destinos: CuentaTablero[];
+  calidad: { estrellas: number | null; calificaciones: number; quejasAbiertas: number };
+}
+
 export interface ViajesSitio { activos: ViajeTaxi[]; programados: ViajeTaxi[]; deHoy: ViajeTaxi[]; rol?: RolSitio }
 
 /** Calificaciones del sitio: el promedio, el de cada chofer (los más bajos primero) y las recientes. */
@@ -285,6 +301,9 @@ export class TaxisApi {
   }
   cancelarViaje(slug: string, id: number, motivo: string): Observable<ViajesSitio> {
     return this.http.post<ViajesSitio>(this.url(slug, `/viajes/${id}/cancelar`), { motivo });
+  }
+  tablero(slug: string, dias: number, pruebas: boolean): Observable<TableroSitio> {
+    return this.http.get<TableroSitio>(this.url(slug, '/tablero'), { params: { dias, pruebas } });
   }
   /** Recorrido del viaje (camino a recoger y trayecto a bordo). */
   ruta(slug: string, id: number): Observable<RutaViaje> {

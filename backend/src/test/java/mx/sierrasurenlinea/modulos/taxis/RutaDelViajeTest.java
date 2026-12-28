@@ -122,7 +122,7 @@ class RutaDelViajeTest {
         como(base).when().get(SITIO + "/viajes/" + id + "/ruta").then().statusCode(403);
         como(base).when().get(SITIO).then().statusCode(200).body("veRuta", equalTo(false)).body("rutaBase", equalTo(false));
         como(base).body(Map.of("activo", true)).when().put(SITIO + "/ruta-base").then().statusCode(403);
-        String presidente = usuario(dueno, "Presidente ruta", "ENCARGADO");
+        String presidente = PresidenteAzteca.token(dueno);
         como(presidente).when().get(SITIO).then().statusCode(200).body("veRuta", equalTo(true));
         como(presidente).when().get(SITIO + "/viajes/" + id + "/ruta").then().statusCode(200).body("puntos", hasSize(2));
         como(presidente).body(Map.of("activo", true)).when().put(SITIO + "/ruta-base").then().statusCode(200)

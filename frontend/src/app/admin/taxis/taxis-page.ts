@@ -16,10 +16,11 @@ import { km, minutosEnTaxi } from '../../mapa/ubicacion';
 import { esFoto } from '../../compartido/avatares';
 import { ESTADOS, conteo, detalleDia, serviciosPorFuera, textoAccion } from './asistencia';
 import { OpinionesSitio } from './opiniones-sitio';
+import { TableroSitioView } from './tablero-sitio';
 import { ChoferTaxi, EdicionChofer, EdicionUnidad, EstadoChofer, FilaLista, RutaViaje, TaxisApi, TipoMovimiento, UnidadTaxi, ViajesSitio } from './taxis.api';
 import { Dialogo } from '../../compartido/dialogo';
 
-type Vista = 'viajes' | 'mapa' | 'lista' | 'hoy' | 'unidades' | 'choferes' | 'opiniones' | 'turno';
+type Vista = 'viajes' | 'mapa' | 'lista' | 'hoy' | 'unidades' | 'choferes' | 'opiniones' | 'tablero' | 'turno';
 
 const RAPIDOS_BASE = ['Ya va la unidad', 'Llega en 5 minutos', 'Por ahora no hay unidades libres'];
 
@@ -70,7 +71,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
  */
 @Component({
   selector: 'app-taxis-page',
-  imports: [NegocioTabs, OpinionesSitio, PantallasTv, NgTemplateOutlet, DatePipe, CurrencyPipe, Avatar, ChatViaje, MapaViaje],
+  imports: [NegocioTabs, OpinionesSitio, TableroSitioView, PantallasTv, NgTemplateOutlet, DatePipe, CurrencyPipe, Avatar, ChatViaje, MapaViaje],
   template: `
     @if (!sesion.esBase()) { <app-negocio-tabs [slug]="slug()" [negocio]="negocio.value()" seccion="taxis" /> }
 
@@ -505,6 +506,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
         }
 
         @case ('opiniones') { <app-opiniones-sitio [slug]="slug()" (cambio)="quejas.reload()" /> }
+        @case ('tablero') { <app-tablero-sitio [slug]="slug()" /> }
 
         @case ('turno') {
           <section class="ficha">
@@ -768,7 +770,7 @@ export class TaxisPage {
     ['viajes', 'Viajes' + (this.viajes.value()?.activos.length ? ` (${this.viajes.value()!.activos.length})` : '')],
     ['mapa', 'Mapa'],
     ['lista', 'Pase de lista'], ['hoy', 'Chofer del día'], ['unidades', 'Unidades'], ['choferes', 'Choferes'],
-    ...(this.resumen.value()?.esPresidente ? [['opiniones', 'Quejas y calificaciones' + (this.sinResolver() ? ` (${this.sinResolver()})` : '')] as [Vista, string], ['turno', 'Turno'] as [Vista, string]] : []),
+    ...(this.resumen.value()?.esPresidente ? [['tablero', 'Tablero'] as [Vista, string], ['opiniones', 'Quejas y calificaciones' + (this.sinResolver() ? ` (${this.sinResolver()})` : '')] as [Vista, string], ['turno', 'Turno'] as [Vista, string]] : []),
   ]);
   protected readonly choferesActivos = computed(() => (this.choferes.value() ?? []).filter((c) => c.activo));
 
