@@ -16,7 +16,7 @@ import { km, minutosEnTaxi } from '../../mapa/ubicacion';
 import { esFoto } from '../../compartido/avatares';
 import { ESTADOS, conteo, detalleDia, serviciosPorFuera, textoAccion } from './asistencia';
 import { OpinionesSitio } from './opiniones-sitio';
-import { ChoferTaxi, EdicionChofer, EdicionUnidad, EstadoChofer, FilaLista, TaxisApi, TipoMovimiento, UnidadTaxi, ViajesSitio } from './taxis.api';
+import { ChoferTaxi, EdicionChofer, EdicionUnidad, EstadoChofer, FilaLista, RutaViaje, TaxisApi, TipoMovimiento, UnidadTaxi, ViajesSitio } from './taxis.api';
 import { Dialogo } from '../../compartido/dialogo';
 
 type Vista = 'viajes' | 'mapa' | 'lista' | 'hoy' | 'unidades' | 'choferes' | 'opiniones' | 'turno';
@@ -27,6 +27,14 @@ const UNIDAD_VACIA: EdicionUnidad = { numero: '', placas: null, modelo: null, co
 const CHOFER_VACIO: EdicionChofer = { nombre: '', telefono: '', licencia: null, licenciaVence: null, notas: null, activo: true };
 
 /** «Unidad 7 · ABC-123-A · Tsuru». */
+/** «de 10:05 a 10:32 · 3.4 km a bordo», para la leyenda del recorrido. */
+export function textoRuta(r: Pick<RutaViaje, 'puntos' | 'kmABordo'>): string {
+  const hora = (t: string) => new Date(t).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Mexico_City' });
+  const p = r.puntos;
+  if (!p.length) return '';
+  return `de ${hora(p[0].registrado)} a ${hora(p[p.length - 1].registrado)}` + (r.kmABordo != null ? ` · ${r.kmABordo} km a bordo` : '');
+}
+
 export function etiquetaUnidad(u: Pick<UnidadTaxi, 'numero' | 'placas' | 'modelo'>): string {
   return ['Unidad ' + u.numero, u.placas, u.modelo].filter(Boolean).join(' · ');
 }
@@ -105,6 +113,24 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
       @if (aviso(); as a) { <p class="exito" role="status">{{ a }}</p> }
       @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
 
+      <ng-template #rutaViaje>
+        <div class="ruta-viaje">
+          @if (ruta.value(); as r) {
+            <app-mapa-viaje [marcas]="marcasRuta()" [ruta]="r.puntos" alto="16rem" [descripcion]="'Recorrido del viaje ' + r.folio" />
+            @if (r.puntos.length) {
+              <p class="leyenda"><span class="linea recoger"></span> camino a recoger <span class="linea abordo"></span> con el pasajero a bordo
+                · {{ textoRuta(r) }}</p>
+            } @else {
+              <p class="ayuda">Todavía no hay recorrido: se anota mientras el chofer comparte su ubicación durante el viaje.</p>
+            }
+          } @else if (ruta.error(); as e) {
+            <p class="error" role="alert">{{ mensaje(e) }}</p>
+          } @else {
+            <p class="ayuda" role="status">Cargando recorrido…</p>
+          }
+        </div>
+      </ng-template>
+
       <ng-template #mapaSitio let-alto="alto">
             <app-mapa-viaje [marcas]="marcasSitio()" [alto]="alto" descripcion="Mapa con los taxis del sitio y los viajes que esperan chofer" />
             <p class="leyenda">
@@ -161,6 +187,9 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                         <button type="button" class="btn primario" (click)="asignarViaje(v, sel.value)" [disabled]="ocupado()">{{ v.chofer ? 'Reasignar' : 'Asignar' }}</button>
                       }
                       <button type="button" class="btn" (click)="chatDe.set(chatDe() === v.id ? null : v.id)">Mensajes ({{ v.mensajes.length }})</button>
+                      @if (v.chofer) {
+                        <button type="button" class="btn" (click)="verRuta(v.id)" [attr.aria-expanded]="rutaDe() === v.id">{{ rutaDe() === v.id ? 'Ocultar ruta' : 'Ruta' }}</button>
+                      }
                       <button type="button" class="btn peligro" (click)="cancelarViaje(v)" [disabled]="ocupado()">Cancelar</button>
                     </div>
                     @if (chatDe() === v.id) {
@@ -168,6 +197,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                                       [nombres]="{ PASAJERO: v.pasajero.nombre, CHOFER: v.chofer?.nombre ?? 'Chofer', BASE: 'Base' }"
                                       (enviar)="escribirViaje(v, $event)" />
                     }
+                    @if (rutaDe() === v.id) { <ng-container [ngTemplateOutlet]="rutaViaje" /> }
                   </li>
                 } @empty {
                   <li class="vacio">No hay viajes en curso.</li>
@@ -217,7 +247,11 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                         @if (v.chofer) { · {{ v.chofer.nombre }} }
                         @if (v.cobrado != null) { · {{ v.cobrado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }
                         @if (v.motivoCancelacion) { · {{ v.motivoCancelacion }} }
-                        @if (v.cancelacionTardia) { <span class="tag tarde">tardía</span> }</span></li>
+                        @if (v.cancelacionTardia) { <span class="tag tarde">tardía</span> }</span>
+                      @if (v.chofer) {
+                        <button type="button" class="btn chico" (click)="verRuta(v.id)" [attr.aria-expanded]="rutaDe() === v.id">{{ rutaDe() === v.id ? 'Ocultar ruta' : 'Ruta' }}</button>
+                      }
+                      @if (rutaDe() === v.id) { <ng-container [ngTemplateOutlet]="rutaViaje" /> }</li>
                   }
                 </ul>
               }
@@ -601,6 +635,13 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
     .compacta li { justify-content: flex-start; padding: .55rem .8rem; font-size: .92rem; }
     .leyenda { display: flex; flex-wrap: wrap; gap: .35rem; margin: .7rem 0 0; }
     app-mapa-viaje { display: block; border-radius: .9rem; overflow: hidden; }
+    .compacta li { flex-wrap: wrap; }
+    .compacta li .btn.chico { margin-left: auto; padding: .2rem .7rem; font-size: .85rem; }
+    .ruta-viaje { flex-basis: 100%; margin-top: .6rem; }
+    .ruta-viaje .leyenda { margin-top: .4rem; }
+    .linea { display: inline-block; width: 1.6rem; height: 0; vertical-align: middle; margin: 0 .2rem 0 .5rem; }
+    .linea.recoger { border-top: 3px dashed #495057; }
+    .linea.abordo { border-top: 4px solid #e8590c; }
     .tag { font-size: .75rem; font-weight: 700; padding: .1rem .5rem; border-radius: 999px; background: #fdefd2; color: #8a4b00; margin-left: .35rem; }
     .tag.tarde { background: #fde4e4; color: #b02525; }
     .viaje-tag { background: #dcebfa; color: #1a5a96; }
@@ -622,6 +663,28 @@ export class TaxisPage {
   protected readonly rapidosBase = RAPIDOS_BASE;
   protected readonly telefono = enlaceTelefono;
   protected readonly chatDe = signal<number | null>(null);
+  /** El viaje cuyo recorrido se está viendo. */
+  protected readonly rutaDe = signal<number | null>(null);
+  protected readonly ruta = rxResource({
+    params: () => { const id = this.rutaDe(); return id == null ? undefined : { slug: this.slug(), id }; },
+    stream: ({ params }) => this.api.ruta(params.slug, params.id),
+  });
+  protected readonly marcasRuta = computed<Marca[]>(() => {
+    const r = this.ruta.value();
+    if (!r) return [];
+    const m: Marca[] = [];
+    if (r.origenLat != null && r.origenLng != null) m.push({ id: 'o', tipo: 'origen', lat: +r.origenLat, lng: +r.origenLng, etiqueta: 'Recoger' });
+    if (r.destinoLat != null && r.destinoLng != null) m.push({ id: 'd', tipo: 'destino', lat: +r.destinoLat, lng: +r.destinoLng, etiqueta: 'Destino' });
+    const ultimo = r.puntos[r.puntos.length - 1];
+    if (ultimo && r.estado !== 'TERMINADO' && r.estado !== 'CANCELADO') {
+      m.push({ id: 't', tipo: 'taxi', lat: +ultimo.lat, lng: +ultimo.lng, detalle: 'Último punto del recorrido' });
+    }
+    return m;
+  });
+  protected verRuta(id: number): void {
+    this.rutaDe.set(this.rutaDe() === id ? null : id);
+  }
+  protected readonly textoRuta = textoRuta;
   protected readonly mapa = rxResource({ params: () => this.slug(), stream: ({ params }) => this.api.mapa(params) });
   /** Taxis (color según cómo están) y viajes esperando chofer con punto marcado. */
   protected readonly marcasSitio = computed<Marca[]>(() => {
@@ -731,6 +794,8 @@ export class TaxisPage {
       }
       // Viajes: cada 15 s (la lista también, para saber quién está libre); el resto, cada minuto.
       if (this.vista() === 'viajes' || this.vista() === 'mapa' || vueltas % 12 === 0) {
+        const r = this.rutaDe();
+        if (r != null && this.viajes.value()?.activos.some((v) => v.id === r)) this.ruta.reload();
         this.viajes.reload();
         this.lista.reload();
         this.mapa.reload();

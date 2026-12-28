@@ -338,6 +338,22 @@ public class TaxiPanelResource {
         return Viajes.deSitio(n);
     }
 
+    @Inject
+    RutaDelViaje rutas;
+
+    /** El recorrido del viaje (camino a recoger y trayecto a bordo), para revisarlo en el mapa. */
+    @GET
+    @Path("/viajes/{id}/ruta")
+    @Transactional
+    public RutaDelViaje.Ruta ruta(@PathParam("slug") String slug, @PathParam("id") Long id) {
+        Negocio n = sitio(slug);
+        Viaje v = Viaje.findById(id);
+        if (v == null || !v.negocio.id.equals(n.id)) {
+            throw Errores.de(Status.NOT_FOUND, "No existe ese viaje.");
+        }
+        return rutas.de(v);
+    }
+
     @POST
     @Path("/viajes/{id}/mensajes")
     @Transactional

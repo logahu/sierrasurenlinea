@@ -1,4 +1,5 @@
-import { diasParaVencer, etiquetaUnidad, indicadoresBase } from './taxis-page';
+import { diasParaVencer, etiquetaUnidad, indicadoresBase, textoRuta } from './taxis-page';
+import { tramosDeRuta } from '../../mapa/mapa-viaje';
 import { menuDe } from '../menu-panel';
 
 describe('panel del sitio de taxis', () => {
@@ -29,5 +30,21 @@ describe('panel del sitio de taxis', () => {
       ),
     ).toEqual({ esperan: 1, programados: 1, libres: 1, enViaje: 1, ocupados: 1, pausa: 2 });
     expect(indicadoresBase(undefined, undefined).libres).toBe(0);
+  });
+
+  it('recorrido del viaje: tramos a recoger y a bordo, unidos, y su leyenda', () => {
+    const p = (lat: number, aBordo: boolean) => ({ lat, lng: -96.59, aBordo });
+    const tramos = tramosDeRuta([p(1, false), p(2, false), p(3, true), p(4, true)]);
+    expect(tramos.map((t) => [t.aBordo, t.puntos.map((x) => x.lat)])).toEqual([[false, [1, 2]], [true, [2, 3, 4]]]);
+    // Un solo punto no hace línea; uno a bordo justo después sí se une al anterior.
+    expect(tramosDeRuta([p(1, false)])).toEqual([]);
+    expect(tramosDeRuta([p(1, false), p(2, true)]).map((t) => t.aBordo)).toEqual([true]);
+
+    const r = { kmABordo: 3.4, puntos: [
+      { lat: 1, lng: 1, aBordo: false, registrado: '2026-12-28T16:05:00Z' },
+      { lat: 1, lng: 1, aBordo: true, registrado: '2026-12-28T16:32:00Z' }] };
+    expect(textoRuta(r)).toBe('de 10:05 a 10:32 · 3.4 km a bordo');
+    expect(textoRuta({ ...r, kmABordo: null })).toBe('de 10:05 a 10:32');
+    expect(textoRuta({ puntos: [], kmABordo: null })).toBe('');
   });
 });

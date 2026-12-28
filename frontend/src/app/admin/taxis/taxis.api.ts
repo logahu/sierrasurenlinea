@@ -53,6 +53,15 @@ export interface LugarRol {
 }
 export interface RolSitio { activo: boolean; segundos: number; fila: LugarRol[] }
 
+/** Un punto del recorrido; aBordo: con el pasajero (si no, camino a recogerlo). */
+export interface PuntoRuta { lat: number; lng: number; registrado: string; aBordo: boolean }
+/** Recorrido de un viaje, para revisarlo en el mapa. kmABordo: null sin puntos a bordo. */
+export interface RutaViaje {
+  viajeId: number; folio: string; estado: string;
+  origenLat: number | null; origenLng: number | null; destinoLat: number | null; destinoLng: number | null;
+  puntos: PuntoRuta[]; kmABordo: number | null;
+}
+
 export interface ViajesSitio { activos: ViajeTaxi[]; programados: ViajeTaxi[]; deHoy: ViajeTaxi[]; rol?: RolSitio }
 
 /** Calificaciones del sitio: el promedio, el de cada chofer (los más bajos primero) y las recientes. */
@@ -269,6 +278,10 @@ export class TaxisApi {
   }
   cancelarViaje(slug: string, id: number, motivo: string): Observable<ViajesSitio> {
     return this.http.post<ViajesSitio>(this.url(slug, `/viajes/${id}/cancelar`), { motivo });
+  }
+  /** Recorrido del viaje (camino a recoger y trayecto a bordo). */
+  ruta(slug: string, id: number): Observable<RutaViaje> {
+    return this.http.get<RutaViaje>(this.url(slug, `/viajes/${id}/ruta`));
   }
   escribirViaje(slug: string, id: number, texto: string): Observable<ViajesSitio> {
     return this.http.post<ViajesSitio>(this.url(slug, `/viajes/${id}/mensajes`), { texto });
