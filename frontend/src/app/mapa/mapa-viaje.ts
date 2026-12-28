@@ -1,5 +1,5 @@
 import { Component, DestroyRef, ElementRef, ViewEncapsulation, afterNextRender, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import type { Map as MapaLeaflet, Marker } from 'leaflet';
+import type { LayerGroup, Map as MapaLeaflet, Marker } from 'leaflet';
 import { MIAHUATLAN } from './ubicacion';
 
 /** Algo que se pinta en el mapa del viaje o del sitio. */
@@ -17,6 +17,23 @@ export interface Marca {
   color?: string;
   /** Ubicación vieja: se pinta en gris. */
   apagado?: boolean;
+}
+
+/** Un punto del recorrido del viaje. aBordo: con el pasajero; si no, camino a recogerlo. */
+export interface PuntoDeRuta { lat: number; lng: number; aBordo: boolean }
+
+/**
+ * Parte el recorrido en tramos seguidos (camino a recoger, a bordo). Cada tramo nuevo empieza donde
+ * acabó el anterior, para que la línea no se corte; los de un solo punto no se dibujan.
+ */
+export function tramosDeRuta(ruta: PuntoDeRuta[]): { aBordo: boolean; puntos: PuntoDeRuta[] }[] {
+  const tramos: { aBordo: boolean; puntos: PuntoDeRuta[] }[] = [];
+  for (const p of ruta) {
+    const actual = tramos[tramos.length - 1];
+    if (actual && actual.aBordo === p.aBordo) actual.puntos.push(p);
+    else tramos.push({ aBordo: p.aBordo, puntos: actual ? [actual.puntos[actual.puntos.length - 1], p] : [p] });
+  }
+  return tramos.filter((t) => t.puntos.length > 1);
 }
 
 const COLORES = { origen: '#2b8a3e', destino: '#c92a2a', espera: '#f08c00' };
@@ -49,6 +66,8 @@ function escapar(t: string): string {
 })
 export class MapaViaje {
   readonly marcas = input<Marca[]>([]);
+  /** Recorrido a dibujar como línea: punteada hacia la recogida y continua con el pasajero a bordo. */
+  readonly ruta = input<PuntoDeRuta[]>([]);
   readonly alto = input('16rem');
   readonly descripcion = input('Mapa del viaje');
 
@@ -58,12 +77,14 @@ export class MapaViaje {
   private L?: typeof import('leaflet');
   private readonly marcadores = new Map<string, Marker>();
   private firma = '';
+  private lineas?: LayerGroup;
 
   constructor() {
     afterNextRender(() => void this.iniciar());
     inject(DestroyRef).onDestroy(() => this.mapa?.remove());
     effect(() => {
       const m = this.marcas();
+      this.ruta();
       untracked(() => this.dibujar(m));
     });
   }
@@ -100,9 +121,24 @@ export class MapaViaje {
     return L.divIcon({ className: 'mv-pin', html: pin(COLORES[m.tipo], letra), iconSize: [30, 40], iconAnchor: [15, 39] });
   }
 
+  /** Una línea por tramo (antes de subir y a bordo), debajo de los marcadores. */
+  private dibujarRuta(ruta: PuntoDeRuta[]): void {
+    const L = this.L!;
+    if (!this.lineas) this.lineas = L.layerGroup().addTo(this.mapa!);
+    this.lineas.clearLayers();
+    for (const t of tramosDeRuta(ruta)) {
+      L.polyline(t.puntos.map((p) => [p.lat, p.lng] as [number, number]), {
+        color: t.aBordo ? '#e8590c' : '#495057', weight: t.aBordo ? 5 : 4, opacity: .85,
+        dashArray: t.aBordo ? undefined : '6 8', interactive: false,
+      }).addTo(this.lineas);
+    }
+  }
+
   private dibujar(marcas: Marca[]): void {
     const L = this.L;
     if (!L || !this.mapa) return;
+    const ruta = this.ruta();
+    this.dibujarRuta(ruta);
     const vistos = new Set<string>();
     for (const m of marcas) {
       vistos.add(m.id);
@@ -124,11 +160,12 @@ export class MapaViaje {
       }
     }
     // Encuadra solo cuando cambia qué se muestra (no en cada movimiento del taxi).
-    const firma = [...vistos].sort().join('|');
+    const firma = [...vistos].sort().join('|') + (ruta.length ? '|ruta' : '');
     if (firma !== this.firma) {
       this.firma = firma;
-      if (marcas.length === 1) this.mapa.setView([marcas[0].lat, marcas[0].lng], 16);
-      else if (marcas.length > 1) this.mapa.fitBounds(L.latLngBounds(marcas.map((m) => [m.lat, m.lng] as [number, number])), { padding: [36, 36], maxZoom: 17 });
+      const puntos = [...marcas, ...ruta].map((m) => [m.lat, m.lng] as [number, number]);
+      if (puntos.length === 1) this.mapa.setView(puntos[0], 16);
+      else if (puntos.length > 1) this.mapa.fitBounds(L.latLngBounds(puntos), { padding: [36, 36], maxZoom: 17 });
     }
   }
 }

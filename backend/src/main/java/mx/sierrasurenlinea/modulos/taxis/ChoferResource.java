@@ -89,7 +89,7 @@ public class ChoferResource {
 
     /**
      * El celular del chofer manda dónde va (cada ~10 s). Solo se acepta en servicio u ocupado; se guarda la
-     * última, no el recorrido. Devuelve 204.
+     * última y, si va en un viaje, se anota en su recorrido ({@link RutaDelViaje}). Devuelve 204.
      */
     @POST
     @Path("/ubicacion")
@@ -124,6 +124,10 @@ public class ChoferResource {
                 : java.math.BigDecimal.valueOf(Math.min(9999, m.velocidad())).setScale(2, java.math.RoundingMode.HALF_UP);
         x.actualizado = Instant.now();
         x.persist();
+        // En viaje, también se anota en su recorrido.
+        Integer precision = x.precision;
+        Instant cuando = x.actualizado;
+        Viaje.enCursoDe(u).ifPresent(v -> RutaDelViaje.anotar(v, p, precision, cuando));
         return jakarta.ws.rs.core.Response.noContent().build();
     }
 

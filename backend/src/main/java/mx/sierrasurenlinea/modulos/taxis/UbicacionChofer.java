@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 
-/** La última ubicación que mandó el celular del chofer (no se guarda el recorrido). */
+/** La última ubicación que mandó el celular del chofer. El recorrido de cada viaje va en {@link RutaDelViaje}. */
 @Entity
 @Table(name = "taxi_ubicacion")
 public class UbicacionChofer extends PanacheEntityBase {

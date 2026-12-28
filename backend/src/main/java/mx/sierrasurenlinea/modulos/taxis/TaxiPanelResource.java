@@ -338,6 +338,35 @@ public class TaxiPanelResource {
         return Viajes.deSitio(n);
     }
 
+    @Inject
+    RutaDelViaje rutas;
+
+    @PUT
+    @Path("/ruta-base")
+    @Transactional
+    public Resumen rutaBase(@PathParam("slug") String slug, @NotNull TaxiDtos.EdicionRutaBase e) {
+        return turno.rutaBase(sitio(slug), e.activo(), sesion.usuario());
+    }
+
+    /**
+     * El recorrido del viaje (camino a recoger y trayecto a bordo), para revisarlo en el mapa. Lo ven el
+     * administrador y el presidente; la base, solo si el presidente se lo activó.
+     */
+    @GET
+    @Path("/viajes/{id}/ruta")
+    @Transactional
+    public RutaDelViaje.Ruta ruta(@PathParam("slug") String slug, @PathParam("id") Long id) {
+        Negocio n = sitio(slug);
+        if (!TaxiSitio.de(n).veRuta(sesion.usuario())) {
+            throw Errores.de(Status.FORBIDDEN, "La ruta de los viajes la ve el presidente del sitio.");
+        }
+        Viaje v = Viaje.findById(id);
+        if (v == null || !v.negocio.id.equals(n.id)) {
+            throw Errores.de(Status.NOT_FOUND, "No existe ese viaje.");
+        }
+        return rutas.de(v);
+    }
+
     @POST
     @Path("/viajes/{id}/mensajes")
     @Transactional
