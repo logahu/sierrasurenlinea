@@ -131,6 +131,10 @@ export interface ResumenSitio {
   nocturno: Nocturno;
   /** Se puede pedir sin cuenta. */
   invitados: boolean;
+  /** La base también ve la ruta de los viajes (el presidente y el administrador siempre). */
+  rutaBase: boolean;
+  /** Quien entró puede ver la ruta de los viajes. */
+  veRuta: boolean;
 }
 
 export interface ChoferTaxi {
@@ -218,6 +222,9 @@ export class TaxisApi {
     return this.http.put<ResumenSitio>(this.url(slug, '/rol'), { activo, segundos });
   }
   /** Pedir sin cuenta: administrador o presidente. */
+  rutaBase(slug: string, activo: boolean): Observable<ResumenSitio> {
+    return this.http.put<ResumenSitio>(this.url(slug, '/ruta-base'), { activo });
+  }
   invitados(slug: string, activo: boolean): Observable<ResumenSitio> {
     return this.http.put<ResumenSitio>(this.url(slug, '/invitados'), { activo });
   }

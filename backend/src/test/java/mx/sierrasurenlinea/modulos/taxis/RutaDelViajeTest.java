@@ -47,11 +47,15 @@ class RutaDelViajeTest {
     private record Chofer(int id, String token) {
     }
 
-    private static String base(String dueno, String nombre) {
+    private static String usuario(String dueno, String nombre, String rol) {
         String tel = Clientes.telefonoNuevo();
         como(dueno).body(Map.of("nombre", nombre, "telefono", tel, "contrasena", "clave-segura-9",
-                "negocioSlug", "sitio-azteca", "rol", "BASE")).when().post("/api/admin/usuarios").then().statusCode(201);
+                "negocioSlug", "sitio-azteca", "rol", rol)).when().post("/api/admin/usuarios").then().statusCode(201);
         return entrar(tel, "clave-segura-9");
+    }
+
+    private static String base(String dueno, String nombre) {
+        return usuario(dueno, nombre, "BASE");
     }
 
     private static Chofer choferEnServicio(String base, String nombre) {
@@ -100,7 +104,7 @@ class RutaDelViajeTest {
         // Libre, sin viaje: no se anota ningún recorrido.
         ubicacion(toño, 16.3330, -96.5950, 10);
         int id = pedir(pasajero);
-        como(base).when().get(SITIO + "/viajes/" + id + "/ruta").then().statusCode(200)
+        como(dueno).when().get(SITIO + "/viajes/" + id + "/ruta").then().statusCode(200)
                 .body("puntos", hasSize(0)).body("kmABordo", nullValue())
                 .body("destinoLat", notNullValue());
 
@@ -114,6 +118,15 @@ class RutaDelViajeTest {
         ubicacion(toño, 16.3283, -96.5961, 500);
         ubicacion(toño, 16.3283, -96.5961, 8);
 
+        // La base no la ve hasta que el presidente (o el administrador) se lo activa; ella no puede activarlo.
+        como(base).when().get(SITIO + "/viajes/" + id + "/ruta").then().statusCode(403);
+        como(base).when().get(SITIO).then().statusCode(200).body("veRuta", equalTo(false)).body("rutaBase", equalTo(false));
+        como(base).body(Map.of("activo", true)).when().put(SITIO + "/ruta-base").then().statusCode(403);
+        String presidente = usuario(dueno, "Presidente ruta", "ENCARGADO");
+        como(presidente).when().get(SITIO).then().statusCode(200).body("veRuta", equalTo(true));
+        como(presidente).when().get(SITIO + "/viajes/" + id + "/ruta").then().statusCode(200).body("puntos", hasSize(2));
+        como(presidente).body(Map.of("activo", true)).when().put(SITIO + "/ruta-base").then().statusCode(200)
+                .body("rutaBase", equalTo(true));
         como(base).when().get(SITIO + "/viajes/" + id + "/ruta").then().statusCode(200)
                 .body("estado", equalTo("A_BORDO"))
                 .body("puntos", hasSize(2))
@@ -121,7 +134,7 @@ class RutaDelViajeTest {
                 .body("puntos[1].aBordo", equalTo(true))
                 .body("kmABordo", equalTo(0.0f));
 
-        // El presidente y el administrador también; otro sitio no existe para este viaje.
+        // El administrador también; un viaje que no es del sitio no existe.
         como(dueno).when().get(SITIO + "/viajes/" + id + "/ruta").then().statusCode(200).body("puntos", hasSize(2));
         como(dueno).when().get(SITIO + "/viajes/999999999/ruta").then().statusCode(404);
         como(pasajero).when().get(SITIO + "/viajes/" + id + "/ruta").then().statusCode(403);
@@ -131,6 +144,11 @@ class RutaDelViajeTest {
         // Terminado, ya no se anota nada más.
         ubicacion(toño, 16.3150, -96.6010, 8);
         como(base).when().get(SITIO + "/viajes/" + id + "/ruta").then().statusCode(200).body("puntos", hasSize(2));
+
+        // Al apagarlo, la base deja de verla.
+        como(dueno).body(Map.of("activo", false)).when().put(SITIO + "/ruta-base").then().statusCode(200)
+                .body("rutaBase", equalTo(false));
+        como(base).when().get(SITIO + "/viajes/" + id + "/ruta").then().statusCode(403);
     }
 
     @Test

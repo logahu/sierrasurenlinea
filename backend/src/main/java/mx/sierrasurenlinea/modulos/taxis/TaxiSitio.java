@@ -60,6 +60,15 @@ public class TaxiSitio extends PanacheEntityBase {
     @Column(nullable = false)
     public boolean invitados;
 
+    /** La base también ve la ruta de los viajes (el presidente y el administrador siempre). */
+    @Column(name = "ruta_base", nullable = false)
+    public boolean rutaBase;
+
+    /** Quién ve la ruta de los viajes: el administrador, el presidente y, si se activó, la base. */
+    boolean veRuta(mx.sierrasurenlinea.plataforma.seguridad.Usuario u) {
+        return !mx.sierrasurenlinea.plataforma.seguridad.Rol.BASE.equals(u.rol) || rutaBase;
+    }
+
     /** El recargo de un viaje a esa hora (0 si no toca). */
     BigDecimal recargoA(LocalTime hora) {
         return esDeNoche(hora) ? nocturnoMonto : BigDecimal.ZERO;

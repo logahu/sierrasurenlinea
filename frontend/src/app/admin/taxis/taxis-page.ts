@@ -187,7 +187,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                         <button type="button" class="btn primario" (click)="asignarViaje(v, sel.value)" [disabled]="ocupado()">{{ v.chofer ? 'Reasignar' : 'Asignar' }}</button>
                       }
                       <button type="button" class="btn" (click)="chatDe.set(chatDe() === v.id ? null : v.id)">Mensajes ({{ v.mensajes.length }})</button>
-                      @if (v.chofer) {
+                      @if (v.chofer && veRuta()) {
                         <button type="button" class="btn" (click)="verRuta(v.id)" [attr.aria-expanded]="rutaDe() === v.id">{{ rutaDe() === v.id ? 'Ocultar ruta' : 'Ruta' }}</button>
                       }
                       <button type="button" class="btn peligro" (click)="cancelarViaje(v)" [disabled]="ocupado()">Cancelar</button>
@@ -248,7 +248,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                         @if (v.cobrado != null) { · {{ v.cobrado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} }
                         @if (v.motivoCancelacion) { · {{ v.motivoCancelacion }} }
                         @if (v.cancelacionTardia) { <span class="tag tarde">tardía</span> }</span>
-                      @if (v.chofer) {
+                      @if (v.chofer && veRuta()) {
                         <button type="button" class="btn chico" (click)="verRuta(v.id)" [attr.aria-expanded]="rutaDe() === v.id">{{ rutaDe() === v.id ? 'Ocultar ruta' : 'Ruta' }}</button>
                       }
                       @if (rutaDe() === v.id) { <ng-container [ngTemplateOutlet]="rutaViaje" /> }</li>
@@ -546,6 +546,14 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
             <div class="acciones"><button type="button" class="btn" [class.primario]="!r.invitados" [disabled]="ocupado()"
               (click)="cambiarInvitados(!r.invitados)">{{ r.invitados ? 'Apagar' : 'Activar' }}</button></div>
           </section>
+          <section class="ficha">
+            <h2>Ruta de los viajes para la base: {{ r.rutaBase ? 'la ve' : 'no la ve' }}</h2>
+            <p class="ayuda">Tú y el administrador siempre ven el recorrido de cada viaje (el camino a recoger y el trayecto
+              con el pasajero) con el botón «Ruta». Actívalo si quieres que la base también lo vea. Los recorridos se borran a
+              los 90 días.</p>
+            <div class="acciones"><button type="button" class="btn" [class.primario]="!r.rutaBase" [disabled]="ocupado()"
+              (click)="cambiarRutaBase(!r.rutaBase)">{{ r.rutaBase ? 'Quitársela a la base' : 'Que la base la vea' }}</button></div>
+          </section>
         }
       }
     } @else {
@@ -681,6 +689,7 @@ export class TaxisPage {
     }
     return m;
   });
+  protected readonly veRuta = computed(() => this.resumen.value()?.veRuta ?? false);
   protected verRuta(id: number): void {
     this.rutaDe.set(this.rutaDe() === id ? null : id);
   }
@@ -1100,6 +1109,18 @@ export class TaxisPage {
         this.ocupado.set(false);
         this.resumen.set(n);
         this.aviso.set(activo ? 'Los pasajeros ya ven en el mapa los taxis libres de este sitio.' : 'El mapa de taxis libres quedó apagado para este sitio.');
+      },
+      error: this.fallo,
+    });
+  }
+
+  protected cambiarRutaBase(activo: boolean): void {
+    this.empezar();
+    this.api.rutaBase(this.slug(), activo).subscribe({
+      next: (n) => {
+        this.ocupado.set(false);
+        this.resumen.set(n);
+        this.aviso.set(activo ? 'La base ya ve la ruta de los viajes.' : 'La ruta de los viajes la ven solo tú y el administrador.');
       },
       error: this.fallo,
     });
