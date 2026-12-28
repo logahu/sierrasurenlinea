@@ -119,6 +119,7 @@ class TableroSitioTest {
         assertEquals(num(antes, "canceladosPasajero") + 1, num(t, "canceladosPasajero"));
         assertEquals(cobrado(antes) + 120, cobrado(t), 0.001);
         assertNotNull(((Map<?, ?>) t.get("totales")).get("esperaMin"));
+        assertEquals(num(antes, "alertasSos"), num(t, "alertasSos"));
 
         Map<?, ?> fila = ((List<?>) t.get("choferes")).stream().map(x -> (Map<?, ?>) x)
                 .filter(x -> ((Number) x.get("id")).intValue() == chofer.id()).findFirst().orElseThrow();

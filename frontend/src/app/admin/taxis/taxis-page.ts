@@ -17,7 +17,7 @@ import { esFoto } from '../../compartido/avatares';
 import { ESTADOS, conteo, detalleDia, serviciosPorFuera, textoAccion } from './asistencia';
 import { OpinionesSitio } from './opiniones-sitio';
 import { TableroSitioView } from './tablero-sitio';
-import { ChoferTaxi, EdicionChofer, EdicionUnidad, EstadoChofer, FilaLista, RutaViaje, TaxisApi, TipoMovimiento, UnidadTaxi, ViajesSitio } from './taxis.api';
+import { AlertaPanel, ChoferTaxi, EdicionChofer, EdicionUnidad, EstadoChofer, FilaLista, RutaViaje, TaxisApi, TipoMovimiento, UnidadTaxi, ViajesSitio } from './taxis.api';
 import { Dialogo } from '../../compartido/dialogo';
 
 type Vista = 'viajes' | 'mapa' | 'lista' | 'hoy' | 'unidades' | 'choferes' | 'opiniones' | 'tablero' | 'turno';
@@ -28,6 +28,15 @@ const UNIDAD_VACIA: EdicionUnidad = { numero: '', placas: null, modelo: null, co
 const CHOFER_VACIO: EdicionChofer = { nombre: '', telefono: '', licencia: null, licenciaVence: null, notas: null, activo: true };
 
 /** «Unidad 7 · ABC-123-A · Tsuru». */
+/** «Centro → Universitaria · Chofer: Juan Pérez · hace 2 min · ubicación de hace 10 s». */
+export function textoAlerta(a: Pick<AlertaPanel, 'origen' | 'destino' | 'chofer' | 'creada' | 'ubicacionDe' | 'lat'>, ahora: number): string {
+  const min = Math.max(0, Math.floor((ahora - new Date(a.creada).getTime()) / 60_000));
+  const seg = Math.max(0, Math.round((ahora - new Date(a.ubicacionDe).getTime()) / 1000));
+  const ubic = a.lat == null ? 'sin ubicación' : seg < 90 ? `ubicación de hace ${seg} s` : `ubicación de hace ${Math.round(seg / 60)} min`;
+  return `${a.origen} → ${a.destino}` + (a.chofer ? ` · Chofer: ${a.chofer}` : '')
+    + ` · activada hace ${min} min · ${ubic}`;
+}
+
 /** «de 10:05 a 10:32 · 3.4 km a bordo», para la leyenda del recorrido. */
 export function textoRuta(r: Pick<RutaViaje, 'puntos' | 'kmABordo'>): string {
   const hora = (t: string) => new Date(t).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Mexico_City' });
@@ -113,6 +122,20 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
       </nav>
       @if (aviso(); as a) { <p class="exito" role="status">{{ a }}</p> }
       @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
+      @for (a of alertas(); track a.id) {
+        <section class="sos-alerta" role="alert">
+          <h2>🚨 SOS {{ a.quien === 'CHOFER' ? 'del chofer' : 'del pasajero' }} · {{ a.folio }}@if (a.unidad) { · Unidad {{ a.unidad }} }</h2>
+          <p>{{ textoAlerta(a, ahora()) }}</p>
+          <div class="fila">
+            <a class="btn peligro" [href]="telefono(a.telefonoPasajero)">Llamar a {{ a.pasajero }}</a>
+            @if (a.telefonoChofer) { <a class="btn" [href]="telefono(a.telefonoChofer)">Llamar a {{ a.chofer }}</a> }
+            <a class="btn" href="tel:911">Llamar al 911</a>
+            <button type="button" class="btn" (click)="verRuta(a.viajeId)" [attr.aria-expanded]="rutaDe() === a.viajeId">{{ rutaDe() === a.viajeId ? 'Ocultar mapa' : 'Ver dónde va' }}</button>
+            <button type="button" class="btn primario" (click)="atenderSos(a)" [disabled]="ocupado()">Ya se atendió</button>
+          </div>
+          @if (rutaDe() === a.viajeId) { <ng-container [ngTemplateOutlet]="rutaViaje" /> }
+        </section>
+      }
 
       <ng-template #rutaViaje>
         <div class="ruta-viaje">
@@ -198,7 +221,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                                       [nombres]="{ PASAJERO: v.pasajero.nombre, CHOFER: v.chofer?.nombre ?? 'Chofer', BASE: 'Base' }"
                                       (enviar)="escribirViaje(v, $event)" />
                     }
-                    @if (rutaDe() === v.id) { <ng-container [ngTemplateOutlet]="rutaViaje" /> }
+                    @if (rutaDe() === v.id && !conSos(v.id)) { <ng-container [ngTemplateOutlet]="rutaViaje" /> }
                   </li>
                 } @empty {
                   <li class="vacio">No hay viajes en curso.</li>
@@ -252,7 +275,7 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
                       @if (v.chofer && veRuta()) {
                         <button type="button" class="btn chico" (click)="verRuta(v.id)" [attr.aria-expanded]="rutaDe() === v.id">{{ rutaDe() === v.id ? 'Ocultar ruta' : 'Ruta' }}</button>
                       }
-                      @if (rutaDe() === v.id) { <ng-container [ngTemplateOutlet]="rutaViaje" /> }</li>
+                      @if (rutaDe() === v.id && !conSos(v.id)) { <ng-container [ngTemplateOutlet]="rutaViaje" /> }</li>
                   }
                 </ul>
               }
@@ -648,6 +671,10 @@ export function diasParaVencer(vence: string | null, hoy: string): number | null
     .compacta li { flex-wrap: wrap; }
     .compacta li .btn.chico { margin-left: auto; padding: .2rem .7rem; font-size: .85rem; }
     .ruta-viaje { flex-basis: 100%; margin-top: .6rem; }
+    .sos-alerta { border: 2px solid #c92a2a; background: #fff5f5; color: #8a1c1c; border-radius: 1rem; padding: .9rem 1.1rem; margin: 0 0 1rem; }
+    .sos-alerta h2 { margin: 0 0 .3rem; font-size: 1.15rem; color: #c92a2a; }
+    .sos-alerta p { margin: 0 0 .6rem; }
+    .sos-alerta .fila { display: flex; flex-wrap: wrap; gap: .5rem; }
     .ruta-viaje .leyenda { margin-top: .4rem; }
     .linea { display: inline-block; width: 1.6rem; height: 0; vertical-align: middle; margin: 0 .2rem 0 .5rem; }
     .linea.recoger { border-top: 3px dashed #495057; }
@@ -692,6 +719,28 @@ export class TaxisPage {
     return m;
   });
   protected readonly veRuta = computed(() => this.resumen.value()?.veRuta ?? false);
+  /** Alertas SOS activas del sitio; al atender una se quita al momento, sin esperar a que se recarguen los viajes. */
+  protected readonly alertas = linkedSignal(() => this.viajes.value()?.sos ?? []);
+  protected conSos(viajeId: number): boolean {
+    return this.alertas().some((a) => a.viajeId === viajeId);
+  }
+  protected readonly textoAlerta = textoAlerta;
+  protected async atenderSos(a: AlertaPanel): Promise<void> {
+    const nota = await this.dialogo.pedirTexto('Escribe qué se hizo. Queda en el historial.', {
+      titulo: `Atender SOS del viaje ${a.folio}`, etiqueta: 'Qué se hizo', multilinea: true, obligatorio: true,
+      aceptar: 'Ya se atendió', cancelar: 'Regresar' });
+    if (!nota) return;
+    this.empezar();
+    this.api.atenderSos(this.slug(), a.id, nota).subscribe({
+      next: (activas) => {
+        this.ocupado.set(false);
+        this.alertas.set(activas);
+        this.viajes.reload();
+        this.aviso.set(`SOS del viaje ${a.folio} atendido. Queda en el historial.`);
+      },
+      error: this.fallo,
+    });
+  }
   protected verRuta(id: number): void {
     this.rutaDe.set(this.rutaDe() === id ? null : id);
   }
@@ -804,9 +853,12 @@ export class TaxisPage {
         return;
       }
       // Viajes: cada 15 s (la lista también, para saber quién está libre); el resto, cada minuto.
-      if (this.vista() === 'viajes' || this.vista() === 'mapa' || vueltas % 12 === 0) {
+      if (this.vista() !== 'viajes' && this.vista() !== 'mapa' && vueltas % 12 !== 0) {
+        // En otras secciones también se revisan los viajes cada 15 s, para que un SOS salga pronto.
+        this.viajes.reload();
+      } else {
         const r = this.rutaDe();
-        if (r != null && this.viajes.value()?.activos.some((v) => v.id === r)) this.ruta.reload();
+        if (r != null && (this.conSos(r) || this.viajes.value()?.activos.some((v) => v.id === r))) this.ruta.reload();
         this.viajes.reload();
         this.lista.reload();
         this.mapa.reload();

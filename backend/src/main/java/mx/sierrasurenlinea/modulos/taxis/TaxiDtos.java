@@ -74,7 +74,7 @@ public final class TaxiDtos {
 
     /** Viajes del sitio: los que están en curso y los que terminaron o se cancelaron hoy. */
     public record ViajesSitio(List<Viajes.ViajeDto> activos, List<Viajes.ViajeDto> programados,
-                              List<Viajes.ViajeDto> deHoy, RolDto rol) {
+                              List<Viajes.ViajeDto> deHoy, RolDto rol, List<Sos.Alerta> sos) {
     }
 
     /** El rol de turnos del sitio; apagado, la fila va vacía. {@code segundos}: para contestar un viaje. */

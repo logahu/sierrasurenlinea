@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { ChoferBreve, UnidadTaxi } from '../admin/taxis/taxis.api';
+import type { Punto } from '../mapa/ubicacion';
 
 export type EstadoViaje = 'PROGRAMADO' | 'SOLICITADO' | 'ASIGNADO' | 'LLEGO' | 'A_BORDO' | 'TERMINADO' | 'CANCELADO';
 export type QuienEscribe = 'PASAJERO' | 'CHOFER' | 'BASE';
@@ -10,6 +11,9 @@ export type QuienEscribe = 'PASAJERO' | 'CHOFER' | 'BASE';
 export interface MensajeViaje { id: number; de: QuienEscribe; texto: string; creado: string }
 
 /** Un viaje en taxi tal como lo ven el pasajero, el chofer y la base. */
+/** Una alerta SOS mía, mientras está activa. */
+export interface AlertaSos { id: number; estado: 'ACTIVA' | 'ATENDIDA' | 'CANCELADA'; creada: string }
+
 export interface ViajeTaxi {
   id: number;
   folio: string;
@@ -57,6 +61,8 @@ export interface ViajeTaxi {
   calificacion?: number | null;
   /** Promedio del chofer que va por mí; null con menos de 3 calificaciones. */
   promedioChofer?: Promedio | null;
+  /** Mi alerta SOS activa en este viaje (solo la ve quien la activó y la base). */
+  sos?: AlertaSos | null;
   /** Lo pidió sin cuenta: su celular no está confirmado. */
   invitado?: boolean;
   /** El pasajero lo canceló a menos de 15 min de la hora. */
@@ -312,6 +318,19 @@ export class ViajesApi {
   }
   ver(id: number): Observable<ViajeTaxi> {
     return this.http.get<ViajeTaxi>(`${this.base}/viajes/${id}`);
+  }
+  /** SOS: avisa a la base y al presidente del sitio. Volver a mandarlo actualiza dónde estoy. */
+  sos(id: number, p: Punto | null): Observable<ViajeTaxi> {
+    return this.http.post<ViajeTaxi>(`${this.base}/viajes/${id}/sos`, p ?? {});
+  }
+  cancelarSos(id: number): Observable<ViajeTaxi> {
+    return this.http.post<ViajeTaxi>(`${this.base}/viajes/${id}/sos/cancelar`, {});
+  }
+  sosSinCuenta(clave: string, p: Punto | null): Observable<ViajeTaxi> {
+    return this.http.post<ViajeTaxi>(`${this.sinCuenta}/viaje/sos`, p ?? {}, this.con(clave));
+  }
+  cancelarSosSinCuenta(clave: string): Observable<ViajeTaxi> {
+    return this.http.post<ViajeTaxi>(`${this.sinCuenta}/viaje/sos/cancelar`, {}, this.con(clave));
   }
   cancelar(id: number, motivo: string | null): Observable<ViajeTaxi> {
     return this.http.post<ViajeTaxi>(`${this.base}/viajes/${id}/cancelar`, { motivo });

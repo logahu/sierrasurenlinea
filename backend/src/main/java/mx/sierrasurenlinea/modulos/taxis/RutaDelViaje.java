@@ -24,6 +24,8 @@ import java.util.List;
 public class RutaDelViaje {
 
     static final Duration CADA = Duration.ofSeconds(15);
+    /** Con un SOS activo se guarda cada lectura, hasta una cada 5 s, aunque el taxi no se mueva. */
+    static final Duration CADA_CON_SOS = Duration.ofSeconds(5);
     static final Duration CADA_PARADO = Duration.ofMinutes(2);
     static final double METROS_MINIMOS = 25;
     static final int PRECISION_MAXIMA = 150;
@@ -55,7 +57,11 @@ public class RutaDelViaje {
         boolean aBordo = Viaje.A_BORDO.equals(v.estado);
         PuntoDeRuta ultimo = PuntoDeRuta.<PuntoDeRuta>find("viaje = ?1 order by registrado desc, id desc", v)
                 .firstResult();
-        if (ultimo != null && ultimo.aBordo == aBordo) {
+        if (ultimo != null && ultimo.aBordo == aBordo && AlertaSos.hayActiva(v)) {
+            if (Duration.between(ultimo.registrado, ahora).compareTo(CADA_CON_SOS) < 0) {
+                return false;
+            }
+        } else if (ultimo != null && ultimo.aBordo == aBordo) {
             Duration desde = Duration.between(ultimo.registrado, ahora);
             double metros = Geo.km(ultimo.lat, ultimo.lng, p.lat(), p.lng()) * 1000;
             boolean seMovio = metros >= METROS_MINIMOS && desde.compareTo(CADA) >= 0;

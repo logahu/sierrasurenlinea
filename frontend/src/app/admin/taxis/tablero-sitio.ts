@@ -69,6 +69,8 @@ export function diaCorto(fecha: string): string {
             <small>de que lo toman a que llega</small></div>
           <div class="kpi"><span>Calificación</span><b>{{ t.calidad.estrellas != null ? '★ ' + (t.calidad.estrellas | number: '1.1-1') : '—' }}</b>
             <small>{{ t.calidad.calificaciones }} {{ t.calidad.calificaciones === 1 ? 'calificación' : 'calificaciones' }}</small></div>
+          <div class="kpi" [class.alerta]="tot.alertasSos"><span>Alertas SOS</span><b>{{ tot.alertasSos }}</b>
+            <small>en viajes del periodo</small></div>
           <div class="kpi" [class.alerta]="t.calidad.quejasAbiertas"><span>Quejas sin resolver</span><b>{{ t.calidad.quejasAbiertas }}</b>
             <small>de cualquier fecha</small></div>
         </div>

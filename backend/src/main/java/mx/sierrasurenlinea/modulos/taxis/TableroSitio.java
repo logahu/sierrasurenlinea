@@ -48,7 +48,7 @@ public class TableroSitio {
      */
     public record Totales(long pedidos, long terminados, long cancelados, long canceladosPasajero,
                           long canceladosChofer, long canceladosBase, BigDecimal cobrado, BigDecimal ticketPromedio,
-                          Double esperaMin, Double llegadaMin, long sinCuenta, long programados) {
+                          Double esperaMin, Double llegadaMin, long sinCuenta, long programados, long alertasSos) {
     }
 
     /** Una barra: etiqueta (hora «07», fecha «2026-12-28» o colonia) y cuántos. */
@@ -92,7 +92,8 @@ public class TableroSitio {
                 cuantos(cancelados, MensajeViaje.PASAJERO), cuantos(cancelados, MensajeViaje.CHOFER),
                 cuantos(cancelados, MensajeViaje.BASE), cobrado, ticket, espera, llegada,
                 viajes.stream().filter(v -> v.invitado).count(),
-                viajes.stream().filter(v -> v.programadoPara != null).count());
+                viajes.stream().filter(v -> v.programadoPara != null).count(),
+                viajes.isEmpty() ? 0 : AlertaSos.count("viaje in ?1", viajes));
 
         // Por hora del día (0 a 23) y por día del periodo.
         Map<String, Long> horas = new LinkedHashMap<>();
