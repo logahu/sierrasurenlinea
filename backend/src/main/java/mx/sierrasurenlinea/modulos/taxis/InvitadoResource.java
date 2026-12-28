@@ -90,6 +90,28 @@ public class InvitadoResource {
         return Viajes.dto(v, true);
     }
 
+    @Inject
+    Sos sos;
+
+    /** SOS del pasajero sin cuenta. */
+    @POST
+    @Path("/viaje/sos")
+    @Transactional
+    public Viajes.ViajeDto sos(@HeaderParam(CLAVE) String clave, Sos.Activacion a) {
+        Viaje v = Invitados.conClave(clave, true);
+        sos.activar(v, MensajeViaje.PASAJERO, a, null, null);
+        return Viajes.dto(v, true);
+    }
+
+    @POST
+    @Path("/viaje/sos/cancelar")
+    @Transactional
+    public Viajes.ViajeDto cancelarSos(@HeaderParam(CLAVE) String clave) {
+        Viaje v = Invitados.conClave(clave, true);
+        sos.cancelar(v, MensajeViaje.PASAJERO, null, null);
+        return Viajes.dto(v, true);
+    }
+
     @POST
     @Path("/viaje/mensajes")
     @Transactional

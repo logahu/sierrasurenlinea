@@ -341,6 +341,17 @@ public class TaxiPanelResource {
     @Inject
     RutaDelViaje rutas;
 
+    @Inject
+    Sos sos;
+
+    /** La base o el presidente dan por atendida una alerta SOS, con lo que se hizo. Devuelve las que siguen activas. */
+    @PUT
+    @Path("/sos/{id}")
+    @Transactional
+    public List<Sos.Alerta> atenderSos(@PathParam("slug") String slug, @PathParam("id") Long id, @Valid @NotNull Sos.Cierre c) {
+        return sos.atender(sitio(slug), id, c.nota(), sesion.usuario());
+    }
+
     @PUT
     @Path("/ruta-base")
     @Transactional
@@ -357,12 +368,13 @@ public class TaxiPanelResource {
     @Transactional
     public RutaDelViaje.Ruta ruta(@PathParam("slug") String slug, @PathParam("id") Long id) {
         Negocio n = sitio(slug);
-        if (!TaxiSitio.de(n).veRuta(sesion.usuario())) {
-            throw Errores.de(Status.FORBIDDEN, "La ruta de los viajes la ve el presidente del sitio.");
-        }
         Viaje v = Viaje.findById(id);
         if (v == null || !v.negocio.id.equals(n.id)) {
             throw Errores.de(Status.NOT_FOUND, "No existe ese viaje.");
+        }
+        // Con un SOS, la base ve la ruta de ese viaje aunque no tenga el permiso.
+        if (!TaxiSitio.de(n).veRuta(sesion.usuario()) && !Sos.huboEn(v)) {
+            throw Errores.de(Status.FORBIDDEN, "La ruta de los viajes la ve el presidente del sitio.");
         }
         return rutas.de(v);
     }

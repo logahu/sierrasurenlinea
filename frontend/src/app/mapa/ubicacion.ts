@@ -18,6 +18,22 @@ export function enlaceComoLlegar(p: Punto): string {
 }
 
 /** Solo puntos razonables (dentro de México), igual que el backend. */
+/**
+ * La ubicación del celular si la da pronto (para no detener algo urgente, como un SOS); null si no hay
+ * permiso, no hay GPS o tarda más de {@code ms}.
+ */
+export function ubicacionRapida(ms = 5_000): Promise<Punto | null> {
+  return new Promise((listo) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return listo(null);
+    const reloj = setTimeout(() => listo(null), ms);
+    navigator.geolocation.getCurrentPosition(
+      (p) => { clearTimeout(reloj); listo({ lat: p.coords.latitude, lng: p.coords.longitude }); },
+      () => { clearTimeout(reloj); listo(null); },
+      { enableHighAccuracy: true, timeout: ms, maximumAge: 30_000 },
+    );
+  });
+}
+
 export function puntoValido(p: Punto | null | undefined): p is Punto {
   return !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng) && p.lat >= 14 && p.lat <= 33 && p.lng >= -119 && p.lng <= -86;
 }

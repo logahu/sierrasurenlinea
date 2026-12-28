@@ -1,4 +1,5 @@
-import { diasParaVencer, etiquetaUnidad, indicadoresBase, textoRuta } from './taxis-page';
+import { diasParaVencer, etiquetaUnidad, indicadoresBase, textoAlerta, textoRuta } from './taxis-page';
+import { textoSosEnviado } from '../../catalogo/boton-sos';
 import { tramosDeRuta } from '../../mapa/mapa-viaje';
 import { menuDe } from '../menu-panel';
 
@@ -46,5 +47,16 @@ describe('panel del sitio de taxis', () => {
     expect(textoRuta(r)).toBe('de 10:05 a 10:32 · 3.4 km a bordo');
     expect(textoRuta({ ...r, kmABordo: null })).toBe('de 10:05 a 10:32');
     expect(textoRuta({ puntos: [], kmABordo: null })).toBe('');
+  });
+
+  it('SOS: lo que ve la base y el aviso de alerta enviada', () => {
+    const ahora = new Date('2026-12-28T16:10:00Z').getTime();
+    const a = { origen: 'Centro', destino: 'Universitaria', chofer: 'Juan Pérez', creada: '2026-12-28T16:08:00Z',
+      ubicacionDe: '2026-12-28T16:09:50Z', lat: 16.33 };
+    expect(textoAlerta(a, ahora)).toBe('Centro → Universitaria · Chofer: Juan Pérez · activada hace 2 min · ubicación de hace 10 s');
+    expect(textoAlerta({ ...a, chofer: null, ubicacionDe: '2026-12-28T16:05:00Z' }, ahora))
+      .toBe('Centro → Universitaria · activada hace 2 min · ubicación de hace 5 min');
+    expect(textoAlerta({ ...a, lat: null }, ahora)).toContain('sin ubicación');
+    expect(textoSosEnviado({ creada: '2026-12-28T04:41:00Z' })).toBe('Alerta enviada a la base del sitio a las 22:41.');
   });
 });
