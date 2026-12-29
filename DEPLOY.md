@@ -301,8 +301,8 @@ la misma para todos los negocios; los datos salen de la base y el negocio se rec
    `ANTHROPIC_API_KEY`. Opcional: `ANTHROPIC_MODELO` (por omisión `claude-haiku-5-5`). Sin la llave de
    Anthropic la recepcionista no contesta nada.
 2. **Webhook en Meta:** `<API_URL>/api/whatsapp/webhook`, campos `messages` y `smb_message_echoes`.
-3. **Conectar el negocio** (solo el dueño; todavía no hay pantalla):
-   `PUT /api/admin/negocios/{slug}/whatsapp` con `{"phoneNumberId": "…", "botActivo": true}`.
+3. **Conectar el negocio:** Panel → el negocio → «Recepcionista de WhatsApp». Ahí se ve qué falta, se guarda el
+   Phone number ID (solo el administrador), se prueba con Meta y se prende. El encargado puede preparar antes el trato y las reglas.
 4. **Avisos:** el encargado debe activar las notificaciones del panel. Cuando la recepcionista pasa un chat a
    una persona (o falla), le llega el aviso con el motivo y queda en la bitácora.
 

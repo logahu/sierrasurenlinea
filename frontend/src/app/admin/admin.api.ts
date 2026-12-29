@@ -7,7 +7,7 @@ import { environment } from '../../environments/environment';
 import { Platillo, Restaurante, TipoEncargo } from '../catalogo/catalogo.model';
 import {
   AnuncioAdmin, AnuncioEdicion, AgendaPanel, BloqueoAgenda, CitaAgenda, NuevoBloqueo, ResultadoBloqueo, CategoriaAdmin, CategoriaEdicion, ClienteAdmin, ColoniaAdmin, ConfiguracionAgenda, CuentaDePrueba, DatosColonia,
-  ConfiguracionCobros, EdicionCobros, NuevoCobro, PagoAdmin,
+  ConfiguracionCobros, ConfiguracionRecepcionista, EdicionCobros, NuevoCobro, PagoAdmin,
   AltaNegocio, EquipoNegocio, FotosNegocio, Modulo, PaginaClientes, PaginaHistorial, Tablero, NegocioAdmin, NegocioEdicion, ProductoAdmin, ProductoEdicion, Usuario, RetoqueServicio, FormaAtencion } from './admin.model';
 
 /** Endpoints del panel (/api/admin/...). El token lo agrega autorizacionInterceptor. */
@@ -125,6 +125,27 @@ export class AdminApi {
 
   cambiarAccesoCliente(id: number, activo: boolean): Observable<ClienteAdmin> {
     return this.http.put<ClienteAdmin>(`${this.base}/clientes/${id}/activo`, { activo });
+  }
+
+  // ---------------------------------------------------------------- recepcionista de WhatsApp
+
+  recepcionista(slug: string): Observable<ConfiguracionRecepcionista> {
+    return this.http.get<ConfiguracionRecepcionista>(`${this.base}/negocios/${encodeURIComponent(slug)}/recepcionista`);
+  }
+
+  guardarRecepcionista(slug: string, c: Pick<ConfiguracionRecepcionista, 'trato' | 'reglas'>): Observable<ConfiguracionRecepcionista> {
+    return this.http.put<ConfiguracionRecepcionista>(`${this.base}/negocios/${encodeURIComponent(slug)}/recepcionista`, c);
+  }
+
+  /** Conecta (o desconecta con null) el número y prende o apaga la recepcionista. Solo el administrador. */
+  conectarWhatsApp(slug: string, phoneNumberId: string | null, botActivo: boolean): Observable<unknown> {
+    return this.http.put(`${this.base}/negocios/${encodeURIComponent(slug)}/whatsapp`, { phoneNumberId, botActivo });
+  }
+
+  /** Pregunta a Meta si el servidor puede usar el número guardado. */
+  probarNumeroWhatsApp(slug: string): Observable<{ telefono: string | null; nombre: string | null }> {
+    return this.http.post<{ telefono: string | null; nombre: string | null }>(
+      `${this.base}/negocios/${encodeURIComponent(slug)}/recepcionista/prueba-numero`, {});
   }
 
   // ---------------------------------------------------------------- equipo y agenda

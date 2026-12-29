@@ -282,7 +282,10 @@ public class ProcesadorWebhook {
             WaMensaje a = anteriores.get(i);
             historial.add(new Recepcionista.Linea(quien(a.direccion), a.texto == null ? "[" + a.tipo + "]" : a.texto));
         }
-        return new Pendiente(null, new Recepcionista.Peticion(c.id, n.slug, n.nombre, direccion(n), mapa(n), n.horario,
+        RecepcionistaConfig config = RecepcionistaConfig.de(n);
+        Recepcionista.Estilo estilo = new Recepcionista.Estilo(n.giro == null ? null : n.giro.nombre,
+                RecepcionistaConfig.USTED.equals(config.trato), config.reglas);
+        return new Pendiente(null, new Recepcionista.Peticion(c.id, estilo, n.slug, n.nombre, direccion(n), mapa(n), n.horario,
                 c.telefono, c.nombrePerfil, m.tipo, m.texto, historial), numero, c.destino());
     }
 

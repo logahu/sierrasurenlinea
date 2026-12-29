@@ -4,7 +4,7 @@ import { textosDeNegocio } from '../catalogo/textos';
 
 /** Sección del negocio que está abierta. */
 export type SeccionNegocio =
-  | 'resumen' | 'catalogo' | 'lista' | 'comida' | 'categorias' | 'fotos' | 'equipo'
+  | 'resumen' | 'catalogo' | 'lista' | 'comida' | 'categorias' | 'fotos' | 'equipo' | 'recepcionista'
   | 'identidad' | 'contacto' | 'google' | 'datos' | 'cobros' | 'cobros-config' | 'lealtad' | 'qr' | 'taxis'
   | 'escolar' | 'escolar-alumnos' | 'escolar-cobranza' | 'escolar-en-linea' | 'escolar-materias' | 'escolar-calificaciones'
   | 'escolar-asistencia' | 'escolar-personal' | 'escolar-circulares';
@@ -74,7 +74,13 @@ export function seccionesDe(
       titulo: 'Cómo atiende',
       enlaces: servicio
         ? []
-        : [{ texto: n?.modoPedido === 'CITA' ? 'Horario de citas y equipo' : 'Equipo', ruta: ['equipo'], seccion: 'equipo' }],
+        : [
+            { texto: n?.modoPedido === 'CITA' ? 'Horario de citas y equipo' : 'Equipo', ruta: ['equipo'], seccion: 'equipo' },
+            // La recepcionista trabaja sobre la agenda de citas.
+            ...(n?.modoPedido === 'CITA'
+              ? [{ texto: 'Recepcionista de WhatsApp', ruta: ['recepcionista'], seccion: 'recepcionista' as const }]
+              : []),
+          ],
     },
     {
       // Cobros en línea: negocios con citas (anticipo y enlaces de pago) y escuelas (colegiaturas desde el portal).
