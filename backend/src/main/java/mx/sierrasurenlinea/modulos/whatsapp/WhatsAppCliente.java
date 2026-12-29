@@ -122,14 +122,32 @@ public class WhatsAppCliente {
         return enviar(phoneNumberId, cuerpo);
     }
 
+    /** Un número dado de alta en Meta, como lo ve nuestro token. */
+    public record Numero(String telefono, String nombre) {
+    }
+
+    /** Pregunta a Meta por ese número: si contesta, el token del servidor tiene permiso sobre él. */
+    public Numero consultar(String phoneNumberId) {
+        JsonNode r = llamar(HttpRequest.newBuilder(URI.create(graphUrl + "/" + version + "/" + phoneNumberId
+                + "?fields=display_phone_number,verified_name")).GET());
+        return new Numero(r.path("display_phone_number").asText(null), r.path("verified_name").asText(null));
+    }
+
     private String enviar(String phoneNumberId, Map<String, Object> cuerpo) {
+        String texto;
         try {
-            HttpRequest req = HttpRequest.newBuilder(URI.create(graphUrl + "/" + version + "/" + phoneNumberId + "/messages"))
-                    .timeout(Duration.ofSeconds(20))
-                    .header("Authorization", "Bearer " + token.get())
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(cuerpo)))
-                    .build();
+            texto = json.writeValueAsString(cuerpo);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new ErrorWhatsApp(0, "No se pudo armar el mensaje: " + e.getMessage());
+        }
+        return llamar(HttpRequest.newBuilder(URI.create(graphUrl + "/" + version + "/" + phoneNumberId + "/messages"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(texto))).path("messages").path(0).path("id").asText(null);
+    }
+
+    private JsonNode llamar(HttpRequest.Builder peticion) {
+        try {
+            HttpRequest req = peticion.timeout(Duration.ofSeconds(20)).header("Authorization", "Bearer " + token.get()).build();
             HttpResponse<String> r = http.send(req, HttpResponse.BodyHandlers.ofString());
             JsonNode respuesta = json.readTree(r.body() == null || r.body().isBlank() ? "{}" : r.body());
             if (r.statusCode() / 100 != 2) {
@@ -137,7 +155,7 @@ public class WhatsAppCliente {
                 throw new ErrorWhatsApp(e.path("code").asInt(r.statusCode()),
                         e.path("message").asText("Meta respondió " + r.statusCode()));
             }
-            return respuesta.path("messages").path(0).path("id").asText(null);
+            return respuesta;
         } catch (ErrorWhatsApp e) {
             throw e;
         } catch (InterruptedException e) {

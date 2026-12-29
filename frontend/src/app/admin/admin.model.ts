@@ -514,3 +514,20 @@ export interface NuevoCobro {
   monto: number;
   soloUnPago: boolean;
 }
+
+/** Un punto de la lista «qué falta» de la recepcionista (EstadoRecepcionista en el backend). */
+export interface PuntoRecepcionista {
+  clave: 'SERVICIOS' | 'EQUIPO' | 'HORARIOS' | 'DIRECCION' | 'AVISOS' | 'SERVIDOR_META' | 'SERVIDOR_IA' | 'NUMERO' | 'MENSAJES';
+  listo: boolean;
+  obligatorio: boolean;
+}
+
+/** Recepcionista de WhatsApp de un negocio. */
+export interface ConfiguracionRecepcionista {
+  prendida: boolean;
+  /** «Phone number ID» de Meta; null = sin conectar. */
+  phoneNumberId: string | null;
+  trato: 'TU' | 'USTED';
+  reglas: string | null;
+  puntos: PuntoRecepcionista[];
+}

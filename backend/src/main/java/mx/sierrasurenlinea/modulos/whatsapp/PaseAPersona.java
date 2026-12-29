@@ -20,6 +20,8 @@ import java.util.concurrent.CompletableFuture;
 public class PaseAPersona {
 
     static final int MAX_MOTIVO = 200;
+    /** Como queda en la bitácora ({@link DatosWhatsAppCliente} la busca al borrar una cuenta). */
+    static final String ACCION = "Un cliente de WhatsApp espera que le conteste una persona";
 
     @ConfigProperty(name = "sierrasur.whatsapp.pausa-humano-horas", defaultValue = "12")
     int pausaHumanoHoras;
@@ -57,7 +59,7 @@ public class PaseAPersona {
             Negocio n = c.negocio;
             String quien = c.nombrePerfil == null || c.nombrePerfil.isBlank() ? "Un cliente" : c.nombrePerfil.trim();
             String telefono = c.telefono == null ? c.waId : c.telefono;
-            Bitacora.delSistema(n, Bitacora.NEGOCIO, n.id, "Un cliente de WhatsApp espera que le conteste una persona",
+            Bitacora.delSistema(n, Bitacora.NEGOCIO, n.id, ACCION,
                     quien + " (" + telefono + "): " + porque);
             return new Aviso(n.id, n.nombre + ": te esperan en WhatsApp",
                     quien + " (" + telefono + "): " + porque + " Contéstale desde el WhatsApp del negocio.");
