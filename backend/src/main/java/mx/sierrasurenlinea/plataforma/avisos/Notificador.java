@@ -215,6 +215,19 @@ public class Notificador {
         }
     }
 
+    /** Aviso a los administradores y a los encargados de un negocio (p. ej. «te esperan en WhatsApp»). No falla. */
+    public void avisoAlEquipo(Long negocioId, String titulo, String cuerpo, String etiqueta, String url) {
+        try {
+            List<Destino> destinos = QuarkusTransaction.requiringNew().call(() -> PushSuscripcion.<PushSuscripcion>list(
+                            "usuario.activo = true and (usuario.rol = 'DUENO'"
+                                    + " or (usuario.negocio.id = ?1 and usuario.rol = 'ENCARGADO'))", negocioId)
+                    .stream().map(s -> new Destino(s.endpoint, s.p256dh, s.auth)).toList());
+            enviar(titulo, cuerpo, etiqueta, url, destinos);
+        } catch (RuntimeException e) {
+            LOG.warnf(e, "No se pudo enviar el aviso %s", etiqueta);
+        }
+    }
+
     static String mensajeParaCliente(Pedido p) {
         boolean cita = "CITA".equals(p.modo);
         return switch (p.estado) {

@@ -11,8 +11,8 @@ import mx.sierrasurenlinea.plataforma.catalogo.model.Producto;
 import mx.sierrasurenlinea.plataforma.clientes.Cliente;
 import mx.sierrasurenlinea.plataforma.clientes.Clientes;
 import mx.sierrasurenlinea.plataforma.ordenes.Pedido;
-import mx.sierrasurenlinea.modulos.agenda.CitasRecepcion.Cita;
-import mx.sierrasurenlinea.modulos.agenda.CitasRecepcion.Solicitud;
+import mx.sierrasurenlinea.plataforma.citas.CitasPorChat.Cita;
+import mx.sierrasurenlinea.plataforma.citas.CitasPorChat.Solicitud;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -82,7 +82,7 @@ class CitasRecepcionTest {
 
     private List<String> horasDeCarla(List<Long> servicios) {
         return recepcion.disponibilidad(SLUG, servicios, DIA, 1, carla.longValue()).dias().get(0).horarios()
-                .stream().map(Agenda.Horario::hora).toList();
+                .stream().map(CitasRecepcion.Horario::hora).toList();
     }
 
     @Test
