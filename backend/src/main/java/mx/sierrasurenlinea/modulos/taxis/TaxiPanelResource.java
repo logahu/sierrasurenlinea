@@ -291,6 +291,20 @@ public class TaxiPanelResource {
         return opiniones.responder(sitio(slug), id, r, sesion.usuario());
     }
 
+    // ------------------------------------------------------------------ Tablero (presidente)
+
+    @Inject
+    TableroSitio tablero;
+
+    /** Cómo va el sitio hoy, en 7 o en 30 días. Lo ven el presidente y el administrador. */
+    @GET
+    @Path("/tablero")
+    @Transactional
+    public TableroSitio.Tablero tablero(@PathParam("slug") String slug, @jakarta.ws.rs.QueryParam("dias") Integer dias,
+                                        @jakarta.ws.rs.QueryParam("pruebas") boolean pruebas) {
+        return tablero.de(sitio(slug), dias == null ? 1 : dias, pruebas, sesion.usuario());
+    }
+
     // ------------------------------------------------------------------ Viajes
 
     @GET
