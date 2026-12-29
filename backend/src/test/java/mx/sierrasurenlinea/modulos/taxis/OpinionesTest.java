@@ -119,6 +119,35 @@ class OpinionesTest {
     }
 
     @Test
+    void misViajesTraeLosCerradosDeCadaCuenta() {
+        Chofer c = chofer("Chofer De Siempre");
+        String cuenta = Clientes.nuevo("Mily Viajera");
+        String mis = MIS + "/sitios/sitio-azteca/viajes";
+        int id = viaje(cuenta, c, "A_BORDO", "TERMINADO");
+        int cancelado = viaje(cuenta, c);
+        // El que sigue en curso no sale todavía.
+        como(cuenta).when().get(mis).then().statusCode(200).body("total", equalTo(1)).body("viajes.id", equalTo(java.util.List.of(id)));
+        como(cuenta).body(Map.of("motivo", "Ya no salgo")).when().post(MIS + "/viajes/" + cancelado + "/cancelar").then().statusCode(200);
+
+        como(cuenta).when().get(mis).then().body("viajes.id", equalTo(java.util.List.of(cancelado, id)))
+                .body("viajes[0].canceladoPor", equalTo("PASAJERO")).body("viajes[0].costo", nullValue())
+                .body("viajes[0].puedeCalificar", equalTo(false))
+                .body("viajes[1].origen", equalTo("Centro")).body("viajes[1].destino", equalTo("Barrio de San José"))
+                .body("viajes[1].chofer.nombre", equalTo("Chofer De Siempre")).body("viajes[1].chofer.telefono", nullValue())
+                .body("viajes[1].taxi.numero", notNullValue()).body("viajes[1].puedeCalificar", equalTo(true));
+        califica(cuenta, id, 5, null).statusCode(200);
+        como(cuenta).when().get(mis).then().body("viajes[1].calificacion", equalTo(5)).body("viajes[1].puedeCalificar", equalTo(false));
+        como(cuenta).when().get(mis + "?pagina=1").then().body("viajes", hasSize(0)).body("total", equalTo(2));
+
+        como(Clientes.nuevo("Otra")).when().get(mis).then().body("total", equalTo(0));
+        given().when().get(mis).then().statusCode(401);
+
+        // En «Mi historial» dice a dónde fue y no habla de entregas.
+        como(cuenta).when().get("/api/clientes/historial").then().statusCode(200)
+                .body("pedidos.find { it.id == " + id + " }.resumen", containsString("Taxi de Centro a Barrio de San José"));
+    }
+
+    @Test
     void elPromedioSaleDesdeTresYElChoferNoVeQuienOpino() {
         Chofer c = chofer("Chofer Promedio");
         int[] estrellas = {5, 4, 4};

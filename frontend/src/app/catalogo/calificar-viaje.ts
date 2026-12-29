@@ -51,7 +51,7 @@ const TEXTOS = ['', 'Muy malo', 'Malo', 'Regular', 'Bueno', 'Excelente'];
   `,
 })
 export class CalificarViaje {
-  readonly viaje = input.required<ViajeTaxi>();
+  readonly viaje = input.required<Pick<ViajeTaxi, 'id' | 'calificacion' | 'chofer'>>();
   /** Clave del viaje si se pidió sin cuenta. */
   readonly clave = input<string | null>(null);
   readonly hecho = output<ViajeTaxi>();

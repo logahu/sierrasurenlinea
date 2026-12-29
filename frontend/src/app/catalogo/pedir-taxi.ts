@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, Injector, computed, inject, input, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { MapaUbicacion } from '../mapa/mapa-ubicacion';
@@ -9,8 +9,9 @@ import { mensajeDeError } from '../admin/autorizacion';
 import { ClienteSesionService } from '../cuenta/cliente-sesion';
 import { CalificarViaje } from './calificar-viaje';
 import { MiViaje } from './mi-viaje';
+import { MisViajes } from './mis-viajes';
 import { QuejasTaxi } from './quejas-taxi';
-import { ViajeTaxi, ViajesApi, cuandoTexto, faltaInvitado, fechaLocal, guardarClaveInvitado, leerClaveInvitado, horaLocal, marcasLibres, problemaHora, programadoIso, recargoA } from './viaje';
+import { ViajePasado, ViajeTaxi, ViajesApi, cuandoTexto, faltaInvitado, fechaLocal, guardarClaveInvitado, leerClaveInvitado, horaLocal, marcasLibres, problemaHora, programadoIso, recargoA } from './viaje';
 import { ColoniasService, clave } from '../colonias/colonias';
 import { Negocio, Producto } from './catalogo.model';
 import { enlaceTelefono, enlaceWhatsapp } from './contacto';
@@ -25,7 +26,7 @@ import { Dialogo } from '../compartido/dialogo';
  */
 @Component({
   selector: 'app-pedir-taxi',
-  imports: [CurrencyPipe, RouterLink, CalificarViaje, QuejasTaxi, MiViaje, MapaUbicacion, MapaViaje],
+  imports: [CurrencyPipe, RouterLink, CalificarViaje, QuejasTaxi, MiViaje, MisViajes, MapaUbicacion, MapaViaje],
   template: `
     <section class="taxi" [class.con-viaje]="!!viaje()" aria-labelledby="t-pedir">
       @if (viaje(); as v) {
@@ -36,7 +37,8 @@ import { Dialogo } from '../compartido/dialogo';
         </div>
       } @else {
       <form class="hoja" (submit)="$event.preventDefault(); enviar()" novalidate>
-        <h2 id="t-pedir">Pide tu taxi</h2>
+        <div class="cab"><h2 id="t-pedir" tabindex="-1">Pide tu taxi</h2>
+          @if (conCuenta()) { <button type="button" class="mini" (click)="irA('t-mis-viajes')">Mis viajes</button> }</div>
         <div class="segmento" role="group" aria-label="¿Cuándo lo necesitas?">
           <button type="button" [class.on]="!programar()" [attr.aria-pressed]="!programar()" (click)="programar.set(false)">Ahora</button>
           <button type="button" [class.on]="programar()" [attr.aria-pressed]="programar()" (click)="programar.set(true)">A una hora</button>
@@ -173,7 +175,7 @@ import { Dialogo } from '../compartido/dialogo';
       @if (!viaje()) {
       @if (porCalificar.value(); as p) {
         <section class="hoja" aria-label="Califica tu último viaje">
-          <app-calificar-viaje [viaje]="p" (hecho)="porCalificar.set($event)" />
+          <app-calificar-viaje [viaje]="p" (hecho)="calificado($event)" />
           <p class="nota">Viaje {{ p.folio }} con {{ p.sitio }}, a {{ p.destino }}.</p>
         </section>
       }
@@ -215,7 +217,11 @@ import { Dialogo } from '../compartido/dialogo';
       }
       }
 
-      @if (conCuenta() && !viaje()) { <app-quejas-taxi [slug]="negocio().slug" [viajeId]="porCalificar.value()?.sitioSlug === negocio().slug ? porCalificar.value()!.id : null" /> }
+      @if (conCuenta() && !viaje()) {
+        <app-mis-viajes [slug]="negocio().slug" [sitio]="negocio().nombre" (repetir)="repetir($event)" (queja)="quejarseDe($event)" (hecho)="porCalificar.reload()" />
+        <app-quejas-taxi [slug]="negocio().slug" [folio]="quejaDe()?.folio ?? null"
+          [viajeId]="quejaDe()?.id ?? (porCalificar.value()?.sitioSlug === negocio().slug ? porCalificar.value()!.id : null)" />
+      }
 
       @if (zonas().length) {
         <section class="hoja tarifas" aria-labelledby="t-tarifas">
@@ -247,6 +253,7 @@ import { Dialogo } from '../compartido/dialogo';
     .hoja { min-width: 0; background: var(--superficie); border: 1px solid var(--linea); border-radius: 1.1rem; padding: 1.15rem; display: grid; gap: .85rem;
       box-shadow: 0 1px 2px rgb(42 31 26 / .06), 0 6px 20px rgb(42 31 26 / .07); }
     h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 700; line-height: 1.15; }
+    #t-pedir { outline: none; scroll-margin-top: 8.5rem; }
     h2 { font-size: 1.6rem; } h3 { font-size: 1.2rem; }
     p { margin: 0; }
     button { font: inherit; color: inherit; cursor: pointer; }
@@ -432,6 +439,49 @@ export class PedirTaxi {
       }
     }, 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(reloj));
+  }
+
+  private readonly pagina = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly inyector = inject(Injector);
+  private readonly misViajes = viewChild(MisViajes);
+  private readonly quejas = viewChild(QuejasTaxi);
+  /** El viaje de «Mis viajes» del que se está quejando. */
+  protected readonly quejaDe = signal<ViajePasado | null>(null);
+
+  /** Lleva a un título de la página (y el foco, para el lector de pantalla). */
+  protected irA(titulo: string): void {
+    afterNextRender(() => {
+      const t = this.pagina.querySelector<HTMLElement>('#' + titulo);
+      t?.focus({ preventScroll: true });
+      t?.scrollIntoView({ block: 'start' });
+    }, { injector: this.inyector });
+  }
+
+  /** «Pedir otra vez»: llena el formulario con la misma ruta; falta revisar y enviar. */
+  protected repetir(v: ViajePasado): void {
+    const punto = (lat: number | null, lng: number | null) => (lat != null && lng != null ? { lat, lng } : null);
+    this.programar.set(false);
+    this.origen.set(v.origen);
+    this.referencia.set(v.origenReferencia ?? '');
+    this.punto.set(punto(v.origenLat, v.origenLng));
+    this.destino.set(v.destino);
+    this.refDestino.set(v.destinoReferencia ?? '');
+    this.puntoDestino.set(punto(v.destinoLat, v.destinoLng));
+    this.pasajeros.set(v.pasajeros);
+    this.falta.set(null);
+    this.listo.set('Ruta copiada de tu viaje anterior. Revisa los datos y pide tu taxi.');
+    this.irA('t-pedir');
+  }
+
+  protected quejarseDe(v: ViajePasado): void {
+    this.quejaDe.set(v);
+    this.quejas()?.abrir();
+    this.irA('t-quejas');
+  }
+
+  protected calificado(v: ViajeTaxi): void {
+    this.porCalificar.set(v);
+    this.misViajes()?.marcar(v.id, v.calificacion ?? null);
   }
 
   protected usarUbicacion(): void {

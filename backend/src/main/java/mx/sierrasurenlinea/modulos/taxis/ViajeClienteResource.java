@@ -90,6 +90,18 @@ public class ViajeClienteResource {
                 .stream().map(v -> Viajes.dto(v, true)).toList();
     }
 
+    /** Mis viajes terminados y cancelados con ese sitio, por páginas. */
+    @GET
+    @Path("/sitios/{slug}/viajes")
+    @Transactional
+    public MisViajes.Pagina historial(@PathParam("slug") String slug,
+                                      @jakarta.ws.rs.QueryParam("pagina") @jakarta.ws.rs.DefaultValue("0") int pagina) {
+        Cliente c = sesion.cliente();
+        Negocio n = Negocio.visiblePorSlug(slug, c.probador)
+                .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe ese sitio."));
+        return MisViajes.de(c, n.id, pagina);
+    }
+
     @GET
     @Path("/viajes/{id}")
     @Transactional

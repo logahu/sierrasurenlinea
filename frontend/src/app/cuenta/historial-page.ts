@@ -151,15 +151,16 @@ const ICONO: Record<EventoCuenta['tipo'], string> = { PEDIDO: '🛍️', ESTADO:
                     }
                   }
                   <small>
-                    @if (p.entrega === 'RECOGER') { Pasas a recogerlo }
+                    @if (p.modo === 'TAXI') { {{ p.resumen }} }
+                    @else if (p.entrega === 'RECOGER') { Pasas a recogerlo }
                     @else if (p.entregar) { Entrega en {{ p.entregar }}{{ p.colonia ? ', ' + p.colonia : '' }} }
-                    @if (p.cuando && p.cuando !== 'Lo antes posible') { · para {{ p.cuando }} }
+                    @if (p.cuando && p.cuando !== 'Lo antes posible' && p.modo !== 'TAXI') { · para {{ p.cuando }} }
                   </small>
                   @if (p.actualizado && p.estado !== 'NUEVO') {
                     <small>Última actualización: {{ p.actualizado | date: 'd MMM y, h:mm a' }}</small>
                   }
                   <div class="acciones">
-                    <a class="btn secundario" [routerLink]="['/', p.negocioSlug]">Volver a pedir en {{ p.negocioNombre }}</a>
+                    <a class="btn secundario" [routerLink]="['/', p.negocioSlug]">{{ p.modo === 'TAXI' ? 'Ver mis viajes con' : 'Volver a pedir en' }} {{ p.negocioNombre }}</a>
                   </div>
                 </div>
               }
