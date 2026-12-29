@@ -292,6 +292,22 @@ En **Panel → Usuarios → Equipo**, al final, la tarjeta **🧪 Usuarios de pr
   línea») y tarjeta **Datos del negocio** con mapa (se carga al llegar a ella), «Cómo llegar», WhatsApp y Llamar; o la
   leyenda de atención solo en línea. Si el negocio es solo en línea, el sitio no recibe su dirección ni su ubicación.
 
+## Recepcionista IA por WhatsApp
+
+Contesta el WhatsApp de cada negocio con agenda: da servicios y horarios, aparta, consulta y cancela citas. Es
+la misma para todos los negocios; los datos salen de la base y el negocio se reconoce por su número.
+
+1. **Variables en Render:** `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (Meta) y
+   `ANTHROPIC_API_KEY`. Opcional: `ANTHROPIC_MODELO` (por omisión `claude-haiku-5-5`). Sin la llave de
+   Anthropic la recepcionista no contesta nada.
+2. **Webhook en Meta:** `<API_URL>/api/whatsapp/webhook`, campos `messages` y `smb_message_echoes`.
+3. **Conectar el negocio** (solo el dueño; todavía no hay pantalla):
+   `PUT /api/admin/negocios/{slug}/whatsapp` con `{"phoneNumberId": "…", "botActivo": true}`.
+4. **Avisos:** el encargado debe activar las notificaciones del panel. Cuando la recepcionista pasa un chat a
+   una persona (o falla), le llega el aviso con el motivo y queda en la bitácora.
+
+El plan gratuito de Render se duerme: el primer mensaje puede tardar en contestarse. Para producción, Starter.
+
 ## Recordatorio de cita por WhatsApp
 
 Un día antes de cada cita, el servidor manda al cliente la plantilla `recordatorio_cita` desde el
