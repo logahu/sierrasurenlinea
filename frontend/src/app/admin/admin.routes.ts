@@ -166,6 +166,11 @@ export const ADMIN_ROUTES: Routes = [
                 loadComponent: () => import('./agenda/equipo-page').then((m) => m.EquipoPage),
               },
               {
+                path: 'negocios/:slug/recepcionista',
+                title: 'Recepcionista de WhatsApp · Panel',
+                loadComponent: () => import('./recepcionista/recepcionista-page').then((m) => m.RecepcionistaPage),
+              },
+              {
                 path: 'negocios/:slug/cobros',
                 title: 'Cobros · Panel',
                 loadComponent: () => import('./cobros/cobros-page').then((m) => m.CobrosPage),

@@ -27,6 +27,9 @@ public interface AgenteRecepcionista {
             {mensaje}""")
     String responder(@MemoryId String memoria,
                      @V("negocio") String negocio,
+                     @V("giro") String giro,
+                     @V("trato") String trato,
+                     @V("reglas") String reglas,
                      @V("direccion") String direccion,
                      @V("mapa") String mapa,
                      @V("horario") String horario,

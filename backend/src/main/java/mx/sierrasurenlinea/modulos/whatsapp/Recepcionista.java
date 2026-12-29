@@ -15,6 +15,10 @@ public interface Recepcionista {
     record Linea(String quien, String texto) {
     }
 
+    /** Cómo habla la recepcionista de ese negocio. {@code giro} y {@code reglas} pueden ser null. */
+    record Estilo(String giro, boolean deUsted, String reglas) {
+    }
+
     /**
      * Lo que hace falta para contestar, ya cargado de la base.
      *
@@ -22,7 +26,7 @@ public interface Recepcionista {
      * @param telefono   10 dígitos del cliente (null si no es un número de México)
      * @param historial  mensajes anteriores de la conversación (sin el actual)
      */
-    record Peticion(Long conversacionId, String negocioSlug, String negocioNombre, String negocioDireccion,
+    record Peticion(Long conversacionId, Estilo estilo, String negocioSlug, String negocioNombre, String negocioDireccion,
                     String negocioMapa, String negocioHorario, String telefono, String nombrePerfil, String tipo,
                     String texto, List<Linea> historial) {
     }

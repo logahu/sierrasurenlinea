@@ -93,6 +93,7 @@ class HerramientasRecepcionTest {
 
         String servicios = como(tel, null, herramientas::servicios);
         assertTrue(servicios.contains("id " + servicio + ":") && servicios.contains("(1 h)"), servicios);
+        assertTrue(servicios.contains("[Cortes] ") && servicios.contains(". Nota: Corte de cabello con lavado."), servicios);
         String profesionales = como(tel, null, herramientas::profesionales);
         assertTrue(profesionales.contains("id " + diana + ": Diana Recepción (Uñas)"), profesionales);
 

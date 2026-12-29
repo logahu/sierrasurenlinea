@@ -27,8 +27,8 @@ public class RecepcionistaIA implements Recepcionista {
     private static final DateTimeFormatter HOY =
             DateTimeFormatter.ofPattern("EEEE d 'de' MMMM 'de' yyyy, HH:mm", Locale.forLanguageTag("es-MX"));
 
-    static final String SOLO_TEXTO = "Por ahora solo puedo leer mensajes escritos 🙂 ¿Me lo escribes, por favor?";
-    static final String DISCULPA = "Perdón, tuve un problema técnico 🙏 En un momento te contesta alguien del equipo.";
+    static final String SOLO_TEXTO = "Por ahora solo puedo leer mensajes de texto 🙂";
+    static final String DISCULPA = "Perdón, tuve un problema técnico 🙏 En un momento contesta alguien del equipo.";
 
     /** ia: usa Claude (necesita ANTHROPIC_API_KEY); eco: siempre repite (pruebas). */
     @ConfigProperty(name = "sierrasur.recepcionista.modo", defaultValue = "ia")
@@ -73,6 +73,9 @@ public class RecepcionistaIA implements Recepcionista {
         try {
             String r = contexto.con(new ContextoConversacion.Datos(p.conversacionId(), p.negocioSlug(), p.telefono()),
                     () -> ia.responder(memoria, p.negocioNombre(),
+                            valor(p.estilo().giro(), "no está registrado"),
+                            p.estilo().deUsted() ? "de usted, amable y respetuosa" : "de tú, cálida y cercana",
+                            valor(p.estilo().reglas(), "(ninguna)"),
                             valor(p.negocioDireccion(), "no está registrada"),
                             valor(p.negocioMapa(), "no está registrada"),
                             valor(p.negocioHorario(), "consulta los horarios disponibles"),
