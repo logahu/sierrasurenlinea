@@ -12,6 +12,9 @@ describe('avatares', () => {
     expect(esFoto('avatar:sol')).toBe(false);
     expect(esFoto(null)).toBe(false);
     expect(inicialesDe('ana maría López')).toBe('AM');
+    expect(inicialesDe('🧪 PRUEBA Cliente 09')).toBe('PC');
+    expect(inicialesDe('«Ñico» O’Brien')).toBe('ÑO');
+    expect(inicialesDe('🧪')).toBe('?');
     expect(inicialesDe('')).toBe('?');
     expect(fondoDeIniciales('Rosa')).toBe(fondoDeIniciales('Rosa'));
   });

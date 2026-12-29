@@ -51,6 +51,11 @@ public final class TaxiDtos {
         public static UnidadDto de(TaxiUnidad u) {
             return new UnidadDto(u.id, u.numero, u.placas, u.modelo, u.color, u.activa, ChoferBreve.de(u.titular));
         }
+
+        /** Para el pasajero: sin el titular (puede no ser quien maneja, y llevaría su teléfono). */
+        static UnidadDto paraPasajero(TaxiUnidad u) {
+            return new UnidadDto(u.id, u.numero, u.placas, u.modelo, u.color, u.activa, null);
+        }
     }
 
     /** Una unidad hoy: el chofer asignado o, si nadie lo ha confirmado, el titular sugerido. */

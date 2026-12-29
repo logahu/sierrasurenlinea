@@ -1,3 +1,4 @@
+import { inicialesDe } from '../../compartido/avatares';
 import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -147,8 +148,7 @@ export function textoBloqueo(b: BloqueoAgenda, fecha?: string): string {
 
 /** «Ana María» → «AM». */
 export function iniciales(nombre: string): string {
-  const p = nombre.trim().split(/\s+/).filter(Boolean);
-  return ((p[0]?.[0] ?? '') + (p[1]?.[0] ?? '')).toUpperCase() || '?';
+  return inicialesDe(nombre);
 }
 
 /** Número de color (0…5) de una categoría según su lugar en el negocio; -1 si no se sabe. */
