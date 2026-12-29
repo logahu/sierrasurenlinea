@@ -125,6 +125,13 @@ class OpinionesTest {
         String mis = MIS + "/sitios/sitio-azteca/viajes";
         int id = viaje(cuenta, c, "A_BORDO", "TERMINADO");
         int cancelado = viaje(cuenta, c);
+        // El pasajero ve quién va por él y su unidad, sin ningún teléfono de los choferes.
+        String datos = como(cuenta).when().get(MIS + "/viajes/activo").then().statusCode(200)
+                .body("chofer.nombre", equalTo("Chofer De Siempre")).body("chofer.telefono", nullValue())
+                .body("unidad.numero", notNullValue()).body("unidad.titular", nullValue()).extract().asString();
+        String telefono = QuarkusTransaction.requiringNew().call(() ->
+                mx.sierrasurenlinea.plataforma.seguridad.Usuario.<mx.sierrasurenlinea.plataforma.seguridad.Usuario>findById((long) c.id()).telefono);
+        org.junit.jupiter.api.Assertions.assertFalse(datos.contains(telefono));
         // El que sigue en curso no sale todavía.
         como(cuenta).when().get(mis).then().statusCode(200).body("total", equalTo(1)).body("viajes.id", equalTo(java.util.List.of(id)));
         como(cuenta).body(Map.of("motivo", "Ya no salgo")).when().post(MIS + "/viajes/" + cancelado + "/cancelar").then().statusCode(200);

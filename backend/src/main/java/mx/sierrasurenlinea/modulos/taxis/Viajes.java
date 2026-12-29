@@ -176,7 +176,7 @@ public class Viajes {
         return new ViajeDto(v.id, p.folio, v.negocio.slug, v.negocio.nombre, v.negocio.colorPrimario,
                 v.negocio.telefono, v.estado, v.origenColonia, v.origenReferencia, v.origenLat, v.origenLng,
                 v.destinoColonia, v.destinoReferencia, v.destinoLat, v.destinoLng, taxi, eta, km, v.pasajeros, v.notas, v.estimado, v.cobrado, chofer,
-                v.unidad == null ? null : TaxiDtos.UnidadDto.de(v.unidad),
+                v.unidad == null ? null : paraPasajero ? TaxiDtos.UnidadDto.paraPasajero(v.unidad) : TaxiDtos.UnidadDto.de(v.unidad),
                 new PasajeroDto(p.clienteNombre, p.clienteTelefono),
                 v.asignadoPor == null ? null : v.asignadoPor.nombre, v.creado, v.asignado, v.llego, v.aBordo,
                 v.terminado, v.cancelado, v.canceladoPor, v.motivoCancelacion, p.prueba, mensajes, v.programadoPara,

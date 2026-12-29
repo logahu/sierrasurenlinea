@@ -39,8 +39,9 @@ export function esFoto(avatar: string | null | undefined): boolean {
 
 /** «Ana María López» → «AM». */
 export function inicialesDe(nombre: string | null | undefined): string {
-  const p = (nombre ?? '').trim().split(/\s+/).filter(Boolean);
-  return ((p[0]?.[0] ?? '') + (p[1]?.[0] ?? '')).toUpperCase() || '?';
+  // La primera letra o número de cada palabra: se saltan emojis y signos («🧪 PRUEBA Cliente» → «PC»).
+  const letras = (nombre ?? '').split(/\s+/).map((p) => /[\p{L}\p{N}]/u.exec(p)?.[0]).filter(Boolean);
+  return letras.slice(0, 2).join('').toUpperCase() || '?';
 }
 
 const FONDOS_INICIALES = ['#2f6b4f', '#5f3dc4', '#1864ab', '#a61e4d', '#7a4b23', '#0b7285'];
