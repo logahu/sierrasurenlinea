@@ -53,7 +53,7 @@ public class CitasRecepcion implements CitasPorChat {
             Negocio n = conAgenda(slug);
             int minutos = AgendaConfig.de(n).minutosCita;
             return Producto.<Producto>list("categoria.negocio = ?1 and disponible = true order by categoria.orden, nombre", n)
-                    .stream().map(p -> new Servicio(p.id, p.nombre, p.precio, p.unidadPrecio, minutos * p.bloquesCita))
+                    .stream().map(p -> new Servicio(p.id, p.nombre, p.categoria.nombre, p.descripcion, p.precio, p.unidadPrecio, minutos * p.bloquesCita))
                     .toList();
         });
     }

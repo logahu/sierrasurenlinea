@@ -35,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RecepcionistaIATest {
 
     private static final String SLUG = "estudio-melgarejo";
+    private static final Recepcionista.Estilo ESTILO = new Recepcionista.Estilo("Belleza", false, null);
 
     @Inject
     RecepcionistaIA bean;
@@ -90,7 +91,7 @@ class RecepcionistaIATest {
     }
 
     private static Recepcionista.Peticion peticion(String slug, String nombre, Long conversacion, String texto) {
-        return new Recepcionista.Peticion(conversacion, slug, nombre, "5 de Mayo 12", null, "Lun a sáb 10 a 19",
+        return new Recepcionista.Peticion(conversacion, ESTILO, slug, nombre, "5 de Mayo 12", null, "Lun a sáb 10 a 19",
                 Clientes.telefonoNuevo(), "Lucía", "text", texto, List.of(new Recepcionista.Linea("Cliente", "Hola")));
     }
 
@@ -114,7 +115,8 @@ class RecepcionistaIATest {
         assertEquals(8, primera.path("tools").size());
         String prompt = primera.path("system").toString();
         assertTrue(prompt.contains("recepcionista virtual de Estudio Melgarejo") && prompt.contains("5 de Mayo 12"), prompt);
-        assertFalse(prompt.contains("{negocio}"), prompt);
+        assertFalse(prompt.contains("{"  + "negocio}") || prompt.contains("salón de belleza"), prompt);
+        assertTrue(prompt.contains("de tú, cálida y cercana") && prompt.contains("(ninguna)"), prompt);
         // El resultado de la herramienta trae los servicios reales de ese negocio.
         String segunda = recibidas.get(1).path("messages").toString();
         assertTrue(segunda.contains("tool_result") && segunda.contains("- id "), segunda);
@@ -128,6 +130,18 @@ class RecepcionistaIATest {
         String prompt = recibidas.get(0).path("system").toString();
         assertTrue(prompt.contains("recepcionista virtual de TuRamoHoy") && !prompt.contains("Melgarejo"), prompt);
         assertTrue(recibidas.get(1).path("messages").toString().contains("no tiene agenda en línea"));
+    }
+
+    @Test
+    void elTratoYLasReglasDelNegocioLleganAlPromptTalCual() {
+        respuestas.add(respuesta("{\"type\":\"text\",\"text\":\"Con gusto.\"}", "end_turn"));
+        String reglas = "Si duele mucho, ofrece el primer horario.\n- Pagos: \"efectivo\" & {tarjeta}";
+        bean.responder(new Recepcionista.Peticion(null, new Recepcionista.Estilo("Dentistas", true, reglas), "consultorio",
+                "Consultorio X", null, null, null, Clientes.telefonoNuevo(), null, "text", "Hola", List.of()));
+        JsonNode sistema = recibidas.get(0).path("system");
+        String prompt = sistema.isArray() ? sistema.path(0).path("text").asText() : sistema.asText();
+        assertTrue(prompt.contains("de usted, amable y respetuosa") && prompt.contains("- Giro: Dentistas"), prompt);
+        assertTrue(prompt.contains(reglas), prompt);
     }
 
     @Test

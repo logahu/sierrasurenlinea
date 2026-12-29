@@ -38,7 +38,7 @@ public class HerramientasRecepcion {
     @Inject
     PaseAPersona pase;
 
-    @Tool("Lista los servicios que se pueden agendar, con su id, precio y duración.")
+    @Tool("Lista los servicios que se pueden agendar, con su id, [categoría], precio, duración y nota. La nota aclara el precio o lo que incluye: dísela siempre al cliente.")
     public String servicios() {
         return intentar(d -> {
             List<CitasPorChat.Servicio> lista = citas.servicios(d.negocioSlug());
@@ -46,8 +46,8 @@ public class HerramientasRecepcion {
                 return "Este negocio no tiene servicios disponibles para agendar.";
             }
             return lista.stream()
-                    .map(s -> "- id " + s.id() + ": " + s.nombre() + " — " + precio(s.precio(), s.unidadPrecio())
-                            + " (" + duracion(s.minutos()) + ")")
+                    .map(s -> "- id " + s.id() + ": [" + s.categoria() + "] " + s.nombre() + " — " + precio(s.precio(), s.unidadPrecio())
+                            + " (" + duracion(s.minutos()) + ")" + detalle(s))
                     .collect(Collectors.joining("\n"));
         });
     }
@@ -192,6 +192,11 @@ public class HerramientasRecepcion {
         int h = minutos / 60;
         int m = minutos % 60;
         return h == 0 ? m + " min" : m == 0 ? h + " h" : h + " h " + m + " min";
+    }
+
+    private static String detalle(CitasPorChat.Servicio s) {
+        return s.descripcion() == null || s.descripcion().isBlank() ? ""
+                : ". Nota: " + s.descripcion().strip().replaceAll("\\s+", " ");
     }
 
     static String precio(BigDecimal precio, String unidad) {
