@@ -13,8 +13,12 @@ import java.util.List;
  */
 public interface CitasPorChat {
 
-    /** Un servicio que se puede agendar, con lo que dura. */
-    record Servicio(Long id, String nombre, BigDecimal precio, String unidadPrecio, int minutos) {
+    /**
+     * Un servicio que se puede agendar, con lo que dura. {@code descripcion} (puede ser null) suele aclarar el
+     * precio: «Corto», «extra», «con pigmento $250».
+     */
+    record Servicio(Long id, String nombre, String categoria, String descripcion, BigDecimal precio,
+                    String unidadPrecio, int minutos) {
     }
 
     /** Quién atiende (para que el cliente elija), sin datos privados. */
