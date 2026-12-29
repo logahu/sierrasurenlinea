@@ -67,6 +67,8 @@ export interface PedidoHistorial extends MiPedido {
   colonia: string | null;
   actualizado: string | null;
   lineas: LineaCliente[];
+  /** Solo en viajes en taxi: «Taxi de … a … · 2 pasajeros». */
+  resumen?: string | null;
 }
 
 export type FiltroHistorial = 'todos' | 'en-curso' | 'entregados' | 'cancelados';
@@ -111,6 +113,9 @@ export const ESTADO_PARA_CLIENTE: Record<MiPedido['estado'], string> = {
 export function estadoParaCliente(p: Pick<MiPedido, 'estado' | 'modo' | 'entrega'>): string {
   if (p.modo === 'CITA') {
     return { POR_PAGAR: 'Falta pagar el anticipo', NUEVO: 'Solicitada', ACEPTADO: 'Cita confirmada', EN_CAMINO: 'En visita', ENTREGADO: 'Realizada', CANCELADO: 'Cancelada' }[p.estado];
+  }
+  if (p.modo === 'TAXI') {
+    return { POR_PAGAR: 'Por pagar', NUEVO: 'Solicitado', ACEPTADO: 'Taxi asignado', EN_CAMINO: 'En viaje', ENTREGADO: 'Terminado', CANCELADO: 'Cancelado' }[p.estado];
   }
   if (p.estado === 'EN_CAMINO' && p.entrega === 'RECOGER') return 'Listo para recoger';
   return ESTADO_PARA_CLIENTE[p.estado];

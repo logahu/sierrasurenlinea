@@ -71,6 +71,41 @@ export interface ViajeTaxi {
   oferta?: { chofer: ChoferBreve | null; restan: number | null; abierto: boolean } | null;
 }
 
+/** Un viaje mío ya terminado o cancelado, en «Mis viajes». */
+export interface ViajePasado {
+  id: number;
+  folio: string;
+  sitio: string;
+  estado: 'TERMINADO' | 'CANCELADO';
+  fecha: string;
+  origen: string;
+  origenReferencia: string | null;
+  origenLat: number | null;
+  origenLng: number | null;
+  destino: string;
+  destinoReferencia: string | null;
+  destinoLat: number | null;
+  destinoLng: number | null;
+  pasajeros: number;
+  /** Lo cobrado, o el precio aproximado si {@code aproximado}. */
+  costo: number | null;
+  aproximado: boolean;
+  chofer: ChoferBreve | null;
+  taxi: { numero: string; placas: string | null; modelo: string | null; color: string | null } | null;
+  canceladoPor: QuienEscribe | null;
+  motivoCancelacion: string | null;
+  calificacion: number | null;
+  puedeCalificar: boolean;
+}
+export interface PaginaViajes { viajes: ViajePasado[]; total: number; pagina: number; porPagina: number }
+
+/** «Lo cancelaste tú», «Lo canceló el chofer: no salió»… */
+export function textoCancelacion(v: Pick<ViajePasado, 'canceladoPor' | 'motivoCancelacion'>): string {
+  const quien = v.canceladoPor === 'PASAJERO' ? 'Lo cancelaste tú' : v.canceladoPor === 'CHOFER' ? 'Lo canceló el chofer'
+    : v.canceladoPor === 'BASE' ? 'Lo canceló la base' : 'Se canceló';
+  return v.motivoCancelacion ? `${quien}: ${v.motivoCancelacion}` : quien;
+}
+
 export interface Promedio { promedio: number; total: number }
 
 export type TipoQueja = 'QUEJA' | 'SUGERENCIA';
@@ -311,6 +346,10 @@ export class ViajesApi {
   /** Mis viajes programados que esperan su hora. */
   programados(): Observable<ViajeTaxi[]> {
     return this.http.get<ViajeTaxi[]>(`${this.base}/viajes/programados`);
+  }
+  /** Mis viajes terminados y cancelados con ese sitio, del más reciente al más viejo. */
+  pasados(sitio: string, pagina: number): Observable<PaginaViajes> {
+    return this.http.get<PaginaViajes>(`${this.base}/sitios/${encodeURIComponent(sitio)}/viajes`, { params: { pagina } });
   }
   /** Mi viaje en curso; null si no tengo. */
   activo(): Observable<ViajeTaxi | null> {

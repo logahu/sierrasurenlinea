@@ -10,7 +10,7 @@ import { ASUNTOS_QUEJA, ESTADOS_QUEJA, AsuntoQueja, TipoQueja, ViajesApi } from 
   imports: [DatePipe],
   template: `
     <section class="quejas" aria-labelledby="t-quejas">
-      <h3 id="t-quejas">Quejas y sugerencias</h3>
+      <h3 id="t-quejas" tabindex="-1">Quejas y sugerencias</h3>
       @if (aviso(); as a) { <p class="listo" role="status">{{ a }}</p> }
       @if (abierto()) {
         <form (submit)="$event.preventDefault(); enviar()">
@@ -24,7 +24,7 @@ import { ASUNTOS_QUEJA, ESTADOS_QUEJA, AsuntoQueja, TipoQueja, ViajesApi } from 
             </select></label>
           <label>{{ tipo() === 'QUEJA' ? '¿Qué pasó?' : '¿Qué mejorarías?' }}
             <textarea rows="4" maxlength="1000" [value]="texto()" (input)="texto.set($any($event.target).value)"></textarea></label>
-          <small>{{ viajeId() ? 'Va ligada a tu último viaje.' : 'Si es por un viaje, dinos la fecha, la hora y el número de unidad.' }}
+          <small>{{ viajeId() ? 'Va ligada a ' + (folio() ? 'tu viaje ' + folio() : 'tu último viaje') + '.' : 'Si es por un viaje, dinos la fecha, la hora y el número de unidad.' }}
             La ve el presidente del sitio con tu nombre y tu teléfono; el chofer no la ve en la app.</small>
           @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
           <div class="fila">
@@ -51,7 +51,7 @@ import { ASUNTOS_QUEJA, ESTADOS_QUEJA, AsuntoQueja, TipoQueja, ViajesApi } from 
   `,
   styles: `
     .quejas { display: grid; gap: .75rem; padding: 1.15rem; background: var(--superficie); border: 1px solid var(--linea); border-radius: 1.1rem; min-width: 0; }
-    h3 { margin: 0; font-family: var(--font-display); font-size: 1.2rem; }
+    h3 { margin: 0; font-family: var(--font-display); font-size: 1.2rem; scroll-margin-top: 8.5rem; outline: none; }
     p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; } small { color: var(--tinta-suave); line-height: 1.4; }
     form { display: grid; gap: .7rem; } label { display: grid; gap: .25rem; font-weight: 600; font-size: .92rem; }
     select, textarea { font: inherit; font-size: 1rem; font-weight: 400; padding: .6rem .7rem; border: 1px solid var(--linea); border-radius: .7rem; background: var(--fondo); color: inherit; min-width: 0; }
@@ -72,6 +72,8 @@ export class QuejasTaxi {
   readonly slug = input.required<string>();
   /** El viaje del que se queja, si acaba de terminar uno. */
   readonly viajeId = input<number | null>(null);
+  /** Folio de un viaje que eligió en «Mis viajes»; sin él se dice «tu último viaje». */
+  readonly folio = input<string | null>(null);
 
   private readonly api = inject(ViajesApi);
   protected readonly asuntos = Object.entries(ASUNTOS_QUEJA) as [AsuntoQueja, string][];
@@ -85,7 +87,7 @@ export class QuejasTaxi {
   protected readonly error = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
 
-  protected abrir(): void {
+  abrir(): void {
     this.aviso.set(null);
     this.error.set(null);
     this.abierto.set(true);
