@@ -48,13 +48,16 @@ public class ClienteResource {
     mx.sierrasurenlinea.plataforma.fotos.Avatares avatares;
 
     /** Versión vigente del aviso de privacidad (cámbiala si cambias el texto del aviso). */
-    public static final String VERSION_PRIVACIDAD = "2026-12-23";
+    public static final String VERSION_PRIVACIDAD = "2026-12-24";
     /** Versión vigente de los términos y condiciones (cámbiala si cambias su texto). */
     public static final String VERSION_TERMINOS = "2026-12-10";
     static final Duration DURACION_SESION = Duration.ofDays(30);
     static final int INTENTOS_MAXIMOS = 5;
     static final Duration ESPERA = Duration.ofMinutes(15);
     private static final String HASH_SIMULADO = BcryptUtil.bcryptHash("no-es-una-contrasena-real");
+
+    @Inject
+    mx.sierrasurenlinea.plataforma.clientes.EnlacesAcceso enlaces;
 
     @Inject
     SesionCliente sesion;
@@ -181,6 +184,33 @@ public class ClienteResource {
             throw Errores.de(Status.UNAUTHORIZED, "Teléfono o contraseña incorrectos.");
         }
         return sesionDe(i.cliente());
+    }
+
+    public record Acceso(@NotBlank String token) {
+    }
+
+    /**
+     * Entrar con el enlace de un solo uso que manda la recepcionista por WhatsApp (sin contraseña).
+     * Da la misma sesión que {@link #entrar}.
+     */
+    @POST
+    @Path("/acceso")
+    @PermitAll
+    public SesionDto acceso(@Valid @NotNull Acceso a) {
+        limites.revisarEntrada(mx.sierrasurenlinea.plataforma.comun.IpCliente.de(peticion));
+        Cliente c = QuarkusTransaction.requiringNew().call(() -> {
+            Cliente x = enlaces.usar(a.token()).orElse(null);
+            if (x != null) {
+                mx.sierrasurenlinea.plataforma.historial.Bitacora.anotar(x, null, mx.sierrasurenlinea.plataforma.historial.Bitacora.CLIENTE, x.id,
+                        "Entró con un enlace de WhatsApp", null);
+            }
+            return x;
+        });
+        if (c == null) {
+            throw Errores.de(Status.GONE, "Este enlace ya no es válido (caduca a los 15 minutos y sirve una sola vez). "
+                    + "Pídele otro a la recepcionista por WhatsApp.");
+        }
+        return sesionDe(c);
     }
 
     @GET

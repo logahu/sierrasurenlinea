@@ -1,6 +1,7 @@
 package mx.sierrasurenlinea.modulos.agenda;
 
 import mx.sierrasurenlinea.plataforma.catalogo.model.Modulo;
+import mx.sierrasurenlinea.plataforma.citas.CitasPorChat;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -30,14 +31,14 @@ import java.util.concurrent.CompletableFuture;
 /**
  * La agenda vista desde la recepcionista de WhatsApp: qué servicios hay, qué horarios quedan,
  * apartar, consultar y cancelar citas con solo el teléfono del cliente. No sabe nada de
- * WhatsApp ni de IA: el bot (fases 2 y 3) llama estos métodos y cada uno se vuelve una
- * herramienta del agente.
+ * WhatsApp ni de IA: la recepcionista la usa por medio de {@link CitasPorChat} y cada método se
+ * vuelve una herramienta del agente.
  *
  * <p>Los errores son {@code WebApplicationException} con un mensaje listo para leerse al cliente
  * («Ese horario se acaba de ocupar. Elige otro.»).
  */
 @ApplicationScoped
-public class CitasRecepcion {
+public class CitasRecepcion implements CitasPorChat {
 
     @Inject
     Notificador notificador;
@@ -45,48 +46,28 @@ public class CitasRecepcion {
     @Inject
     jakarta.enterprise.event.Event<PedidoCambioDeEstado> cambios;
 
-    /** Un servicio que se puede agendar, con lo que dura. */
-    public record Servicio(Long id, String nombre, BigDecimal precio, String unidadPrecio, int minutos) {
-    }
-
-    /** Horarios libres para una cita con estos servicios. */
-    public record Disponibilidad(int duracionMinutos, List<Agenda.Dia> dias) {
-    }
-
-    /**
-     * Lo que pide el cliente por WhatsApp.
-     *
-     * @param telefono          como llega de WhatsApp (521XXXXXXXXXX, +52…, 10 dígitos)
-     * @param aceptoPrivacidad  si ya aceptó el aviso de privacidad en el chat (obligatorio la primera vez)
-     * @param empleadoId        con quién; null = cualquiera
-     */
-    public record Solicitud(String negocio, String telefono, String nombre, List<Long> servicios,
-                            String fecha, String hora, Long empleadoId, String notas, boolean aceptoPrivacidad) {
-    }
-
-    /** Una cita del cliente. {@code cuando}: «Martes 17 de noviembre, 11:00 a 12:00 con Ana». */
-    public record Cita(Long id, String folio, String servicios, String cuando, String estado) {
-    }
-
     /** Servicios del negocio que se pueden agendar. */
+    @Override
     public List<Servicio> servicios(String slug) {
         return QuarkusTransaction.requiringNew().call(() -> {
             Negocio n = conAgenda(slug);
             int minutos = AgendaConfig.de(n).minutosCita;
             return Producto.<Producto>list("categoria.negocio = ?1 and disponible = true order by categoria.orden, nombre", n)
-                    .stream().map(p -> new Servicio(p.id, p.nombre, p.precio, p.unidadPrecio, minutos * p.bloquesCita))
+                    .stream().map(p -> new Servicio(p.id, p.nombre, p.categoria.nombre, p.descripcion, p.precio, p.unidadPrecio, minutos * p.bloquesCita))
                     .toList();
         });
     }
 
     /** Horarios libres desde {@code desde} (vacío = hoy) por {@code dias} días, para estos servicios. */
+    @Override
     public Disponibilidad disponibilidad(String slug, List<Long> servicios, String desde, int dias, Long empleadoId) {
         return QuarkusTransaction.requiringNew().call(() -> {
             Negocio n = conAgenda(slug);
             int bloques = Agenda.bloquesDe(lineas(n, servicios), AgendaConfig.de(n).minutosCita);
             LocalDate inicio = desde == null || desde.isBlank() ? Agenda.ahora().toLocalDate() : fecha(desde);
             return new Disponibilidad(AgendaConfig.de(n).minutosCita * bloques,
-                    Agenda.disponibilidad(n, inicio, Math.max(1, Math.min(dias, 14)), bloques, empleadoId));
+                    Agenda.disponibilidad(n, inicio, Math.max(1, Math.min(dias, 14)), bloques, empleadoId)
+                            .stream().map(CitasRecepcion::dia).toList());
         });
     }
 
@@ -95,6 +76,7 @@ public class CitasRecepcion {
      * guarda la cita como un pedido de origen WHATSAPP, igual que las del sitio: aparece en la
      * agenda del panel y avisa al encargado y a quien atiende.
      */
+    @Override
     public Cita reservar(Solicitud s) {
         String telefono = Cliente.normalizarTelefono(s.telefono());
         if (telefono == null) {
@@ -161,6 +143,7 @@ public class CitasRecepcion {
     }
 
     /** Citas activas del cliente en este negocio, de la más próxima a la más lejana. */
+    @Override
     public List<Cita> proximas(String slug, String telefono) {
         String tel = Cliente.normalizarTelefono(telefono);
         if (tel == null) {
@@ -175,6 +158,7 @@ public class CitasRecepcion {
     }
 
     /** Cancela una cita del cliente (solo las suyas y que sigan activas); la hora queda libre. */
+    @Override
     public Cita cancelar(String slug, String telefono, String folio) {
         String tel = Cliente.normalizarTelefono(telefono);
         return QuarkusTransaction.requiringNew().call(() -> {
@@ -264,16 +248,18 @@ public class CitasRecepcion {
         }
     }
 
+    private static Dia dia(Agenda.Dia d) {
+        return new Dia(d.fecha(), d.nombre(), d.abierto(),
+                d.horarios().stream().map(h -> new Horario(h.hora(), h.libres())).toList(), d.aviso());
+    }
+
     private static Cita cita(Pedido p) {
         String servicios = String.join(", ", PedidoLinea.<PedidoLinea>list("pedido = ?1 order by orden", p)
                 .stream().map(l -> l.nombre).toList());
         return new Cita(p.id, p.folio, servicios, p.cuando, p.estado);
     }
 
-    /** Quién atiende (para que el cliente elija), sin datos privados. */
-    public record Profesional(Long id, String nombre, String especialidades) {
-    }
-
+    @Override
     public List<Profesional> profesionales(String slug) {
         return QuarkusTransaction.requiringNew().call(() -> Usuario.profesionalesDe(conAgenda(slug)).stream()
                 .map(u -> new Profesional(u.id, u.nombre, u.especialidades)).toList());

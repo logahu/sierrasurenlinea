@@ -21,6 +21,8 @@ import {
   Elegida, alternar, estaElegida, firmaOpciones, gruposFaltantes, precioUnitario, reglaDe, textoOpciones, tieneOpciones,
 } from './comida';
 import { enlaceWhatsapp, precioConUnidad } from './contacto';
+import { Encargo } from './encargo-seguimiento';
+import { MiEncargo } from './mi-encargo';
 import {
   DatosEncargo, ENCARGO_VACIO, TIPOS_ENCARGO, TOPE_ADELANTO, UNIDAD_VIAJE, armarMensajeEncargo,
   LineaComida, PedidoComida, camposFaltantes, porPersona, subtotalLinea, datosDelPedido, enlaceMapa, esComida, esViaje, etiquetas, opcionDe, subtotalComida, textoPagoCompra,
@@ -34,7 +36,7 @@ import {
  */
 @Component({
   selector: 'app-encargo-form',
-  imports: [ReactiveFormsModule, RouterLink, MapaUbicacion, NgTemplateOutlet, BotonAvisos],
+  imports: [ReactiveFormsModule, RouterLink, MapaUbicacion, NgTemplateOutlet, BotonAvisos, MiEncargo],
   templateUrl: './encargo-form.html',
   styleUrl: './encargo-form.scss',
 })
@@ -362,8 +364,13 @@ export class EncargoForm {
   protected readonly error = signal<string | null>(null);
   /** Falló sin respuesta clara: se ofrece WhatsApp para no perder el encargo. */
   protected readonly porWhatsapp = signal<string | null>(null);
-  protected readonly enviado = signal<{ folio: string; tipo: string; whatsapp: string } | null>(null);
+  protected readonly enviado = signal<{ id: number; folio: string; whatsapp: string; cancelado?: boolean } | null>(null);
   private readonly http = inject(HttpClient);
+  /** Lo que ya tiene pedido y sigue en curso, para verlo al volver a la página. */
+  protected readonly enCurso = rxResource({
+    params: () => (this.cliente.cliente() ? this.negocio().slug : undefined),
+    stream: ({ params }) => this.http.get<Encargo[]>(`${environment.apiUrl}/clientes/encargos`, { params: { negocio: params } }),
+  });
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
@@ -398,9 +405,9 @@ export class EncargoForm {
     this.enviando.set(true);
     const espera = setTimeout(() => this.tarda.set(true), 5000);
     try {
-      const { folio } = await firstValueFrom(this.http.post<{ folio: string }>(`${environment.apiUrl}/pedidos`, datos));
+      const { id, folio } = await firstValueFrom(this.http.post<{ id: number; folio: string }>(`${environment.apiUrl}/pedidos`, datos));
       this.ultimoPedido.registrar(folio, this.negocio().nombre);
-      this.enviado.set({ folio, tipo: datos.tipo, whatsapp: whatsapp(folio) });
+      this.enviado.set({ id, folio, whatsapp: whatsapp(folio) });
       this.mostrar('.listo');
     } catch (e) {
       const estado = e instanceof HttpErrorResponse ? e.status : 0;
@@ -419,6 +426,12 @@ export class EncargoForm {
     }
   }
 
+  /** Ya no tiene caso el «¡Listo!» ni el aviso de pedido registrado de arriba. */
+  protected alCancelar(): void {
+    this.enviado.update((e) => e && { ...e, cancelado: true });
+    this.ultimoPedido.cerrar();
+  }
+
   /** Limpia lo del encargo anterior; se quedan los datos de quien pide y a dónde se entrega. */
   protected otro(): void {
     this.form.patchValue({ detalle: '', recoger: '', ubicacion: '', cuando: 'ahora', fecha: '', hora: '', equipaje: false });
@@ -429,6 +442,7 @@ export class EncargoForm {
     this.armando.set(null);
     this.intentado.set(false);
     this.enviado.set(null);
+    this.enCurso.reload();
   }
 
   private irAEntrar(): void {

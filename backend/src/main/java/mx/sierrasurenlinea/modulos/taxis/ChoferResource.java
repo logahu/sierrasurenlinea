@@ -44,7 +44,8 @@ public class ChoferResource {
                           boolean enTurno, LocalDate hoy, TaxiDtos.UnidadDto unidad, boolean esTitular,
                           String asignadoPor, String licencia, LocalDate licenciaVence, boolean licenciaVencida,
                           String nombre, String avatar, Asistencia.EstadoDia dia, List<String> acciones,
-                          int minutosComida, Instant proximoProgramado, boolean ubicacionPorApp) {
+                          int minutosComida, Instant proximoProgramado, boolean ubicacionPorApp,
+                          Opiniones.Promedio calificacion) {
     }
 
     /** Si tiene un viaje apartado de aquí a este tiempo, se le advierte al marcarse ocupado. */
@@ -88,7 +89,7 @@ public class ChoferResource {
 
     /**
      * El celular del chofer manda dónde va (cada ~10 s). Solo se acepta en servicio u ocupado; se guarda la
-     * última, no el recorrido. Devuelve 204.
+     * última y, si va en un viaje, se anota en su recorrido ({@link RutaDelViaje}). Devuelve 204.
      */
     @POST
     @Path("/ubicacion")
@@ -123,6 +124,10 @@ public class ChoferResource {
                 : java.math.BigDecimal.valueOf(Math.min(9999, m.velocidad())).setScale(2, java.math.RoundingMode.HALF_UP);
         x.actualizado = Instant.now();
         x.persist();
+        // En viaje, también se anota en su recorrido.
+        Integer precision = x.precision;
+        Instant cuando = x.actualizado;
+        Viaje.enCursoDe(u).ifPresent(v -> RutaDelViaje.anotar(v, p, precision, cuando));
         return jakarta.ws.rs.core.Response.noContent().build();
     }
 
@@ -144,7 +149,7 @@ public class ChoferResource {
 
     /** Mi viaje en curso y, si estoy en servicio y libre, los viajes que esperan chofer. */
     public record MisViajes(Viajes.ViajeDto enCurso, List<Viajes.ViajeDto> disponibles, boolean puedeTomar,
-                            List<Viajes.ViajeDto> programados, TaxiDtos.MiRol rol) {
+                            List<Viajes.ViajeDto> programados, TaxiDtos.MiRol rol, Sos.MiAlerta sos) {
     }
 
     public record Avance(@NotNull String estado, java.math.BigDecimal cobrado) {
@@ -204,6 +209,38 @@ public class ChoferResource {
         return misViajes(u);
     }
 
+    @Inject
+    Sos sos;
+
+    /** SOS del chofer: avisa a la base y al presidente; el pasajero no se entera. */
+    @POST
+    @Path("/viajes/{id}/sos")
+    @Transactional
+    public MisViajes sos(@PathParam("id") Long id, Sos.Activacion a) {
+        Usuario u = sesion.usuario();
+        sos.activar(suyo(u, id), MensajeViaje.CHOFER, a, u, null);
+        return misViajes(u);
+    }
+
+    /** Fue un error o ya está bien. */
+    @POST
+    @Path("/viajes/{id}/sos/cancelar")
+    @Transactional
+    public MisViajes cancelarSos(@PathParam("id") Long id) {
+        Usuario u = sesion.usuario();
+        sos.cancelar(suyo(u, id), MensajeViaje.CHOFER, u, null);
+        return misViajes(u);
+    }
+
+    /** Un viaje del sitio que lleva este chofer. */
+    private static Viaje suyo(Usuario u, Long id) {
+        Viaje v = delSitio(u, id);
+        if (v.chofer == null || !v.chofer.id.equals(u.id)) {
+            throw Errores.de(jakarta.ws.rs.core.Response.Status.NOT_FOUND, "Ese viaje no es tuyo.");
+        }
+        return v;
+    }
+
     @POST
     @Path("/viajes/{id}/cancelar")
     @Transactional
@@ -251,7 +288,8 @@ public class ChoferResource {
                 : List.of();
         List<Viajes.ViajeDto> programados = Viaje.<Viaje>list("chofer = ?1 and estado = ?2 order by programadoPara",
                 u, Viaje.PROGRAMADO).stream().map(v -> Viajes.dto(v, false)).toList();
-        return new MisViajes(enCurso == null ? null : Viajes.dto(enCurso, false), disponibles, puede, programados, rol);
+        return new MisViajes(enCurso == null ? null : Viajes.dto(enCurso, false), disponibles, puede, programados, rol,
+                enCurso == null ? null : Sos.mia(enCurso, MensajeViaje.CHOFER));
     }
 
     private static ChoferDia delDia(Usuario u) {
@@ -281,6 +319,7 @@ public class ChoferResource {
                 Viaje.<Viaje>find("chofer = ?1 and estado = ?2 and programadoPara <= ?3 order by programadoPara", u,
                         Viaje.PROGRAMADO, Instant.now().plus(PROGRAMADO_PRONTO)).firstResultOptional()
                         .map(v -> v.programadoPara).orElse(null),
-                UbicacionChofer.<UbicacionChofer>findByIdOptional(u.id).filter(x -> x.laMandaLaApp(Instant.now())).isPresent());
+                UbicacionChofer.<UbicacionChofer>findByIdOptional(u.id).filter(x -> x.laMandaLaApp(Instant.now())).isPresent(),
+                Opiniones.delChofer(u));
     }
 }

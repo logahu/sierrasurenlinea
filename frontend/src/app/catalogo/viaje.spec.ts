@@ -1,4 +1,4 @@
-import { Disponibles, activo, cuandoTexto, describirUnidad, enlacesNavegacion, horaLocal, marcasLibres, minutosDesde, notaRecargo, pasoDe, problemaHora, programadoIso, recargoA } from './viaje';
+import { Disponibles, activo, cuandoTexto, describirUnidad, enlacesNavegacion, faltaInvitado, horaLocal, marcasLibres, minutosDesde, notaRecargo, pasoDe, problemaHora, programadoIso, recargoA } from './viaje';
 
 describe('viajes en taxi', () => {
   it('recargo nocturno, también cruzando la medianoche', () => {
@@ -12,6 +12,13 @@ describe('viajes en taxi', () => {
     expect(notaRecargo({ estimado: 60, recargo: 10 })).toBe('incluye $10 de recargo nocturno');
     expect(notaRecargo({ estimado: null, recargo: 10 })).toBe('más $10 de recargo nocturno');
     expect(notaRecargo({ estimado: 50, recargo: 0 })).toBe('');
+  });
+
+  it('lo que necesita quien pide sin cuenta', () => {
+    expect(faltaInvitado(' ', '9511234567', true)).toContain('nombre');
+    expect(faltaInvitado('Inés', '951 123', true)).toContain('10 dígitos');
+    expect(faltaInvitado('Inés', '951 123 4567', false)).toContain('acepta');
+    expect(faltaInvitado('Inés', '+52 951 123 4567', true)).toBeNull();
   });
 
   it('avance del viaje', () => {

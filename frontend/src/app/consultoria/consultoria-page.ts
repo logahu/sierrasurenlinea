@@ -89,12 +89,11 @@ export class ConsultoriaPage {
       mensual: 1199,
       incluye: [
         'Todo lo del plan Negocio, y además:',
-        'Asistente con IA que responde en tu WhatsApp Business',
         'Cobros en línea directo a tu cuenta (Mercado Pago)',
         'Usuarios ilimitados con roles',
         'Soporte prioritario',
       ],
-      proximamente: ['Dominio propio (tunegocio.com.mx)', 'Varias sucursales'],
+      proximamente: ['Asistente con IA que responde en tu WhatsApp Business', 'Dominio propio (tunegocio.com.mx)', 'Varias sucursales'],
       idealPara: 'Negocios con varias sucursales · Franquicias',
     },
   ];

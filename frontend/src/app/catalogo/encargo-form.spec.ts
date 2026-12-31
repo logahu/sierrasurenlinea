@@ -68,11 +68,20 @@ describe('EncargoForm', () => {
     const p = pedidos();
     expect(p).toHaveLength(1);
     expect(p[0].request.body).toMatchObject({ negocio: 'encarguitos', cuando: 'Lo antes posible', zona: 'Centro' });
-    p[0].flush({ folio: 'ENC-00007' });
+    p[0].flush({ id: 7, folio: 'ENC-00007' });
     await pintar();
     expect(el().textContent).toContain('ENC-00007');
     expect(abrir).not.toHaveBeenCalled();
     expect(el().querySelector<HTMLAnchorElement>('.listo a.wa')!.href).toContain('ENC-00007');
+  });
+
+  it('al volver muestra lo que sigue en curso, sin quitar el formulario', async () => {
+    http.expectOne((r) => r.url.endsWith('/clientes/encargos')).flush([
+      { id: 5, folio: 'ENC-00005', tipo: 'Pagos y trámites', modo: 'MANDADO', estado: 'EN_CAMINO', entregar: 'Juárez 10', repartidor: null },
+    ]);
+    await pintar();
+    expect(el().querySelector('.en-curso')!.textContent).toContain('ENC-00005');
+    expect(el().querySelector('form')).not.toBeNull();
   });
 
   it('si el servidor lo rechaza muestra por qué y conserva lo escrito', async () => {

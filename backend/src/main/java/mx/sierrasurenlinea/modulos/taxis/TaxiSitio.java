@@ -56,12 +56,29 @@ public class TaxiSitio extends PanacheEntityBase {
     @Column(name = "nocturno_fin", nullable = false)
     public LocalTime nocturnoFin = INICIO;
 
-    /** El recargo de un viaje a esa hora (0 si no toca). El horario puede cruzar la medianoche. */
+    /** Se puede pedir taxi sin cuenta, con las limitaciones de {@link Invitados}. */
+    @Column(nullable = false)
+    public boolean invitados;
+
+    /** La base también ve la ruta de los viajes (el presidente y el administrador siempre). */
+    @Column(name = "ruta_base", nullable = false)
+    public boolean rutaBase;
+
+    /** Quién ve la ruta de los viajes: el administrador, el presidente y, si se activó, la base. */
+    boolean veRuta(mx.sierrasurenlinea.plataforma.seguridad.Usuario u) {
+        return !mx.sierrasurenlinea.plataforma.seguridad.Rol.BASE.equals(u.rol) || rutaBase;
+    }
+
+    /** El recargo de un viaje a esa hora (0 si no toca). */
     BigDecimal recargoA(LocalTime hora) {
+        return esDeNoche(hora) ? nocturnoMonto : BigDecimal.ZERO;
+    }
+
+    /** Dentro del horario nocturno del sitio, que puede cruzar la medianoche. */
+    boolean esDeNoche(LocalTime hora) {
         boolean desde = !hora.isBefore(nocturnoInicio);
         boolean hasta = hora.isBefore(nocturnoFin);
-        boolean noche = nocturnoInicio.isBefore(nocturnoFin) ? desde && hasta : desde || hasta;
-        return noche ? nocturnoMonto : BigDecimal.ZERO;
+        return nocturnoInicio.isBefore(nocturnoFin) ? desde && hasta : desde || hasta;
     }
 
     @Column(nullable = false)

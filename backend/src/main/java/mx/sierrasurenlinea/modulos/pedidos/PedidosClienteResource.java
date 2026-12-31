@@ -26,7 +26,7 @@ public class PedidosClienteResource {
 
     public record MiPedido(Long id, String folio, String negocioNombre, String tipo, String modo, String entrega,
                            String entregar, String cuando, BigDecimal totalEstimado, String estado, Instant creado,
-                           BigDecimal lat, BigDecimal lng) {
+                           BigDecimal lat, BigDecimal lng, String negocioSlug) {
     }
 
     /** Sus pedidos, del más reciente al más viejo. */
@@ -38,7 +38,7 @@ public class PedidosClienteResource {
                 .page(0, 50).list().stream()
                 .map(p -> new MiPedido(p.id, p.folio, p.negocio.nombre, p.tipo, p.modo,
                         p.entrega == null ? Pedido.DOMICILIO : p.entrega, p.entregar, p.cuando, p.totalEstimado,
-                        p.estado, p.creado, p.lat, p.lng))
+                        p.estado, p.creado, p.lat, p.lng, p.negocio.slug))
                 .toList();
     }
 }

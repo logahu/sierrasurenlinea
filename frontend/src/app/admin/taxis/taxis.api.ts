@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { subirFotoPerfil } from '../../compartido/foto-perfil';
-import type { EstadoViaje, Nocturno, ViajeTaxi } from '../../catalogo/viaje';
+import type { AlertaSos, EstadoViaje, Nocturno, Promedio, Queja, ViajeTaxi } from '../../catalogo/viaje';
 
 /** {@code avatar}: su foto (la que verá el pasajero), un dibujo («avatar:…») o null. */
 export interface ChoferBreve { id: number; nombre: string; telefono: string; avatar: string | null }
@@ -53,7 +53,46 @@ export interface LugarRol {
 }
 export interface RolSitio { activo: boolean; segundos: number; fila: LugarRol[] }
 
-export interface ViajesSitio { activos: ViajeTaxi[]; programados: ViajeTaxi[]; deHoy: ViajeTaxi[]; rol?: RolSitio }
+/** Un punto del recorrido; aBordo: con el pasajero (si no, camino a recogerlo). */
+export interface PuntoRuta { lat: number; lng: number; registrado: string; aBordo: boolean }
+/** Recorrido de un viaje, para revisarlo en el mapa. kmABordo: null sin puntos a bordo. */
+export interface RutaViaje {
+  viajeId: number; folio: string; estado: string;
+  origenLat: number | null; origenLng: number | null; destinoLat: number | null; destinoLng: number | null;
+  puntos: PuntoRuta[]; kmABordo: number | null;
+}
+
+/** Una barra del tablero: hora («07»), fecha («2026-12-28») o colonia, y cuántos viajes. */
+export interface CuentaTablero { clave: string; viajes: number }
+/** Tablero del presidente para un periodo (1, 7 o 30 días). */
+export interface TableroSitio {
+  sitio: string; dias: number; desde: string; hasta: string; conPruebas: boolean; deprueba: number;
+  totales: {
+    pedidos: number; terminados: number; cancelados: number; canceladosPasajero: number; canceladosChofer: number;
+    canceladosBase: number; cobrado: number; ticketPromedio: number | null; esperaMin: number | null;
+    llegadaMin: number | null; sinCuenta: number; programados: number; alertasSos: number;
+  };
+  porHora: CuentaTablero[]; porDia: CuentaTablero[];
+  choferes: { id: number; nombre: string; viajes: number; cobrado: number; estrellas: number | null; calificaciones: number }[];
+  origenes: CuentaTablero[]; destinos: CuentaTablero[];
+  calidad: { estrellas: number | null; calificaciones: number; quejasAbiertas: number };
+}
+
+/** Alerta SOS activa que ven la base y el presidente. lat/lng: dónde va el taxi (o el celular al activarla). */
+export interface AlertaPanel {
+  id: number; viajeId: number; folio: string; quien: 'PASAJERO' | 'CHOFER'; origen: string; destino: string;
+  unidad: string | null; chofer: string | null; telefonoChofer: string | null; pasajero: string; telefonoPasajero: string;
+  lat: number | null; lng: number | null; ubicacionDe: string; creada: string;
+}
+
+export interface ViajesSitio { activos: ViajeTaxi[]; programados: ViajeTaxi[]; deHoy: ViajeTaxi[]; rol?: RolSitio; sos?: AlertaPanel[] }
+
+/** Calificaciones del sitio: el promedio, el de cada chofer (los más bajos primero) y las recientes. */
+export interface Calificaciones {
+  sitio: Promedio;
+  choferes: { chofer: ChoferBreve; promedio: number; total: number }[];
+  recientes: { id: number; viaje: string; nombreChofer: string; estrellas: number; comentario: string | null; creado: string; prueba: boolean }[];
+}
 
 /** Un taxi en el mapa de la base; {@code vigente}: ubicación de los últimos 3 min. */
 export interface TaxiMapa {
@@ -72,7 +111,9 @@ export interface TaxiMapa {
 export interface MiUbicacion { lat: number; lng: number; precision: number | null; rumbo: number | null; velocidad: number | null }
 /** El rol para el chofer: su lugar y, si le toca, el viaje que se le ofrece y los segundos para contestar. */
 export interface MiRol { activo: boolean; segundos: number; lugar: number | null; total: number; ofrecido: number | null; restan: number | null }
-export interface MisViajes { enCurso: ViajeTaxi | null; disponibles: ViajeTaxi[]; puedeTomar: boolean; programados: ViajeTaxi[]; rol?: MiRol }
+export interface MisViajes { enCurso: ViajeTaxi | null; disponibles: ViajeTaxi[]; puedeTomar: boolean; programados: ViajeTaxi[]; rol?: MiRol;
+  /** Mi alerta SOS activa en el viaje en curso (el pasajero no la ve). */
+  sos?: AlertaSos | null }
 
 export interface UnidadTaxi {
   id: number;
@@ -113,6 +154,12 @@ export interface ResumenSitio {
   rolTurnos: boolean;
   rolSegundos: number;
   nocturno: Nocturno;
+  /** Se puede pedir sin cuenta. */
+  invitados: boolean;
+  /** La base también ve la ruta de los viajes (el presidente y el administrador siempre). */
+  rutaBase: boolean;
+  /** Quien entró puede ver la ruta de los viajes. */
+  veRuta: boolean;
 }
 
 export interface ChoferTaxi {
@@ -173,6 +220,8 @@ export interface MiTurno {
   proximoProgramado: string | null;
   /** La app Android está mandando la ubicación: el navegador no hace falta. */
   ubicacionPorApp?: boolean;
+  /** Su promedio; null con menos de 3 calificaciones. */
+  calificacion?: Promedio | null;
 }
 
 /** Panel de un sitio de taxis (administrador, presidente y base) y el turno del chofer. */
@@ -196,6 +245,13 @@ export class TaxisApi {
   /** Rol de turnos: administrador o presidente. */
   configurarRol(slug: string, activo: boolean, segundos: number): Observable<ResumenSitio> {
     return this.http.put<ResumenSitio>(this.url(slug, '/rol'), { activo, segundos });
+  }
+  /** Pedir sin cuenta: administrador o presidente. */
+  rutaBase(slug: string, activo: boolean): Observable<ResumenSitio> {
+    return this.http.put<ResumenSitio>(this.url(slug, '/ruta-base'), { activo });
+  }
+  invitados(slug: string, activo: boolean): Observable<ResumenSitio> {
+    return this.http.put<ResumenSitio>(this.url(slug, '/invitados'), { activo });
   }
   /** Recargo nocturno: administrador o presidente. */
   configurarNocturno(slug: string, n: Nocturno): Observable<ResumenSitio> {
@@ -255,8 +311,26 @@ export class TaxisApi {
   cancelarViaje(slug: string, id: number, motivo: string): Observable<ViajesSitio> {
     return this.http.post<ViajesSitio>(this.url(slug, `/viajes/${id}/cancelar`), { motivo });
   }
+  tablero(slug: string, dias: number, pruebas: boolean): Observable<TableroSitio> {
+    return this.http.get<TableroSitio>(this.url(slug, '/tablero'), { params: { dias, pruebas } });
+  }
+  /** Recorrido del viaje (camino a recoger y trayecto a bordo). */
+  ruta(slug: string, id: number): Observable<RutaViaje> {
+    return this.http.get<RutaViaje>(this.url(slug, `/viajes/${id}/ruta`));
+  }
   escribirViaje(slug: string, id: number, texto: string): Observable<ViajesSitio> {
     return this.http.post<ViajesSitio>(this.url(slug, `/viajes/${id}/mensajes`), { texto });
+  }
+
+  /** Quejas y calificaciones: administrador o presidente. */
+  quejas(slug: string): Observable<Queja[]> {
+    return this.http.get<Queja[]>(this.url(slug, '/quejas'));
+  }
+  responderQueja(slug: string, id: number, estado: 'EN_REVISION' | 'RESUELTA', respuesta: string | null): Observable<Queja[]> {
+    return this.http.put<Queja[]>(this.url(slug, `/quejas/${id}`), { estado, respuesta });
+  }
+  calificaciones(slug: string): Observable<Calificaciones> {
+    return this.http.get<Calificaciones>(this.url(slug, '/calificaciones'));
   }
 
   mapa(slug: string): Observable<TaxiMapa[]> {
@@ -287,6 +361,17 @@ export class TaxisApi {
   }
   noSePresento(id: number, motivo: string): Observable<MisViajes> {
     return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/cancelar`, { motivo });
+  }
+  /** SOS del chofer: avisa a la base y al presidente; el pasajero no se entera. */
+  sosChofer(id: number): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/sos`, {});
+  }
+  cancelarSosChofer(id: number): Observable<MisViajes> {
+    return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/sos/cancelar`, {});
+  }
+  /** La base o el presidente dan por atendida la alerta; devuelve las que siguen activas. */
+  atenderSos(slug: string, id: number, nota: string): Observable<AlertaPanel[]> {
+    return this.http.put<AlertaPanel[]>(this.url(slug, `/sos/${id}`), { nota });
   }
   escribirComoChofer(id: number, texto: string): Observable<MisViajes> {
     return this.http.post<MisViajes>(`${environment.apiUrl}/chofer/viajes/${id}/mensajes`, { texto });

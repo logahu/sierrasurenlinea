@@ -42,10 +42,11 @@ public class HistorialClienteResource {
                                String nota) {
     }
 
+    /** {@code resumen}: solo en viajes en taxi, «Taxi de … a … · 2 pasajeros». */
     public record PedidoHistorial(Long id, String folio, String negocioNombre, String negocioSlug, String tipo,
                                   String modo, String entrega, String entregar, String colonia, String cuando,
                                   BigDecimal totalEstimado, String estado, Instant creado, Instant actualizado,
-                                  List<LineaCliente> lineas) {
+                                  List<LineaCliente> lineas, String resumen) {
     }
 
     public record Conteos(long todos, long enCurso, long entregados, long cancelados) {
@@ -98,7 +99,8 @@ public class HistorialClienteResource {
 
         List<PedidoHistorial> filas = pedidos.stream().map(x -> new PedidoHistorial(x.id, x.folio, x.negocio.nombre,
                 x.negocio.slug, x.tipo, x.modo, x.entrega == null ? Pedido.DOMICILIO : x.entrega, x.entregar, x.colonia,
-                x.cuando, x.totalEstimado, x.estado, x.creado, x.actualizado, lineas.getOrDefault(x.id, List.of())))
+                x.cuando, x.totalEstimado, x.estado, x.creado, x.actualizado, lineas.getOrDefault(x.id, List.of()),
+                Pedido.MODO_TAXI.equals(x.modo) ? x.mensaje : null))
                 .toList();
         return new HistorialPedidos(filas, total, p, PEDIDOS_POR_PAGINA,
                 new Conteos(numero(n[0]), numero(n[1]), numero(n[2]), numero(n[3])),
@@ -144,7 +146,8 @@ public class HistorialClienteResource {
             }
             Matcher m = CAMBIO.matcher(accion);
             String estado = m.find() ? paraCliente(m.group(1).trim().toLowerCase(), pedido) : null;
-            String texto = (folio == null ? "Tu pedido" : "Tu pedido " + folio)
+            String que = pedido != null && Pedido.MODO_TAXI.equals(pedido.modo) ? "Tu viaje" : "Tu pedido";
+            String texto = (folio == null ? que : que + " " + folio)
                     + (estado == null ? " se actualizó" : " cambió a «" + estado + "»");
             return new Evento(b.cuando, "EQUIPO", "ESTADO", texto, folio);
         }
@@ -179,6 +182,15 @@ public class HistorialClienteResource {
 
     /** Como lo ve el cliente en Mi cuenta (igual que en el sitio). */
     static String paraCliente(String estado, Pedido p) {
+        if (p != null && Pedido.MODO_TAXI.equals(p.modo)) {
+            return switch (estado) {
+                case "nuevo" -> "solicitado";
+                case "aceptado" -> "taxi asignado";
+                case "en camino" -> "en viaje";
+                case "entregado" -> "terminado";
+                default -> estado;
+            };
+        }
         boolean cita = p != null && "CITA".equals(p.modo);
         boolean recoger = p != null && Pedido.RECOGER.equals(p.entrega);
         return switch (estado) {

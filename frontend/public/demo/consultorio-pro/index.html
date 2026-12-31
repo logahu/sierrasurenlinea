@@ -2835,6 +2835,8 @@ const TRATS = {
   urgencia:{n:'Urgencia',dur:30,precio:500,c:'#dc2626',d:'Atención de dolor o golpe.'},
 };
 const EN_SITIO = ['valoracion','limpieza','resina','extraccion','endodoncia','blanqueamiento','ortodoncia'];
+const OCULTAS = new Set(['espera', 'ia', 'confirmacion', 'resumen', 'indicadores', 'pacientes', 'tablero', 'referidos', 'resenas']);
+const visible = v => !OCULTAS.has(v);
 const ESTADOS = {pendiente:'Por confirmar',confirmada:'Confirmada',atendiendo:'En atención',completada:'Realizada',cancelada:'Cancelada',noasistio:'No asistió'};
 const ORIGENES = {sitio:'Reserva en el sitio',recepcion:'Agendada en el panel',ia:'Recepcionista IA (WhatsApp)',espera:'Lista de espera'};
 const NOMS_F = ['Lucía','Ana','María José','Fernanda','Guadalupe','Rosa','Daniela','Valeria','Ximena','Carmen','Patricia','Leticia','Sofía','Elena','Juana','Adriana','Brenda','Karla','Itzel','Citlali','Teresa','Alejandra'];
@@ -2890,7 +2892,7 @@ function genClinica(def) {
           else estado = y < .3 ? 'confirmada' : 'pendiente';
           const o = r();
           c.citas.push({ id: nid('c'), pacienteId: p.id, dentistaId: d.id, fecha: f, inicio: t, dur, trat: tk, servs: [tk], estado,
-            origen: o < .28 ? 'ia' : o < .6 ? 'sitio' : 'recepcion', nota: '', folio: 'D-' + (++folioN) });
+            origen: o < .28 && visible('ia') ? 'ia' : o < .6 ? 'sitio' : 'recepcion', nota: '', folio: 'D-' + (++folioN) });
           t += dur;
         } else t += 30;
       }
@@ -2900,7 +2902,7 @@ function genClinica(def) {
   // Espacio libre temprano con el primer dentista para la demo de urgencia
   c.citas = c.citas.filter(x => !(x.fecha === man && x.dentistaId === 'd1' && x.inicio < 600 && x.inicio + x.dur > 570));
   const delDia = c.citas.filter(x => x.fecha === man && x.estado !== 'cancelada');
-  ['22:14', '01:32'].forEach((hh, i) => { const ci = delDia[i * 3 + 1]; if (ci) { ci.origen = 'ia'; ci.nocturna = hh; ci.estado = 'confirmada'; c.iaNoche.push(ci.id); } });
+  if (visible('ia')) ['22:14', '01:32'].forEach((hh, i) => { const ci = delDia[i * 3 + 1]; if (ci) { ci.origen = 'ia'; ci.nocturna = hh; ci.estado = 'confirmada'; c.iaNoche.push(ci.id); } });
   const prefs = ['Mañana', 'Tarde', 'Cualquiera'], desdeTxt = ['hace 1 día', 'hace 2 días', 'hace 3 días', 'hace 5 días', 'hace 1 semana'];
   for (let i = 0; i < 5; i++) {
     const p = pacs[(i * 7 + 3) % pacs.length]; const d = c.dentistas[i % c.dentistas.length];
@@ -2969,8 +2971,8 @@ S.b = nuevaReserva();
 /* =================== Render general =================== */
 // Lo que todavía no existe en la app no se muestra. Al desarrollarlo, se quita de esta lista
 // (plan del negocio: consultorio-dental/plan-del-negocio.md).
-const OCULTAS = new Set(['espera', 'pacientes', 'tablero', 'referidos', 'resenas']);
-const visible = v => !OCULTAS.has(v);
+/* El consultorio Pro confirma la cita solo, por WhatsApp, al apartarla. */
+const CONFIRMA_SOLO = () => PRO() && visible('confirmacion');
 const VISTAS = [
   ['agenda', 'Agenda', 'cal', false], ['qr', 'QR y NFC', 'qr', false], ['espera', 'Lista de espera', 'hour', true], ['recordatorios', 'Recordatorios', 'bell', true],
   ['ia', 'Recepcionista IA', 'spark', true], ['lealtad', 'Lealtad', 'star', false], ['planes', 'Básico vs Pro', 'layers', false],
@@ -3068,7 +3070,7 @@ function sitioHorario() {
     ${b.hora != null ? `<div class="resumen-cita">${ic('check', 22)}<div><span class="muted">Tu cita</span><strong>${cap(fechaLarga(b.fecha))}, ${fmtH(b.hora)} a ${fmtH(fin)} con ${esc(quien.nombre)}</strong></div></div>
     <fieldset><legend>Tus datos</legend><div class="g2"><label class="f">Nombre completo<input data-bf="nombre" value="${esc(b.nombre)}" placeholder="Nombre y apellidos" autocomplete="name"></label><label class="f">WhatsApp (10 dígitos)<input data-bf="tel" value="${esc(b.tel)}" inputmode="tel" placeholder="951 123 4567" autocomplete="tel"></label></div>
       <label class="f" style="margin-top:12px">¿Algo que debamos saber? (opcional)<input data-bf="notas" value="${esc(b.notas)}" placeholder="Ej. me duele una muela, soy alérgico a…"></label></fieldset>
-    <div class="fila" style="justify-content:flex-end;flex-wrap:wrap"><span class="muted" style="font-size:13px">${PRO() ? 'Recibirás la confirmación por WhatsApp al instante.' : 'El consultorio te confirmará por WhatsApp.'}</span><button class="btn pri lg" data-a="bApartar" id="btnApartar" ${listo ? '' : 'disabled'}>Apartar mi cita</button></div>` : ''}
+    <div class="fila" style="justify-content:flex-end;flex-wrap:wrap"><span class="muted" style="font-size:13px">${CONFIRMA_SOLO() ? 'Recibirás la confirmación por WhatsApp al instante.' : 'El consultorio te confirmará por WhatsApp.'}</span><button class="btn pri lg" data-a="bApartar" id="btnApartar" ${listo ? '' : 'disabled'}>Apartar mi cita</button></div>` : ''}
   </div>`;
 }
 function bApartar() {
@@ -3080,9 +3082,9 @@ function bApartar() {
   let p = c.pacientes.find(x => norm(x.nombre) === norm(b.nombre.trim()));
   if (!p) { p = { id: nid('p'), nombre: b.nombre.trim(), tel: b.tel, alergias: '', mesesLimpieza: 0, nuevo: true }; c.pacientes.push(p); }
   const x = { id: nid('c'), pacienteId: p.id, dentistaId: dId, fecha: b.fecha, inicio: b.hora, dur, trat: b.servs[0], servs: [...b.servs],
-    estado: PRO() ? 'confirmada' : 'pendiente', origen: 'sitio', nota: b.notas.trim(), folio: 'D-' + (++folioN) };
+    estado: CONFIRMA_SOLO() ? 'confirmada' : 'pendiente', origen: 'sitio', nota: b.notas.trim(), folio: 'D-' + (++folioN) };
   c.citas.push(x); c.nuevaIds.add(x.id);
-  if (x.fecha === sigHabil(addDays(HOY, 1))) c.rec[x.id] = PRO() ? 'confirmo' : 'nuevo';
+  if (x.fecha === sigHabil(addDays(HOY, 1))) c.rec[x.id] = CONFIRMA_SOLO() ? 'confirmo' : 'nuevo';
   b.paso = 'listo'; b.folio = x.folio; b.citaId = x.id; b.dId = dId;
   render(); $('#vista').scrollTop = 0;
 }
@@ -3090,7 +3092,7 @@ function sitioListo() {
   const c = C(), b = S.b, x = citaById(b.citaId); if (!x) return '';
   const d = dentById(x.dentistaId), p = pacById(x.pacienteId);
   const texto = `${cap(fechaLarga(x.fecha))}, ${fmtH(x.inicio)} a ${fmtH(x.inicio + x.dur)} con ${d.nombre}`;
-  const pro = PRO();
+  const pro = CONFIRMA_SOLO();
   return `<div class="hoja listo">
     <div class="ok">${ic('check', 38)}</div>
     <h2>${pro ? '¡Tu cita está confirmada!' : '¡Tu cita quedó apartada!'}</h2>
@@ -3132,11 +3134,11 @@ function vAgenda() {
     <div class="fila" style="flex-wrap:wrap"><button class="btn" data-a="tv">${ic('tv', 16)} Pantalla TV</button><button class="btn pri" data-a="nueva">${ic('plus', 16)} Nueva cita</button></div></div>
   <div class="kpis">
     <div class="kpi"><div class="l">Citas</div><div class="v">${activas.length}</div><div class="d">${delDia.length - activas.length} canceladas</div></div>
-    <div class="kpi"><div class="l">Por confirmar</div><div class="v" style="color:var(--e-pendiente)">${pend}</div><div class="d">${pro ? 'se confirman solas por WhatsApp' : 'confírmalas por WhatsApp'}</div></div>
+    <div class="kpi"><div class="l">Por confirmar</div><div class="v" style="color:var(--e-pendiente)">${pend}</div><div class="d">${pro ? 'se confirman con el recordatorio' : 'confírmalas por WhatsApp'}</div></div>
     <div class="kpi"><div class="l">Reservadas en el sitio</div><div class="v" style="color:#1864ab">${activas.filter(x => x.origen === 'sitio').length}</div><div class="d">sin llamadas</div></div>
     <div class="kpi"><div class="l">Espacios libres</div><div class="v">${huecos}</div><div class="d">bloques de 30 min</div></div>
-    ${pro ? `<div class="kpi pro-k"><div class="l">Agendadas por IA</div><div class="v" style="color:#5f3dc4">${activas.filter(x => x.origen === 'ia').length}</div><div class="d">por WhatsApp, 24/7</div></div>
-    <div class="kpi pro-k"><div class="l">Inasistencias</div><div class="v">${inasistencia(c)}%</div><div class="d">últimas 2 semanas</div></div>` : ''}
+    ${pro && visible('ia') ? `<div class="kpi pro-k"><div class="l">Agendadas por IA</div><div class="v" style="color:#5f3dc4">${activas.filter(x => x.origen === 'ia').length}</div><div class="d">por WhatsApp, 24/7</div></div>` : ''}
+    ${pro && visible('indicadores') ? `<div class="kpi pro-k"><div class="l">Inasistencias</div><div class="v">${inasistencia(c)}%</div><div class="d">últimas 2 semanas</div></div>` : ''}
   </div>
   ${!pro && pend ? `<div class="aviso-pro">${ic('lock', 16)}<span><b>Con Pro</b>, las ${pend} citas por confirmar reciben un recordatorio automático por WhatsApp y se confirman solas.</span><button class="btn pro sm" data-a="plan" data-v="pro">Ver en Pro</button></div>` : ''}
   <div class="barra">
@@ -3153,7 +3155,7 @@ function vAgenda() {
   </div>`;
   if (S.dias === 7) return html + vSemana();
   const dents = c.dentistas.filter(d => !S.ocultos.has(d.id));
-  if (!h) return html + `<div class="cal"><div class="cerrado">${ic('cal', 40)}<h3 style="margin-top:10px">Domingo · consultorio cerrado</h3><p>${pro ? 'La Recepcionista IA sigue respondiendo y agenda para el lunes.' : 'Los pacientes pueden seguir apartando citas en el sitio para el lunes.'}</p></div></div>`;
+  if (!h) return html + `<div class="cal"><div class="cerrado">${ic('cal', 40)}<h3 style="margin-top:10px">Domingo · consultorio cerrado</h3><p>${pro && visible('ia') ? 'La Recepcionista IA sigue respondiendo y agenda para el lunes.' : 'Los pacientes pueden seguir apartando citas en el sitio para el lunes.'}</p></div></div>`;
   if (!dents.length) return html + `<div class="cal"><div class="cerrado">Selecciona al menos un dentista.</div></div>`;
   const alto = (h.fin - h.ini) * PX;
   let horas = ''; for (let t = h.ini; t <= h.fin; t += 30) horas += `<div style="top:${(t - h.ini) * PX}px">${fmtH(t)}</div>`;
@@ -3218,8 +3220,8 @@ function abrirCita(id) {
   }
   const auto = pro ? `<div class="card" style="box-shadow:none;background:#faf8ff;border-color:#d0bfff"><div class="bd" style="font-size:13px">
       <div class="fila" style="justify-content:space-between"><b>WhatsApp automático</b><span class="pill pro">PRO</span></div>
-      <div class="muted" style="margin-top:6px">✓ Confirmación enviada al apartar<br>${x.estado === 'pendiente' ? '◷ Recordatorio 24 h antes con botones Confirmar / Cambiar / Cancelar' : '✓ Recordatorio 24 h antes'}${visible('espera') ? '<br>◷ Si cancela, el espacio se ofrece a la lista de espera' : ''}</div></div></div>`
-    : `<div class="aviso-pro" style="margin:0">${ic('lock', 16)}<span><b>Pro:</b> confirmación y recordatorio automáticos por WhatsApp${visible('espera') ? '; si cancela, el espacio se ofrece solo' : ''}.</span></div>`;
+      <div class="muted" style="margin-top:6px">${visible('confirmacion') ? '✓ Confirmación enviada al apartar<br>' : ''}${x.estado === 'pendiente' ? '◷ Recordatorio 24 h antes con botones Confirmar / Cambiar / Cancelar' : '✓ Recordatorio 24 h antes'}${visible('espera') ? '<br>◷ Si cancela, el espacio se ofrece a la lista de espera' : ''}</div></div></div>`
+    : `<div class="aviso-pro" style="margin:0">${ic('lock', 16)}<span><b>Pro:</b> ${visible('confirmacion') ? 'confirmación y recordatorio automáticos' : 'recordatorio automático'} por WhatsApp${visible('espera') ? '; si cancela, el espacio se ofrece solo' : ''}.</span></div>`;
   $('#capa').innerHTML = `<div class="velo" data-a="cerrar"><div class="drawer" data-stop>
     <div class="hd"><span class="av" style="background:${t.c};width:46px;height:46px;font-size:15px">${iniciales(p.nombre)}</span>
       <div style="flex:1"><h2 style="font-size:20px">${esc(p.nombre)}</h2><div class="muted">${esc(p.tel)}</div>
@@ -3276,7 +3278,7 @@ function renderNueva() {
       <div><div class="muted" style="font-size:13px;font-weight:600;margin-bottom:6px">Horarios libres (${dur} min)</div>
         ${horario(n.fecha) ? (opciones.length ? `<div class="horas-op">${opciones.map(o => `<button data-a="ncHora" data-h="${o.inicio}" class="${o.inicio === n.ini ? 'on' : ''}">${fmtH(o.inicio)}</button>`).join('')}</div>` : '<div class="muted">Sin espacios ese día.</div>') : '<div class="muted">Domingo: el consultorio está cerrado.</div>'}
       </div>
-      <div class="muted" style="font-size:13px">${PRO() ? '✓ Se envía la confirmación por WhatsApp automáticamente.' : 'Queda confirmada en la agenda. Avísale al paciente por WhatsApp.'}</div>
+      <div class="muted" style="font-size:13px">${CONFIRMA_SOLO() ? '✓ Se envía la confirmación por WhatsApp automáticamente.' : 'Queda confirmada en la agenda. Avísale al paciente por WhatsApp.'}</div>
     </div>
     <div class="pie"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn pri" data-a="guardarNueva" ${n.ini == null ? 'disabled' : ''}>${ic('check', 16)} Agendar</button></div>
   </div></div>`;
@@ -3289,7 +3291,7 @@ function guardarNueva() {
   c.citas.push(x); c.nuevaIds.add(x.id);
   if (n.fecha === sigHabil(addDays(HOY, 1))) c.rec[x.id] = 'confirmo';
   cerrar(); S.vista = 'agenda'; S.fecha = n.fecha; render();
-  toast(`Cita agendada: ${primer(p.nombre)} · ${diaRel(n.fecha)} ${fmtH(n.ini)}${PRO() ? '. Confirmación enviada ✓✓' : ''}`);
+  toast(`Cita agendada: ${primer(p.nombre)} · ${diaRel(n.fecha)} ${fmtH(n.ini)}${CONFIRMA_SOLO() ? '. Confirmación enviada ✓✓' : ''}`);
 }
 
 /* ----- Cancelación → lista de espera ----- */
@@ -3950,24 +3952,24 @@ const F_BASICO = [
   'Acceso para la encargada y cada dentista',
 ];
 const F_PRO = [
-  'Confirmación automática por WhatsApp al apartar',
+  ...(visible('confirmacion') ? ['Confirmación automática por WhatsApp al apartar'] : []),
   'Recordatorio 24 h antes con botones Confirmar / Cambiar / Cancelar',
   'El paciente cambia o cancela su cita desde el mensaje',
   ...(visible('espera') ? ['Lista de espera: los espacios cancelados se ofrecen solos'] : []),
-  'Recepcionista IA en WhatsApp que agenda 24/7 (texto y audio)',
-  'Resumen de las 8:00 para cada dentista',
+  ...(visible('ia') ? ['Recepcionista IA en WhatsApp que agenda 24/7'] : []),
+  ...(visible('resumen') ? ['Resumen de las 8:00 para cada dentista'] : []),
   'Invitación automática a limpieza cada 6 meses',
-  'Indicadores: inasistencias y citas por IA',
+  ...(visible('indicadores') ? ['Indicadores: inasistencias y citas por IA'] : []),
   'Placa NFC + QR para reseñas en recepción (incluida)',
 ];
 const FUTURAS = ['pacientes', 'tablero', 'referidos', 'resenas'];
 function vPlanes() {
-  return `<div class="cab"><div><h1>Básico vs Pro</h1><p>Los dos usan la misma agenda. Pro agrega WhatsApp automático e inteligencia para llenar la agenda y reducir faltas.</p></div></div>
+  return `<div class="cab"><div><h1>Básico vs Pro</h1><p>Los dos usan la misma agenda. Pro agrega WhatsApp automático ${visible('ia') ? 'e inteligencia para llenar la agenda y reducir faltas' : 'para reducir faltas y hacer que el paciente regrese'}.</p></div></div>
   <div class="planes">
     <div class="planc"><h2>Básico <span class="pill bas">Agenda en línea</span></h2><p class="sub">Lo que hoy ya funciona en el sitio para negocios con citas, aplicado al consultorio.</p>
       <ul>${F_BASICO.map(f => `<li><span class="c si">✓</span>${f}</li>`).join('')}</ul>
       <div class="pie-p"><button class="btn" data-a="probar" data-v="basico" data-m="sitio">${ic('globe', 15)} Probar como paciente</button><button class="btn" data-a="probar" data-v="basico" data-m="panel">${ic('panel', 15)} Ver panel Básico</button></div></div>
-    <div class="planc es-pro"><h2>Pro <span class="pill pro">WhatsApp + IA</span></h2><p class="sub">Todo lo del Básico, más:</p>
+    <div class="planc es-pro"><h2>Pro <span class="pill pro">${visible('ia') ? 'WhatsApp + IA' : 'WhatsApp automático'}</span></h2><p class="sub">Todo lo del Básico, más:</p>
       <ul>${F_PRO.map(f => `<li><span class="c mas">+</span>${f}</li>`).join('')}</ul>
       <div class="pie-p"><button class="btn pro" data-a="probar" data-v="pro" data-m="sitio">${ic('globe', 15)} Probar como paciente</button><button class="btn pro" data-a="probar" data-v="pro" data-m="panel">${ic('panel', 15)} Ver panel Pro</button></div></div>
   </div>
@@ -4002,7 +4004,7 @@ function cerrar() { $('#capa').innerHTML = ''; S.oferta = null; S.mv = null; }
 /* =================== Eventos =================== */
 const A = {
   modo: el => { S.modo = el.dataset.v; if (S.modo === 'sitio' && S.b.paso === 'listo') S.b = nuevaReserva(); cerrar(); render(); $('#vista').scrollTop = 0; },
-  plan: el => { S.plan = el.dataset.v; render(); toast(S.plan === 'pro' ? visible('espera') ? 'Plan Pro: WhatsApp automático, lista de espera e IA' : 'Plan Pro: WhatsApp automático e IA' : 'Plan Básico: agenda en línea y panel'); },
+  plan: el => { S.plan = el.dataset.v; render(); toast(S.plan === 'pro' ? 'Plan Pro: ' + ['WhatsApp automático', ...(visible('espera') ? ['lista de espera'] : []), ...(visible('ia') ? ['Recepcionista IA'] : [])].join(' + ') : 'Plan Básico: agenda en línea y panel'); },
   probar: el => { S.plan = el.dataset.v; S.modo = el.dataset.m; S.vista = 'agenda'; S.b = nuevaReserva(); render(); $('#vista').scrollTop = 0; },
   vista: el => { S.vista = el.dataset.v; render(); $('#vista').scrollTop = 0; },
   dia: el => { S.fecha = addDays(S.fecha, +el.dataset.n * S.dias); render(); },
@@ -4022,11 +4024,11 @@ const A = {
     const c = C(), x = citaById(el.dataset.id); x.estado = el.dataset.e; c.nuevaIds.delete(x.id);
     if (c.rec[x.id] && x.estado === 'confirmada') c.rec[x.id] = 'confirmo';
     abrirCita(x.id); render();
-    toast({ confirmada: PRO() ? 'Cita confirmada. Se avisó al paciente por WhatsApp ✓✓' : 'Cita confirmada. Avísale al paciente por WhatsApp.', atendiendo: 'Paciente en atención', completada: 'Cita realizada ✓' }[x.estado] || 'Actualizado');
+    toast({ confirmada: CONFIRMA_SOLO() ? 'Cita confirmada. Se avisó al paciente por WhatsApp ✓✓' : 'Cita confirmada. Avísale al paciente por WhatsApp.', atendiendo: 'Paciente en atención', completada: 'Cita realizada ✓' }[x.estado] || 'Actualizado');
   },
   mover: el => abrirMover(el.dataset.id),
   mvHora: el => { S.mv.ini = +el.dataset.h; pintarMover(); },
-  mvGuardar: () => { const c = C(), m = S.mv, x = citaById(m.id); x.fecha = m.fecha; x.dentistaId = m.dId; x.inicio = m.ini; c.nuevaIds.add(x.id); cerrar(); S.fecha = x.fecha; S.dias = 1; render(); toast(`Cita movida a ${diaRel(x.fecha)} ${fmtH(x.inicio)}${PRO() ? '. Se avisó al paciente ✓✓' : ''}`); },
+  mvGuardar: () => { const c = C(), m = S.mv, x = citaById(m.id); x.fecha = m.fecha; x.dentistaId = m.dId; x.inicio = m.ini; c.nuevaIds.add(x.id); cerrar(); S.fecha = x.fecha; S.dias = 1; render(); toast(`Cita movida a ${diaRel(x.fecha)} ${fmtH(x.inicio)}${CONFIRMA_SOLO() ? '. Se avisó al paciente ✓✓' : ''}`); },
   recordar: el => { const x = citaById(el.dataset.id); C().rec[x.id] = 'enviado'; toast(`Recordatorio enviado a ${primer(pacById(x.pacienteId).nombre)} ✓✓`); },
   cancelar: el => cancelarCita(el.dataset.id),
   nueva: () => abrirNueva({ fecha: S.fecha }),
@@ -4100,7 +4102,7 @@ const A = {
   bOtra: () => { S.b = nuevaReserva(); render(); $('#vista').scrollTop = 0; },
   verEnPanel: () => {
     const x = citaById(S.b.citaId); S.modo = 'panel'; S.vista = 'agenda'; S.dias = 1; S.fecha = x.fecha; S.ocultos = new Set(); S.b = nuevaReserva(); render();
-    toast(PRO() ? `Cita nueva desde el sitio, ya confirmada: ${primer(pacById(x.pacienteId).nombre)} · ${fmtH(x.inicio)}` : `Cita nueva por confirmar: ${primer(pacById(x.pacienteId).nombre)} · ${fmtH(x.inicio)}`);
+    toast(CONFIRMA_SOLO() ? `Cita nueva desde el sitio, ya confirmada: ${primer(pacById(x.pacienteId).nombre)} · ${fmtH(x.inicio)}` : `Cita nueva por confirmar: ${primer(pacById(x.pacienteId).nombre)} · ${fmtH(x.inicio)}`);
   },
 };
 function cambiarClinica(id) { S.clinica = id; S.ocultos = new Set(); S.fecha = HOY; S.b = nuevaReserva(); cerrar(); render(); toast(`Ahora ves: ${C().nombre}`); }

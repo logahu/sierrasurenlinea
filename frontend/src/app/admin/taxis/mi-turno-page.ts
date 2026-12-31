@@ -44,6 +44,7 @@ const MOVIMIENTOS: Record<TipoMovimiento, string> = {
           </div>
         </div>
         <p class="horario">Turno de {{ t.turnoInicio }} a {{ t.turnoFin }} · <strong>{{ t.enTurno ? 'En turno' : 'Fuera de turno' }}</strong></p>
+        @if (t.calificacion; as c) { <p class="horario">Tu calificación: <strong>★ {{ c.promedio }}</strong> de 5 en {{ c.total }} viajes</p> }
         @if (!foto(t.avatar)) {
           <p class="nota foto">Aún no tienes foto. Pídele a la base que te tome una: es la que verá el pasajero.</p>
         }

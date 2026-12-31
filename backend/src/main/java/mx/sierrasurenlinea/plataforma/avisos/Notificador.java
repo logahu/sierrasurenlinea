@@ -129,6 +129,23 @@ public class Notificador {
         }
     }
 
+    /** Aviso a quienes atienden ese pedido (p. ej. «el cliente lo canceló»). No bloquea ni falla. */
+    public void avisoAlNegocio(Long pedidoId, String titulo, String cuerpo) {
+        try {
+            record Datos(String titulo, List<Destino> destinos) {
+            }
+            Datos d = QuarkusTransaction.requiringNew().call(() -> {
+                Pedido p = Pedido.findById(pedidoId);
+                return p == null ? null : new Datos((p.prueba ? "🧪 PRUEBA · " : "") + titulo, quienesAtienden(p));
+            });
+            if (d != null) {
+                enviar(d.titulo(), cuerpo, "pedido-" + pedidoId, "/admin/pedidos", d.destinos());
+            }
+        } catch (RuntimeException e) {
+            LOG.warnf(e, "No se pudo avisar al negocio del pedido %d", pedidoId);
+        }
+    }
+
     /** Si el cliente escribió una colonia que no está en el catálogo, avisa a los administradores. */
     public void coloniaSolicitada(Long pedidoId) {
         try {
@@ -192,6 +209,19 @@ public class Notificador {
                             .map(s -> new Destino(s.endpoint, s.p256dh, s.auth)).toList()
                     : PushCliente.<PushCliente>list("cliente.id", clienteId).stream()
                             .map(s -> new Destino(s.endpoint, s.p256dh, s.auth)).toList());
+            enviar(titulo, cuerpo, etiqueta, url, destinos);
+        } catch (RuntimeException e) {
+            LOG.warnf(e, "No se pudo enviar el aviso %s", etiqueta);
+        }
+    }
+
+    /** Aviso a los administradores y a los encargados de un negocio (p. ej. «te esperan en WhatsApp»). No falla. */
+    public void avisoAlEquipo(Long negocioId, String titulo, String cuerpo, String etiqueta, String url) {
+        try {
+            List<Destino> destinos = QuarkusTransaction.requiringNew().call(() -> PushSuscripcion.<PushSuscripcion>list(
+                            "usuario.activo = true and (usuario.rol = 'DUENO'"
+                                    + " or (usuario.negocio.id = ?1 and usuario.rol = 'ENCARGADO'))", negocioId)
+                    .stream().map(s -> new Destino(s.endpoint, s.p256dh, s.auth)).toList());
             enviar(titulo, cuerpo, etiqueta, url, destinos);
         } catch (RuntimeException e) {
             LOG.warnf(e, "No se pudo enviar el aviso %s", etiqueta);

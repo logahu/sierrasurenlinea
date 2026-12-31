@@ -58,7 +58,7 @@ public class TurnoDelDia {
                 TaxiUnidad.count("negocio = ?1 and activa = true", n),
                 Usuario.count("negocio = ?1 and rol = ?2 and activo = true", n, Rol.CHOFER),
                 hoy.stream().filter(UnidadHoy::confirmado).count(), hoy, t.mapaPasajero,
-                t.rolTurnos, t.rolSegundos, TaxiDtos.Nocturno.de(t));
+                t.rolTurnos, t.rolSegundos, TaxiDtos.Nocturno.de(t), t.invitados, t.rutaBase, t.veRuta(u));
     }
 
     /** El turno lo cambian el administrador y el presidente; la base no. */
@@ -131,6 +131,37 @@ public class TurnoDelDia {
             t.actualizado = Instant.now();
             Bitacora.anotar(u, n, "NEGOCIO", n.id,
                     activo ? "Activó el mapa de taxis libres para pasajeros" : "Apagó el mapa de taxis libres para pasajeros",
+                    activo ? "Apagado → Activo" : "Activo → Apagado");
+        }
+        return resumen(n, u);
+    }
+
+    /** Pedir sin cuenta: lo deciden el administrador y el presidente; la base no. */
+    public Resumen invitados(Negocio n, boolean activo, Usuario u) {
+        if (Rol.BASE.equals(u.rol)) {
+            throw Errores.de(Status.FORBIDDEN, "Pedir sin cuenta lo activa el presidente del sitio.");
+        }
+        TaxiSitio t = TaxiSitio.de(n);
+        if (t.invitados != activo) {
+            t.invitados = activo;
+            t.actualizado = Instant.now();
+            Bitacora.anotar(u, n, "NEGOCIO", n.id, activo ? "Activó pedir taxi sin cuenta" : "Apagó pedir taxi sin cuenta",
+                    activo ? "Apagado → Activo" : "Activo → Apagado");
+        }
+        return resumen(n, u);
+    }
+
+    /** Que la base también vea la ruta de los viajes: lo deciden el administrador y el presidente. */
+    public Resumen rutaBase(Negocio n, boolean activo, Usuario u) {
+        if (Rol.BASE.equals(u.rol)) {
+            throw Errores.de(Status.FORBIDDEN, "Quién ve la ruta de los viajes lo decide el presidente del sitio.");
+        }
+        TaxiSitio t = TaxiSitio.de(n);
+        if (t.rutaBase != activo) {
+            t.rutaBase = activo;
+            t.actualizado = Instant.now();
+            Bitacora.anotar(u, n, "NEGOCIO", n.id,
+                    activo ? "Dejó que la base vea la ruta de los viajes" : "Quitó a la base la ruta de los viajes",
                     activo ? "Apagado → Activo" : "Activo → Apagado");
         }
         return resumen(n, u);

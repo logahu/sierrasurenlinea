@@ -24,3 +24,12 @@ Fuera de alcance: mapa en vivo, rol de turnos y chat.
 - **Pasar Encarguitos al módulo de taxis:** daría mapa y rol, pero un mandado no es un viaje (compras, comida, pagos).
 - **Página aparte:** duplicaría comida, colonias y tarifas.
 - **Rediseñar el formulario actual y reutilizar la portada (elegida):** mismas reglas y pruebas, sin migración.
+
+## Decisiones del PR 2
+- Asignar un pedido nuevo lo deja aceptado, y el cliente ya no lo puede cancelar solo.
+- Se asigna a repartidores del negocio o generales. Los de prueba, solo en pedidos de prueba.
+- Se puede dejar libre antes de salir; en camino solo se cambia por otro.
+- El cliente ve el teléfono del repartidor mientras el encargo está en curso; al terminar ya no.
+- Aceptar, asignar y cancelar usan candado en el pedido: si ocurren a la vez, gana el primero.
+- Asignar repartidor funciona en todos los negocios con entrega a domicilio, porque la pantalla es la misma.
+- La página pregunta cada 15 s, solo si está a la vista y hay un encargo en curso.

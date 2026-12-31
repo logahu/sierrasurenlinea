@@ -4,8 +4,9 @@ import { Router, RouterLink } from '@angular/router';
 import { combineLatest } from 'rxjs';
 import { AvisoObra } from './aviso-obra';
 import { BannerPublicidad } from './banner-publicidad';
+import { Producto } from './catalogo.model';
 import { CatalogoService } from './catalogo.service';
-import { precioConUnidad } from './contacto';
+import { esCotizacion, precioConUnidad, precioCotizacion } from './contacto';
 import { ORDENES, OrdenDirectorio, chipsDeGiro, filtrar, filtrosDeUrl, ordenar, urlDeFiltros } from './directorio';
 import { IconoGiro } from './icono-giro';
 import { TarjetaNegocio } from './tarjeta-negocio';
@@ -42,7 +43,6 @@ export class InicioPage {
   readonly destacados = rxResource({ stream: () => this.api.destacados() });
 
   protected readonly ordenes = ORDENES;
-  protected readonly precio = precioConUnidad;
 
   private readonly datos = computed(() => (this.negocios.hasValue() ? this.negocios.value() : undefined));
   protected readonly filtros = computed(() =>
@@ -77,6 +77,12 @@ export class InicioPage {
       if (this.espera === undefined) untracked(() => this.texto.set(q));
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.espera));
+  }
+
+  /** Igual que en la página del negocio: un producto sin precio, o de un negocio de cotización, no dice «$0». */
+  precioDe(p: Producto): string {
+    const negocio = this.datos()?.negocios.find((n) => n.slug === p.negocioSlug);
+    return p.precio === 0 || esCotizacion(negocio) ? precioCotizacion(p) : precioConUnidad(p);
   }
 
   /** Color de cada negocio, para pintar la etiqueta de los productos destacados. */

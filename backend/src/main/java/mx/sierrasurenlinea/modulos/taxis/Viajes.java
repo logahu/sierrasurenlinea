@@ -115,6 +115,8 @@ public class Viajes {
     }
 
     /**
+     * {@code calificacion}: la que puso este pasajero; {@code promedioChofer}: null con menos de 3.
+     * Las dos solo van para el pasajero.
      * {@code etaMinutos}/{@code distanciaKm}: del taxi al punto de recogida (asignado) o al destino
      * (a bordo, si se marcó en el mapa); aproximados, sin servicio de rutas.
      */
@@ -128,7 +130,8 @@ public class Viajes {
                            Instant creado, Instant asignado, Instant llego, Instant aBordo, Instant terminado,
                            Instant cancelado, String canceladoPor, String motivoCancelacion, boolean prueba,
                            List<MensajeDto> mensajes, Instant programadoPara, boolean cancelacionTardia,
-                           Oferta oferta, BigDecimal recargo) {
+                           Oferta oferta, BigDecimal recargo, boolean invitado,
+                           Integer calificacion, Opiniones.Promedio promedioChofer, Sos.MiAlerta sos) {
     }
 
     /**
@@ -173,7 +176,7 @@ public class Viajes {
         return new ViajeDto(v.id, p.folio, v.negocio.slug, v.negocio.nombre, v.negocio.colorPrimario,
                 v.negocio.telefono, v.estado, v.origenColonia, v.origenReferencia, v.origenLat, v.origenLng,
                 v.destinoColonia, v.destinoReferencia, v.destinoLat, v.destinoLng, taxi, eta, km, v.pasajeros, v.notas, v.estimado, v.cobrado, chofer,
-                v.unidad == null ? null : TaxiDtos.UnidadDto.de(v.unidad),
+                v.unidad == null ? null : paraPasajero ? TaxiDtos.UnidadDto.paraPasajero(v.unidad) : TaxiDtos.UnidadDto.de(v.unidad),
                 new PasajeroDto(p.clienteNombre, p.clienteTelefono),
                 v.asignadoPor == null ? null : v.asignadoPor.nombre, v.creado, v.asignado, v.llego, v.aBordo,
                 v.terminado, v.cancelado, v.canceladoPor, v.motivoCancelacion, p.prueba, mensajes, v.programadoPara,
@@ -181,7 +184,11 @@ public class Viajes {
                 paraPasajero || !Viaje.SOLICITADO.equals(v.estado) || (v.ofertaChofer == null && !v.rolAbierto) ? null
                         : new Oferta(TaxiDtos.ChoferBreve.de(v.ofertaChofer),
                                 v.ofertaChofer == null ? null : RolDeTurnos.restan(v, Instant.now()), v.rolAbierto),
-                v.recargo);
+                v.recargo, v.invitado,
+                paraPasajero ? Opiniones.estrellasDe(v) : null,
+                paraPasajero && v.chofer != null && Viaje.CON_CHOFER.contains(v.estado) ? Opiniones.delChofer(v.chofer) : null,
+                // El SOS del pasajero solo lo ve él (y la base): el chofer nunca.
+                paraPasajero ? Sos.mia(v, MensajeViaje.PASAJERO) : null);
     }
 
     // ------------------------------------------------------------------ Pedir
@@ -200,11 +207,23 @@ public class Viajes {
                 throw Errores.de(Status.CONFLICT, "Ya tienes " + MAX_PROGRAMADOS + " viajes programados. Espera a que pase uno o cancela alguno.");
             }
         }
+        return crear(new Pasajero(c, c.nombre, c.telefono, c.probador, null), n, s);
+    }
+
+    /** Quién viaja: con cuenta, o un invitado ({@code cliente} null) con la huella de su clave. */
+    record Pasajero(Cliente cliente, String nombre, String telefono, boolean prueba, String invitadoHash) {
+    }
+
+    /** Guarda el viaje (ya validado) y avisa a la base y a los choferes. */
+    Viaje crear(Pasajero quien, Negocio n, Solicitud s) {
+        Instant programado = s.programadoPara();
         Ubicacion punto = Ubicacion.de(s.lat(), s.lng());
         String origen = limpio(s.origen());
         String destino = limpio(s.destino());
         Viaje v = new Viaje();
         v.negocio = n;
+        v.invitado = quien.cliente() == null;
+        v.invitadoHash = quien.invitadoHash();
         v.origenColonia = origen;
         v.origenReferencia = limpio(s.origenReferencia());
         v.destinoColonia = destino;
@@ -236,10 +255,10 @@ public class Viajes {
         p.negocio = n;
         p.tipo = "Viaje en taxi";
         p.modo = MODO;
-        p.cliente = c;
-        p.clienteNombre = c.nombre;
-        p.clienteTelefono = c.telefono;
-        p.prueba = c.probador;
+        p.cliente = quien.cliente();
+        p.clienteNombre = quien.nombre();
+        p.clienteTelefono = quien.telefono();
+        p.prueba = quien.prueba();
         p.entregar = recortar(origen + (v.origenReferencia == null ? "" : " · " + v.origenReferencia), 300);
         p.colonia = origen;
         p.cuando = programado == null ? "Ahora" : cuando(programado);
@@ -258,7 +277,9 @@ public class Viajes {
         v.pedido = p;
         v.creado = p.creado;
         v.persist();
-        Bitacora.anotar(c, n, ENTIDAD, p.id, programado == null ? "Pidió el viaje " + p.folio
+        if (quien.cliente() == null) {
+            Bitacora.delSistema(n, ENTIDAD, p.id, p.clienteNombre + " pidió sin cuenta el viaje " + p.folio, origen + " → " + destino);
+        } else Bitacora.anotar(quien.cliente(), n, ENTIDAD, p.id, programado == null ? "Pidió el viaje " + p.folio
                 : "Programó el viaje " + p.folio + " para " + cuando(programado), origen + " → " + destino);
         nuevo.fire(new ViajeNuevo(p.id, n.id, RolDeTurnos.activo(n)));
         return v;
@@ -665,6 +686,8 @@ public class Viajes {
         String accion = "Canceló el viaje " + v.pedido.folio;
         if (cliente != null) {
             Bitacora.anotar(cliente, v.negocio, ENTIDAD, v.id, accion, m);
+        } else if (usuario == null) {
+            Bitacora.delSistema(v.negocio, ENTIDAD, v.id, v.pedido.clienteNombre + " (sin cuenta) canceló el viaje " + v.pedido.folio, m);
         } else {
             Bitacora.anotar(usuario, v.negocio, ENTIDAD, v.id, accion, m);
         }
@@ -737,7 +760,7 @@ public class Viajes {
         };
     }
 
-    private static String limpio(String s) {
+    static String limpio(String s) {
         if (s == null) return null;
         String t = s.trim().replaceAll("\\s+", " ");
         return t.isEmpty() ? null : t;
@@ -808,7 +831,7 @@ public class Viajes {
                 n, Viaje.ACTIVOS, inicio).stream().map(v -> dto(v, false)).toList();
         List<ViajeDto> programados = Viaje.<Viaje>list("negocio = ?1 and estado = ?2 order by programadoPara",
                 n, Viaje.PROGRAMADO).stream().map(v -> dto(v, false)).toList();
-        return new TaxiDtos.ViajesSitio(activos, programados, deHoy, RolDeTurnos.de(n));
+        return new TaxiDtos.ViajesSitio(activos, programados, deHoy, RolDeTurnos.de(n), Sos.activasDe(n));
     }
 
     /** Un viaje del sitio para cambiarlo (bloqueado), o 404 si es de otro sitio. */

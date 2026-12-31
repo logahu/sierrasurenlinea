@@ -9,6 +9,7 @@ import { ESTADOS_VIAJE, RAPIDOS_CHOFER, ViajeTaxi, cuandoTexto, enlacesNavegacio
 import { mensajeDeError } from '../autorizacion';
 import { MisViajes, TaxisApi } from './taxis.api';
 import { Dialogo } from '../../compartido/dialogo';
+import { BotonSos } from '../../catalogo/boton-sos';
 
 /** Qué significa su lugar en el rol: «Te toca el siguiente viaje» o cuántos van antes. */
 export function textoLugar(lugar: number): string {
@@ -22,7 +23,7 @@ export function textoLugar(lugar: number): string {
  */
 @Component({
   selector: 'app-viajes-chofer',
-  imports: [CurrencyPipe, ChatViaje, MapaViaje],
+  imports: [CurrencyPipe, ChatViaje, MapaViaje, BotonSos],
   template: `
     @if (datos.value(); as d) {
       @if (d.enCurso; as v) {
@@ -66,6 +67,8 @@ export function textoLugar(lugar: number): string {
               }
             }
           </div>
+
+          <app-boton-sos quien="CHOFER" [alerta]="d.sos" [ocupado]="ocupado()" (activar)="pedirAyuda(v)" (cancelar)="estoyBien(v)" />
 
           <h3>Mensajes con el pasajero</h3>
           <app-chat-viaje [mensajes]="v.mensajes" yo="CHOFER" [rapidos]="rapidos" [ocupado]="ocupado()"
@@ -305,6 +308,12 @@ export class ViajesChofer {
       obligatorio: true, aceptar: 'Avisar a la base' });
     if (!motivo) return;
     this.hacer(this.api.noSePresento(v.id, motivo));
+  }
+  protected pedirAyuda(v: ViajeTaxi): void {
+    this.hacer(this.api.sosChofer(v.id));
+  }
+  protected estoyBien(v: ViajeTaxi): void {
+    this.hacer(this.api.cancelarSosChofer(v.id));
   }
   protected escribir(v: ViajeTaxi, texto: string): void {
     this.hacer(this.api.escribirComoChofer(v.id, texto));

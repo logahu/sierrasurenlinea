@@ -1,14 +1,15 @@
 @if (enviado(); as e) {
   <section class="hoja listo" role="status">
+    @if (!e.cancelado) {
     <span class="palomita" aria-hidden="true">✓</span>
     <h2>¡Listo! Recibimos tu encargo</h2>
-    <p class="folio">{{ e.tipo }} · Folio <strong>{{ e.folio }}</strong></p>
-    <p>{{ negocio().nombre }} ya lo tiene. Te llamamos o escribimos para confirmarte el total y el tiempo de llegada.</p>
-    <app-boton-avisos titulo="¿Quieres saber en qué va tu encargo?" />
+    <p>Folio <strong>{{ e.folio }}</strong>. Aquí mismo ves en qué va; te llamamos o escribimos para confirmarte el total.</p>
+    }
+    <app-mi-encargo [id]="e.id" [negocio]="negocio()" (cancelado)="alCancelar()" />
+    @if (!e.cancelado) { <app-boton-avisos titulo="¿Quieres saber en qué va tu encargo?" /> }
     <div class="acciones">
-      <a class="btn-app" routerLink="/cuenta">Ver mi encargo</a>
-      <a class="btn-sec wa" [href]="e.whatsapp" target="_blank" rel="noopener">Enviar también por WhatsApp</a>
-      <button type="button" class="btn-sec" (click)="otro()">Hacer otro encargo</button>
+      <button type="button" class="btn-app" (click)="otro()">Hacer otro encargo</button>
+      @if (!e.cancelado) { <a class="btn-sec wa" [href]="e.whatsapp" target="_blank" rel="noopener">Enviar mi lista por WhatsApp</a> }
     </div>
   </section>
 } @else {
@@ -30,6 +31,13 @@
   </button>
   @if (tarda()) { <p class="nota" role="status">Estamos despertando el servidor; puede tardar hasta un minuto. No cierres la página.</p> }
 </ng-template>
+
+@if (enCurso.hasValue() && enCurso.value().length) {
+  <section class="en-curso" aria-labelledby="titulo-en-curso">
+    <h2 id="titulo-en-curso">{{ enCurso.value().length === 1 ? 'Tu encargo en curso' : 'Tus encargos en curso' }}</h2>
+    @for (x of enCurso.value(); track x.id) { <app-mi-encargo [id]="x.id" [negocio]="negocio()" [inicial]="x" (cancelado)="alCancelar()" /> }
+  </section>
+}
 
 <section class="pantalla" aria-labelledby="titulo-lista">
   <form id="form-encargo" class="hoja" [formGroup]="form" (ngSubmit)="enviar()" novalidate>

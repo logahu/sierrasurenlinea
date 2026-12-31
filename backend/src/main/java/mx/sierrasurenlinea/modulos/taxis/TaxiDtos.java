@@ -27,7 +27,8 @@ public final class TaxiDtos {
     public record Resumen(String slug, String nombre, String color, String turnoInicio, String turnoFin,
                           LocalDate hoy, boolean enTurno, boolean esPresidente, long unidades, long choferes,
                           long conChoferHoy, List<UnidadHoy> unidadesHoy, boolean mapaPasajero,
-                          boolean rolTurnos, int rolSegundos, Nocturno nocturno) {
+                          boolean rolTurnos, int rolSegundos, Nocturno nocturno, boolean invitados,
+                          boolean rutaBase, boolean veRuta) {
     }
 
     /** Recargo nocturno del sitio: pesos por viaje (0 = no cobra) y su horario. */
@@ -49,6 +50,11 @@ public final class TaxiDtos {
                             ChoferBreve titular) {
         public static UnidadDto de(TaxiUnidad u) {
             return new UnidadDto(u.id, u.numero, u.placas, u.modelo, u.color, u.activa, ChoferBreve.de(u.titular));
+        }
+
+        /** Para el pasajero: sin el titular (puede no ser quien maneja, y llevaría su teléfono). */
+        static UnidadDto paraPasajero(TaxiUnidad u) {
+            return new UnidadDto(u.id, u.numero, u.placas, u.modelo, u.color, u.activa, null);
         }
     }
 
@@ -73,7 +79,7 @@ public final class TaxiDtos {
 
     /** Viajes del sitio: los que están en curso y los que terminaron o se cancelaron hoy. */
     public record ViajesSitio(List<Viajes.ViajeDto> activos, List<Viajes.ViajeDto> programados,
-                              List<Viajes.ViajeDto> deHoy, RolDto rol) {
+                              List<Viajes.ViajeDto> deHoy, RolDto rol, List<Sos.Alerta> sos) {
     }
 
     /** El rol de turnos del sitio; apagado, la fila va vacía. {@code segundos}: para contestar un viaje. */
@@ -156,6 +162,12 @@ public final class TaxiDtos {
     }
 
     public record EdicionFoto(@Size(max = 500) String avatar) {
+    }
+
+    public record EdicionInvitados(boolean activo) {
+    }
+
+    public record EdicionRutaBase(boolean activo) {
     }
 
     public record EdicionMapaPasajero(boolean activo) {

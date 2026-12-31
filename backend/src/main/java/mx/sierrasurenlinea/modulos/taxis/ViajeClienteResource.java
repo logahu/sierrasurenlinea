@@ -90,6 +90,18 @@ public class ViajeClienteResource {
                 .stream().map(v -> Viajes.dto(v, true)).toList();
     }
 
+    /** Mis viajes terminados y cancelados con ese sitio, por páginas. */
+    @GET
+    @Path("/sitios/{slug}/viajes")
+    @Transactional
+    public MisViajes.Pagina historial(@PathParam("slug") String slug,
+                                      @jakarta.ws.rs.QueryParam("pagina") @jakarta.ws.rs.DefaultValue("0") int pagina) {
+        Cliente c = sesion.cliente();
+        Negocio n = Negocio.visiblePorSlug(slug, c.probador)
+                .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe ese sitio."));
+        return MisViajes.de(c, n.id, pagina);
+    }
+
     @GET
     @Path("/viajes/{id}")
     @Transactional
@@ -106,6 +118,29 @@ public class ViajeClienteResource {
         return Viajes.dto(v, true);
     }
 
+    @Inject
+    Sos sos;
+
+    /** SOS del pasajero: avisa a la base y al presidente del sitio; el chofer no se entera. */
+    @POST
+    @Path("/viajes/{id}/sos")
+    @Transactional
+    public Viajes.ViajeDto sos(@PathParam("id") Long id, Sos.Activacion a) {
+        Viaje v = mio(id, true);
+        sos.activar(v, MensajeViaje.PASAJERO, a, null, sesion.cliente());
+        return Viajes.dto(v, true);
+    }
+
+    /** Fue un error o ya está bien. */
+    @POST
+    @Path("/viajes/{id}/sos/cancelar")
+    @Transactional
+    public Viajes.ViajeDto cancelarSos(@PathParam("id") Long id) {
+        Viaje v = mio(id, true);
+        sos.cancelar(v, MensajeViaje.PASAJERO, null, sesion.cliente());
+        return Viajes.dto(v, true);
+    }
+
     @POST
     @Path("/viajes/{id}/mensajes")
     @Transactional
@@ -113,6 +148,58 @@ public class ViajeClienteResource {
         Viaje v = mio(id, false);
         viajes.mensaje(v, MensajeViaje.PASAJERO, t.texto());
         return Viajes.dto(v, true);
+    }
+
+    // ------------------------------------------------------------------ Calificar y quejarse
+
+    @Inject
+    Opiniones opiniones;
+
+    @POST
+    @Path("/viajes/{id}/calificacion")
+    @Transactional
+    public Viajes.ViajeDto calificar(@PathParam("id") Long id, @Valid @NotNull Opiniones.NuevaCalificacion c) {
+        Viaje v = mio(id, true);
+        opiniones.calificar(v, c);
+        return Viajes.dto(v, true);
+    }
+
+    /** El último viaje que terminé y no he calificado (o 204). */
+    @GET
+    @Path("/viajes/por-calificar")
+    @Transactional
+    public Response porCalificar() {
+        return Opiniones.porCalificar(sesion.cliente()).map(v -> Response.ok(Viajes.dto(v, true)).build())
+                .orElseGet(() -> Response.noContent().build());
+    }
+
+    @GET
+    @Path("/quejas")
+    @Transactional
+    public java.util.List<Opiniones.QuejaDto> quejas() {
+        return Opiniones.mias(sesion.cliente());
+    }
+
+    @POST
+    @Path("/sitios/{slug}/quejas")
+    @Transactional
+    public Response quejarse(@PathParam("slug") String slug, @Valid @NotNull Opiniones.NuevaQueja q) {
+        Cliente c = sesion.cliente();
+        Negocio n = Negocio.visiblePorSlug(slug, c.probador)
+                .orElseThrow(() -> Errores.de(Status.NOT_FOUND, "No existe ese sitio."));
+        Viaje v = q.viajeId() == null ? null : mio(q.viajeId(), false);
+        return Response.status(Status.CREATED).entity(opiniones.levantar(c, n, q, v)).build();
+    }
+
+    @Inject
+    Invitados invitados;
+
+    /** El viaje que pedí sin cuenta (con este mismo celular) pasa a mi cuenta. */
+    @POST
+    @Path("/invitado/sumar")
+    @Transactional
+    public Viajes.ViajeDto sumarInvitado(@jakarta.ws.rs.HeaderParam(InvitadoResource.CLAVE) String clave) {
+        return Viajes.dto(invitados.sumarACuenta(sesion.cliente(), clave), true);
     }
 
     private Viaje mio(Long id, boolean bloquear) {

@@ -110,6 +110,14 @@ public class TaxiPanelResource {
         return turno.mapaPasajero(sitio(slug), e.activo(), sesion.usuario());
     }
 
+    /** Si se puede pedir taxi sin cuenta. No lo cambia la base. */
+    @PUT
+    @Path("/invitados")
+    @Transactional
+    public Resumen invitados(@PathParam("slug") String slug, @NotNull TaxiDtos.EdicionInvitados e) {
+        return turno.invitados(sitio(slug), e.activo(), sesion.usuario());
+    }
+
     /** Recargo nocturno: cuánto y en qué horario. No lo cambia la base. */
     @PUT
     @Path("/nocturno")
@@ -256,6 +264,47 @@ public class TaxiPanelResource {
         return turno.mapa(sitio(slug));
     }
 
+    // ------------------------------------------------------------------ Calificaciones y quejas (presidente)
+
+    @Inject
+    Opiniones opiniones;
+
+    @GET
+    @Path("/calificaciones")
+    @Transactional
+    public Opiniones.Resumen calificaciones(@PathParam("slug") String slug) {
+        return opiniones.resumen(sitio(slug), sesion.usuario());
+    }
+
+    @GET
+    @Path("/quejas")
+    @Transactional
+    public List<Opiniones.QuejaDto> quejas(@PathParam("slug") String slug) {
+        return opiniones.delSitio(sitio(slug), sesion.usuario());
+    }
+
+    @PUT
+    @Path("/quejas/{id}")
+    @Transactional
+    public List<Opiniones.QuejaDto> responderQueja(@PathParam("slug") String slug, @PathParam("id") Long id,
+                                                   @Valid @NotNull Opiniones.RespuestaQueja r) {
+        return opiniones.responder(sitio(slug), id, r, sesion.usuario());
+    }
+
+    // ------------------------------------------------------------------ Tablero (presidente)
+
+    @Inject
+    TableroSitio tablero;
+
+    /** Cómo va el sitio hoy, en 7 o en 30 días. Lo ven el presidente y el administrador. */
+    @GET
+    @Path("/tablero")
+    @Transactional
+    public TableroSitio.Tablero tablero(@PathParam("slug") String slug, @jakarta.ws.rs.QueryParam("dias") Integer dias,
+                                        @jakarta.ws.rs.QueryParam("pruebas") boolean pruebas) {
+        return tablero.de(sitio(slug), dias == null ? 1 : dias, pruebas, sesion.usuario());
+    }
+
     // ------------------------------------------------------------------ Viajes
 
     @GET
@@ -301,6 +350,47 @@ public class TaxiPanelResource {
         Negocio n = sitio(slug);
         viajes.cancelar(Viajes.delSitio(n, id), MensajeViaje.BASE, m == null ? null : m.motivo(), sesion.usuario(), null);
         return Viajes.deSitio(n);
+    }
+
+    @Inject
+    RutaDelViaje rutas;
+
+    @Inject
+    Sos sos;
+
+    /** La base o el presidente dan por atendida una alerta SOS, con lo que se hizo. Devuelve las que siguen activas. */
+    @PUT
+    @Path("/sos/{id}")
+    @Transactional
+    public List<Sos.Alerta> atenderSos(@PathParam("slug") String slug, @PathParam("id") Long id, @Valid @NotNull Sos.Cierre c) {
+        return sos.atender(sitio(slug), id, c.nota(), sesion.usuario());
+    }
+
+    @PUT
+    @Path("/ruta-base")
+    @Transactional
+    public Resumen rutaBase(@PathParam("slug") String slug, @NotNull TaxiDtos.EdicionRutaBase e) {
+        return turno.rutaBase(sitio(slug), e.activo(), sesion.usuario());
+    }
+
+    /**
+     * El recorrido del viaje (camino a recoger y trayecto a bordo), para revisarlo en el mapa. Lo ven el
+     * administrador y el presidente; la base, solo si el presidente se lo activó.
+     */
+    @GET
+    @Path("/viajes/{id}/ruta")
+    @Transactional
+    public RutaDelViaje.Ruta ruta(@PathParam("slug") String slug, @PathParam("id") Long id) {
+        Negocio n = sitio(slug);
+        Viaje v = Viaje.findById(id);
+        if (v == null || !v.negocio.id.equals(n.id)) {
+            throw Errores.de(Status.NOT_FOUND, "No existe ese viaje.");
+        }
+        // Con un SOS, la base ve la ruta de ese viaje aunque no tenga el permiso.
+        if (!TaxiSitio.de(n).veRuta(sesion.usuario()) && !Sos.huboEn(v)) {
+            throw Errores.de(Status.FORBIDDEN, "La ruta de los viajes la ve el presidente del sitio.");
+        }
+        return rutas.de(v);
     }
 
     @POST

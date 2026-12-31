@@ -151,6 +151,14 @@ public class Viaje extends PanacheEntityBase {
     @Column(name = "rol_abierto", nullable = false)
     public boolean rolAbierto;
 
+    /** Se pidió sin cuenta (ver {@link Invitados}). Sigue en true aunque después lo sume a su cuenta. */
+    @Column(nullable = false)
+    public boolean invitado;
+
+    /** Huella de la clave con que el invitado ve su viaje; null si ya no la necesita. */
+    @Column(name = "invitado_hash", length = 64)
+    public String invitadoHash;
+
     void quitarOferta() {
         ofertaChofer = null;
         ofertaVence = null;
