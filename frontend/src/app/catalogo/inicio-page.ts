@@ -6,6 +6,7 @@ import { AvisoObra } from './aviso-obra';
 import { BannerPublicidad } from './banner-publicidad';
 import { Producto } from './catalogo.model';
 import { CatalogoService } from './catalogo.service';
+import { DescargaApp } from './descarga-app';
 import { esCotizacion, precioConUnidad, precioCotizacion } from './contacto';
 import { ORDENES, OrdenDirectorio, chipsDeGiro, filtrar, filtrosDeUrl, ordenar, urlDeFiltros } from './directorio';
 import { IconoGiro } from './icono-giro';
@@ -22,7 +23,7 @@ const PAUSA_BUSQUEDA_MS = 200;
  */
 @Component({
   selector: 'app-inicio-page',
-  imports: [RouterLink, AvisoObra, BannerPublicidad, IconoGiro, TarjetaNegocio, Pinata, Rosca],
+  imports: [RouterLink, DescargaApp, AvisoObra, BannerPublicidad, IconoGiro, TarjetaNegocio, Pinata, Rosca],
   templateUrl: './inicio-page.html',
   styleUrl: './inicio-page.scss',
 })

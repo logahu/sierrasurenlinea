@@ -92,6 +92,7 @@
   @if (n && aparta() && productos.hasValue()) {
     <!-- Citas con el diseño nuevo: servicio y horario en la misma pantalla. -->
     <app-apartar-cita [negocio]="n" [productos]="visibles()" [catalogo]="productos.value() ?? []" [categoria]="categoria()"><ng-container [ngTemplateOutlet]="filtros" /></app-apartar-cita>
+    <app-descarga-app texto="Aparta tus citas desde la app de Sierra Sur en Línea: es la misma para todos los negocios del sitio." />
   } @else {
   <ng-container [ngTemplateOutlet]="filtros" />
   <h2 class="section-title">{{ titulo() }}</h2>
